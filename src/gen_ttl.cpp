@@ -1,5 +1,8 @@
-// Writes the plugin's TTL from the engine itself: gen_ttl <bundle dir> (needs data/ and patches.txt in it).
-#include "ports.h"
+// Writes the TTL of both versions from the engine itself, the list of patches that fit Surge XT-S, and the
+// names that its face shows: gen_ttl <bundle dir> <names.json> (needs data/ and patches.txt in the bundle).
+#include "small.h"
+#include "dsp/Oscillator.h"
+#include "dsp/Effect.h"
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -21,19 +24,11 @@ static std::string clean(std::string s)
     return r;
 }
 
-int main(int, char **v)
+static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<std::string> &patches, bool isSmall)
 {
-    const std::string dir = v[1];
-    Host h;
-    auto s = std::make_unique<SurgeSynthesizer>(&h, dir + "/data");
-    s->setSamplerate(48000);
-    std::vector<std::string> patches;
-    std::ifstream list(dir + "/patches.txt");
-    for (std::string l; std::getline(list, l);) patches.push_back(l);
-    s->loadPatchByPath((dir + "/data/patches_factory/" + patches[0] + ".fxp").c_str(), -1, "Init");
-
+    const std::string file = isSmall ? "surge-xt-s" : "surge-xt", uri = "urn:guky667:" + file;
     std::ostringstream ownCsv;
-    std::ofstream o(dir + "/surge-xt.ttl"), csv(dir + "/parameters.csv");
+    std::ofstream o(dir + "/" + file + ".ttl"), csv(dir + (isSmall ? "/parameters-s.csv" : "/parameters.csv"));
     csv << "nrpn,symbol,name,min,max\n";
     o << R"(@prefix atom:  <http://lv2plug.in/ns/ext/atom#> .
 @prefix doap:  <http://usefulinc.com/ns/doap#> .
@@ -50,15 +45,16 @@ int main(int, char **v)
 @prefix time:  <http://lv2plug.in/ns/ext/time#> .
 @prefix urid:  <http://lv2plug.in/ns/ext/urid#> .
 
-<urn:guky667:surge-xt>
+)" << "<" << uri << ">" << R"(
     a lv2:Plugin , lv2:InstrumentPlugin , doap:Project ;
-    doap:name "Surge XT" ;
+    doap:name "Surge XT)" << (isSmall ? "-S" : "") << R"(" ;
     doap:license <https://spdx.org/licenses/GPL-3.0-or-later> ;
     doap:maintainer [ foaf:name "guky667" ] ;
-    rdfs:comment "Surge XT, the open source hybrid synthesizer by the Surge Synth Team, on MOD. Every parameter is a control here and an NRPN (see parameters.csv)." ;
+    rdfs:comment ")" << (isSmall ? "The smaller Surge XT for MOD: one layer with 3 oscillators, 2 filters, 3 LFOs and 3 effects, and the same step sequencer."
+                                 : "Surge XT, the open source hybrid synthesizer by the Surge Synth Team, on MOD. Every parameter is a control here and an NRPN (see parameters.csv).") << R"(" ;
     lv2:minorVersion 0 ; lv2:microVersion 1 ;
     # Raise this in every build: browsers keep a plugin's face and pictures for a year, by version.
-    mod:releaseNumber 9 ;
+    mod:releaseNumber 10 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
     lv2:extensionData state:interface ;
@@ -79,7 +75,7 @@ int main(int, char **v)
         if (!groups.count(group)) { int n = groups.size(); groups[group] = {n, "g" + std::to_string(n)}; }
         o << "    lv2:port [ a lv2:InputPort , lv2:ControlPort ; lv2:index " << idx++ << " ; lv2:symbol \"" << sym
           << "\" ; lv2:name \"" << clean(name) << "\" ; lv2:default " << std::to_string(def) << " ; lv2:minimum "
-          << std::to_string(lo) << " ; lv2:maximum " << std::to_string(hi) << " ; pg:group <urn:guky667:surge-xt#"
+          << std::to_string(lo) << " ; lv2:maximum " << std::to_string(hi) << " ; pg:group <" << uri << "#"
           << groups[group].second << ">";
         if (!props.empty()) o << " ; lv2:portProperty " << props;
         for (auto &[x, l] : pts)
@@ -98,6 +94,7 @@ int main(int, char **v)
     {
         const auto &c = own[i];
         const int id = kPanic + i;
+        if (isSmall && id == kLayer) continue;
         const char *props[] = {"lv2:toggled , pprops:trigger", "lv2:toggled", "lv2:integer", "lv2:integer , lv2:enumeration", ""};
         pts.clear();
         for (int x = c.lo; c.kind == OwnControl::kChoice && x <= c.hi; ++x)
@@ -119,11 +116,40 @@ int main(int, char **v)
         ownCsv << kOwnNrpn + i << ',' << c.symbol << ",\"" << c.name << "\"," << c.lo << ',' << c.hi << '\n';
     }
 
-    for (int i = 0; i < n_total_params; ++i)
+    // A parameter as a port, with the engine's own range and choices
+    auto engine = [&](int i, const std::string &sym, const std::string &name, const std::string &group, int nrpn) {
+        Parameter *p = s->storage.getPatch().param_ptr[i];
+        const bool norm = isNormalised(p);
+        std::string props;
+        float lo = 0, hi = 1, def = norm ? p->get_value_f01() : rawValue(p);
+        pts.clear();
+        if (!norm && p->valtype == vt_int)
+        {
+            lo = p->val_min.i, hi = std::max(p->val_max.i, p->val_min.i + 1);
+            if (p == &s->storage.getPatch().fx_disable) lo = 0, hi = kFxMask;
+            props = "lv2:integer";
+            for (int x = p->val_min.i; x <= p->val_max.i && hi - lo < 200; ++x)
+                pts.push_back({(float)x, p->get_display(true, Parameter::intScaledToFloat(x, p->val_max.i, p->val_min.i))});
+            // A choice between names, rather than a number
+            auto named = [](const auto &x) { return x.second.size() && (isalpha(x.second[0]) || x.second.find(" > ") != x.second.npos); };
+            if (p->is_discrete_selection() || std::all_of(pts.begin(), pts.end(), named)) props += " , lv2:enumeration";
+            else pts.clear();
+        }
+        else if (!norm && p->valtype == vt_bool) props = "lv2:toggled";
+        else if (!norm) lo = p->val_min.f, hi = p->val_max.f;
+        port(sym, name, def, lo, hi, props, group, pts);
+        csv << nrpn << ',' << sym << ",\"" << name << "\"," << lo << ',' << hi << '\n';
+    };
+    auto macro = [&](int i, const std::string &sym, int nrpn) {
+        const auto n = std::to_string(i + 1);
+        port(sym, "Macro " + n, s->getMacroParameterTarget01(i), 0, 1, "", "Macros", {});
+        csv << nrpn << ',' << sym << ",\"Macro " << n << "\",0,1\n";
+    };
+    for (int i = 0; i < n_total_params && !isSmall; ++i)
     {
         Parameter *p = s->storage.getPatch().param_ptr[i];
         const bool norm = isNormalised(p);
-        std::string name = p->get_full_name(), sym = p->get_storage_name(), props;
+        std::string name = p->get_full_name(), sym = p->get_storage_name();
         if (norm)
         {
             // the engine's name follows the loaded type, so number these instead
@@ -141,30 +167,29 @@ int main(int, char **v)
         else if (p->ctrlgroup == cg_ENV) group += " envelopes";
         else if (p->ctrlgroup == cg_LFO) group += " LFO " + std::to_string(p->ctrlgroup_entry - ms_lfo1 + 1);
         else if (p->ctrlgroup == cg_FX) group = "FX " + std::to_string(p->ctrlgroup_entry + 1);
-        float lo = 0, hi = 1, def = norm ? p->get_value_f01() : rawValue(p);
-        pts.clear();
-        if (!norm && p->valtype == vt_int)
+        engine(i, sym, name, group, i);
+    }
+    for (int i = 0; i < kMacros && !isSmall; ++i)
+        macro(i, "macro" + std::to_string(i + 1), n_total_params + i);
+    if (isSmall)
+    {
+        Motion motion(s);
+        const Small small(s, &motion);
+        for (size_t i = 0; i < small.controls.size(); ++i)
         {
-            lo = p->val_min.i, hi = std::max(p->val_max.i, p->val_min.i + 1);
-            if (p == &s->storage.getPatch().fx_disable) lo = 0, hi = kFxMask;
-            props = "lv2:integer";
-            if (p->is_discrete_selection() && hi - lo < 200)
+            const auto &c = small.controls[i];
+            const int id = small.resolve(i);
+            if (id >= n_total_params) macro(id - n_total_params, c.symbol, i);
+            else if (id >= 0 && !(c.kind == SmallControl::kFxAmount)) engine(id, c.symbol, c.name, c.group, i);
+            else
             {
-                props += " , lv2:enumeration";
-                for (int x = p->val_min.i; x <= p->val_max.i; ++x)
-                    pts.push_back({(float)x, p->get_display(true, Parameter::intScaledToFloat(x, p->val_max.i, p->val_min.i))});
+                pts.clear();
+                for (int t = 0; id == Small::kTo && t <= Small::kTop; ++t) pts.push_back({(float)t, Small::kTargets[t]});
+                const float hi = id == Small::kTo ? Small::kTop : 1;
+                port(c.symbol, c.name, id == Small::kTo ? small.target(i) : 0, 0, hi, id == Small::kTo ? "lv2:integer , lv2:enumeration" : "", c.group, pts);
+                csv << i << ',' << c.symbol << ",\"" << c.name << "\",0," << hi << '\n';
             }
         }
-        else if (!norm && p->valtype == vt_bool) props = "lv2:toggled";
-        else if (!norm) lo = p->val_min.f, hi = p->val_max.f;
-        port(sym, name, def, lo, hi, props, group, pts);
-        csv << i << ',' << sym << ",\"" << name << "\"," << lo << ',' << hi << '\n';
-    }
-    for (int i = 0; i < kMacros; ++i)
-    {
-        const auto n = std::to_string(i + 1);
-        port("macro" + n, "Macro " + n, s->getMacroParameterTarget01(i), 0, 1, "", "Macros", {});
-        csv << n_total_params + i << ",macro" << n << ",\"Macro " << n << "\",0,1\n";
     }
     csv << ownCsv.str();
     const std::tuple<const char *, const char *, int> outs[] = {{"load", "CPU Load", 200}, {"seq_position", "Seq Position", Sequencer::kSteps + 1},
@@ -174,8 +199,71 @@ int main(int, char **v)
           << "\" ; lv2:name \"" << name << "\" ; lv2:default 0.0 ; lv2:minimum 0.0 ; lv2:maximum " << hi << ".0 ] ;\n";
     o << "    rdfs:seeAlso <manifest.ttl> .\n\n";
     for (auto &[name, g] : groups)
-        o << "<urn:guky667:surge-xt#" << g.second << "> a pg:InputGroup ; lv2:index " << g.first << " ; lv2:name \""
+        o << "<" << uri << "#" << g.second << "> a pg:InputGroup ; lv2:index " << g.first << " ; lv2:name \""
           << name << "\" ; lv2:symbol \"" << g.second << "\" .\n";
-    std::cout << idx << " ports, expected " << kPortCount << '\n';
-    return idx != kPortCount;
+    const int expected = isSmall ? kPortCount - kControls - 1 + (int)smallControls().size() : kPortCount;
+    std::cout << file << ": " << idx << " ports, expected " << expected << '\n';
+    return idx != expected;
+}
+
+// What the parameters of each oscillator and effect type are called, as JSON.
+static void writeNames(SurgeSynthesizer *s, const std::string &path)
+{
+    auto &patch = s->storage.getPatch();
+    std::ofstream o(path);
+    auto list = [&](const char *key, int types, const auto &name, auto &params, auto start) {
+        o << '"' << key << "\":[";
+        for (int t = 0; t < types; ++t)
+        {
+            for (auto &p : params) p.set_type(ct_none);
+            start(t);
+            o << (t ? ",\n" : "\n") << "[\"" << name[t] << '"';
+            for (auto &p : params) o << ",\"" << (p.ctrltype == ct_none ? "" : p.get_name()) << '"';
+            o << ']';
+        }
+        o << ']';
+    };
+    auto &osc = patch.scene[0].osc[0];
+    auto &fx = patch.fx[0];
+    alignas(16) static unsigned char buffer[oscillator_buffer_size];
+    o << '{';
+    list("osc", n_osc_types, osc_type_names, osc.p, [&](int t) {
+        osc.type.val.i = t;
+        auto *d = spawn_osc(t, &s->storage, &osc, patch.scenedata[0], patch.scenedataOrig[0], buffer);
+        d->init_ctrltypes(0, 0);
+        d->~Oscillator();
+    });
+    o << ',';
+    list("fx", n_fx_types, fx_type_names, fx.p, [&](int t) {
+        fx.type.val.i = t;
+        if (std::unique_ptr<Effect> e{spawn_effect(t, &s->storage, &fx, patch.globaldata)}) e->init_ctrltypes();
+    });
+    o << ",\"knobs\":[";
+    for (int t = 0; t < n_fx_types; ++t)
+        for (int k = 0; k < 5; ++k)
+            o << (k ? "," : t ? ",[" : "[") << (int)kFxKnobs[t][k] << (k == 4 ? "]" : "");
+    o << "]}\n";
+}
+
+int main(int, char **v)
+{
+    const std::string dir = v[1];
+    Host h;
+    auto s = std::make_unique<SurgeSynthesizer>(&h, dir + "/data");
+    s->setSamplerate(48000);
+    auto load = [&](const std::string &p) { s->loadPatchByPath((dir + "/data/patches_factory/" + p + ".fxp").c_str(), -1, "Init"); };
+    std::vector<std::string> patches, fitting;
+    std::ifstream list(dir + "/patches.txt");
+    std::ofstream small(dir + "/patches-s.txt");
+    for (std::string l; std::getline(list, l);)
+    {
+        patches.push_back(l);
+        load(l);
+        if (Small::fits(s->storage.getPatch())) fitting.push_back(l), small << l << '\n';
+    }
+    std::cout << fitting.size() << " of " << patches.size() << " patches fit Surge XT-S\n";
+    load(patches[0]);
+    const int bad = write(s.get(), dir, patches, false) + write(s.get(), dir, fitting, true);
+    writeNames(s.get(), v[2]);
+    return bad;
 }

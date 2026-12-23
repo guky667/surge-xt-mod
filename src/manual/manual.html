@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Surge XT for the MOD Dwarf: manual</title>
+<html lang="en"><head><meta charset="utf-8"><title>Surge @@TITLE@@ for the MOD Dwarf: manual</title>
 <style>
 body{font-family:'DejaVu Sans','Liberation Sans',sans-serif;font-size:8.9pt;line-height:1.38;color:#1b1d22;margin:0}
 h1{font-size:22pt;margin:0;letter-spacing:.5pt;color:#5a48e0}
@@ -17,10 +17,13 @@ ul,ol{margin:0 0 6pt;padding-left:15pt}
 li{margin-bottom:3pt}
 .note{background:#f4f3ff;border-left:3px solid #7d6bff;padding:5pt 8pt;margin:4pt 0 8pt;break-inside:avoid}
 </style></head><body>
-<h1>Surge XT</h1>
-<div class="sub">The Surge XT synthesizer for the MOD Dwarf, with a step sequencer &middot; port by guky667 &amp; Claude</div>
+<h1>Surge @@TITLE@@</h1>
+<div class="sub"><!--full-->The Surge XT synthesizer for the MOD Dwarf, with a step sequencer<!--/full--><!--small-->The smaller Surge XT for the MOD Dwarf, with the same step sequencer<!--/small--> &middot; port by guky667 &amp; Claude</div>
 <img src="@@PATCHES@@" alt="The face with the Patches tab open">
 
+<!--small--><h2>What the S is</h2>
+<p>The same engine and sound as Surge XT, with 121 sound controls instead of 774, and all the main ones on the face. You get one layer with 3 oscillators, 2 filters, 2 envelopes, 3 LFOs and 3 effects, and the full version's sequencer. Both versions can be installed and used side by side.</p>
+<!--/small-->
 <h2>Make a sound</h2>
 <ol>
 <li>Plug a USB MIDI keyboard into the Dwarf, or connect any other MIDI source. Switch it on under MIDI Ports in the web interface.</li>
@@ -30,7 +33,7 @@ li{margin-bottom:3pt}
 <p>The audio inputs are only used by patches with "Audio In" oscillators, like the "Audio In" templates. Those pass your guitar through Surge while you hold a key, and stay silent with nothing plugged in.</p>
 
 <h2>Patches</h2>
-<p>There are 641 factory patches. Pick a category or search all of them, and use the arrows to step through the list you see. The coloured dot is an estimate of how much CPU a patch needs with three held notes, from light to too much. The CPU meter at the top is a real measurement: how much of the Dwarf's audio time Surge is using right now.</p>
+<!--full--><p>There are 641 factory patches.<!--/full--><!--small--><p>These are the 560 factory patches, out of 641, that need no more than this version has. They sound as they do on the full one.<!--/small--> Pick a category or search all of them, and use the arrows to step through the list you see. The coloured dot is an estimate of how much CPU a patch needs with three held notes, from light to too much. The CPU meter at the top is a real measurement: how much of the Dwarf's audio time Surge is using right now.</p>
 <p>Changing the patch replaces the sound, its modulation included. The sequencer, Lighten and Max Velocity stay as you set them. A pedalboard saves everything.</p>
 
 <h2>Always at hand</h2>
@@ -42,12 +45,37 @@ li{margin-bottom:3pt}
 <tr><td>Volume</td><td>Surge's output level.</td></tr>
 </table>
 
+<!--small--><h2>Oscillators + filters</h2>
+<img src="@@SOUND@@" alt="The Oscillators + filters tab">
+<table>
+<tr><th>Panel</th><th>What it does</th></tr>
+<tr><td>Osc 1 to 3</td><td>Click the type to choose another, from Classic to Wavetable, String or FM. The seven knobs in the middle take their names from it. <b>On</b> switches the oscillator, and Level mixes it.</td></tr>
+<tr><td>Filter 1 and 2</td><td>Cutoff and resonance, how far the filter envelope opens the filter (Env), and how much higher notes do (Key track).</td></tr>
+<tr><td>Routing + shaper</td><td>How the filters are connected, then the type of distortion between them. Balance mixes the filters, Drive feeds the shaper, and turning Velocity down makes soft notes quieter.</td></tr>
+<tr><td>Amp env</td><td>The loudness of each note from start to end.</td></tr>
+<tr><td>Filter env</td><td>Does what the Env knobs of the filters let it.</td></tr>
+<tr><td>Voice</td><td>Glide between notes, slow analogue-style Drift, and stereo Width.</td></tr>
+</table>
+
+<h2>LFOs + effects</h2>
+<img src="@@LFO@@" alt="The LFOs + effects tab">
+<table>
+<tr><th>Panel</th><th>What it does</th></tr>
+<tr><td>LFO 1 to 3</td><td>Choose a shape and what it <b>moves</b>: pitch, one oscillator's pitch or first knob, a filter, resonance, volume, pan or FM. Amount is how far, Deform bends the shape, and Fade in brings it in after the note starts.</td></tr>
+<tr><td>Effect 1 to 3</td><td>Choose an effect and its four main knobs appear. Amount is how much of it you hear. A few effects have no such setting, and then Amount does nothing.</td></tr>
+<tr><td>Noise, Ring</td><td>Noise, and oscillators 1 and 2 multiplied, as two more sources.</td></tr>
+<tr><td>FM routing</td><td>Lets oscillators 2 and 3 modulate oscillator 1, by Depth.</td></tr>
+<tr><td>Keys</td><td>Poly, mono or latch, the octave, and the range of the pitch bend wheel. ST keeps the envelopes going between tied notes, FP glides only between tied notes.</td></tr>
+</table>
+<div class="note"><b>"As patch"</b> means the patch sends that LFO somewhere this list doesn't have, or to several places. It keeps working. Choosing another target replaces what the patch did, and loading the patch again brings it back.</div>
+
+<!--/small-->
 <h2>Lighten: help a heavy patch run</h2>
 <p>If the meter goes red or you hear pops, drop some of the voices. What still plays is unchanged.</p>
 <table>
 <tr><th>Control</th><th>What it does</th></tr>
-<tr><td>Layers</td><td>Some patches stack two sounds, A and B. Play both as the patch asks, or just one.</td></tr>
-<tr><td>Oscillators</td><td>Switches each of the three oscillators on or off, in both layers. Green is on.</td></tr>
+<!--full--><tr><td>Layers</td><td>Some patches stack two sounds, A and B. Play both as the patch asks, or just one.</td></tr><!--/full-->
+<tr><td>Oscillators</td><td>Switches each of the three oscillators on or off<!--full-->, in both layers<!--/full-->. Green is on.</td></tr>
 <tr><td>Notes</td><td>The most notes that sound at once. "Patch" keeps the patch's own limit.</td></tr>
 <tr><td>Unison</td><td>The most stacked copies per oscillator. Lower is thinner and lighter.</td></tr>
 <tr><td>Effects</td><td>Switches off all of the patch's effects.</td></tr>
@@ -82,7 +110,7 @@ li{margin-bottom:3pt}
 <tr><td>Remove</td><td>Takes away the row you are looking at.</td></tr>
 </table>
 <p><b>Speed</b> and <b>Length</b> start at <b>Seq</b>: every modulation step then plays along with the sequencer step of the same number, swing and direction included. Set your own values for patterns that drift against the notes, such as a length of 5 under 16 notes. If you play by hand, with the sequencer off, the steps run for as long as you hold a key.</p>
-<p>Many factory patches already have rows like these, above all the ones under Sequences. They keep their own speed and length until you change them. <b>Edit</b> chooses the row: A or B is the layer, and the number is the LFO it uses. "Other" is a speed of the patch's own.</p>
+<p>Many factory patches already have rows like these, above all the ones under Sequences. They keep their own speed and length until you change them. <b>Edit</b> chooses the row<!--full-->: A or B is the layer, and the number is the LFO it uses<!--/full-->.<!--small--> New rows leave the three LFOs on the face alone.<!--/small--> "Other" is a speed of the patch's own.</p>
 <div class="note">Modulation is part of the patch, so loading another patch replaces it. Save the pedalboard to keep yours.</div>
 
 <h2>On the Dwarf</h2>
@@ -96,7 +124,7 @@ li{margin-bottom:3pt}
 <p>Page 1 writes a sequence without the browser. Edit Step picks a step and Edit Note changes it: all the way down is a rest, all the way up is a tie. Seq Edit Note 2 does the same for the second voice.</p>
 
 <h2>MIDI control</h2>
-<p>Everything in Surge is a control in the plugin's settings, 766 parameters in all, and MIDI learn works on each of them. Every control also has a fixed NRPN number, listed in <b>parameters.csv</b> in the plugin's repository. CC 99 and 98 pick the number (high and low 7 bits) and CC 6 sets the value over the full range. Add CC 38 for finer steps. MIDI CC 120 works as PANIC.</p>
+<p><!--full-->Everything in Surge is a control in the plugin's settings, 766 parameters in all, and MIDI learn works on each of them.<!--/full--><!--small-->Everything on the face is a control in the plugin's settings, and MIDI learn works on each of them.<!--/small--> Every control also has a fixed NRPN number, listed in <b><!--full-->parameters.csv<!--/full--><!--small-->parameters-s.csv<!--/small--></b> in the plugin's repository. CC 99 and 98 pick the number (high and low 7 bits) and CC 6 sets the value over the full range. Add CC 38 for finer steps. MIDI CC 120 works as PANIC.</p>
 
 <h2>About</h2>
 <p>Surge XT is by the Surge Synth Team (surge-synthesizer.github.io) and free software under the GPL, version 3 or later, and so is this port. It uses Surge's own engine. It is not affiliated with the Surge Synth Team or MOD Audio. Source: github.com/guky667/surge-xt-mod</p>

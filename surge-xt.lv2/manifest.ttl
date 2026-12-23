@@ -5,3 +5,8 @@
     a lv2:Plugin , lv2:InstrumentPlugin ;
     lv2:binary <surge-xt.so> ;
     rdfs:seeAlso <surge-xt.ttl> , <modgui.ttl> .
+
+<urn:guky667:surge-xt-s>
+    a lv2:Plugin , lv2:InstrumentPlugin ;
+    lv2:binary <surge-xt.so> ;
+    rdfs:seeAlso <surge-xt-s.ttl> , <modgui-s.ttl> .

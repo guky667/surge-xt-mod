@@ -66,8 +66,12 @@ if [ "${1:-all}" != dwarf ]; then
     LUA=$(find "$WORK/host" -name libluajit.a | head -1)
     link_plugin "$WORK/surge-xt-host.so" "$CXX" "$WORK/host" "$LUA"
     eval $CXX $OPT $(python3 tools/surge_flags.py "$WORK/host") -Isrc src/gen_ttl.cpp -o "$WORK/gen_ttl" $(libs "$WORK/host" "$LUA")
-    "$WORK/gen_ttl" "$BUNDLE"
+    "$WORK/gen_ttl" "$BUNDLE" src/face/names.json
     g++ -std=c++20 -O1 -I"$LV2" -Isrc tests/host.cpp -o "$WORK/host_test" -ldl
     g++ -std=c++20 -O1 -Isrc tests/sequencer.cpp -o "$WORK/seq_test" && "$WORK/seq_test"
+    g++ -std=c++20 -O1 -I"$LV2" -Isrc tests/small.cpp -o "$WORK/small_test" -rdynamic -ldl
+    "$WORK/small_test" "$WORK/surge-xt-host.so" "$BUNDLE" > "$WORK/small_test.log" & small=$!
     "$WORK/host_test" "$WORK/surge-xt-host.so" "$BUNDLE"
+    wait $small || { cat "$WORK/small_test.log"; exit 1; }
+    tail -1 "$WORK/small_test.log"
 fi

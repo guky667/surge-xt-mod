@@ -1,6 +1,9 @@
 function (event, funcs) {
     /* Factory patches by category: name, then one digit for its estimated weight. */
     var bank = /*PATCHES*/[];
+    /* Surge XT-S has its sound controls on the face: their ranges and choices, and what the engine calls
+       the parameters of each oscillator and effect type. */
+    var sound = /*SOUND*/{ ports: {} };
     var icon = event.icon, d = event.data;
 
     if (!d.names) {
@@ -18,7 +21,7 @@ function (event, funcs) {
         var name = icon.attr('mod-instance') || icon.find('[mod-instance]').attr('mod-instance');
         return name ? icon.add(jQuery('.mod-pedal-performance').filter(function () { return jQuery(this).attr('mod-instance') === name; })) : icon;
     };
-    if (event.type === 'start' || !d.faces) d.faces = findFaces();
+    if (event.type === 'start' || !d.faces) { d.faces = findFaces(); d.cells = {}; }
     var one = function (s) { return d.faces.find(s); };
 
     /* A category, or every patch that matches the search. */
@@ -56,6 +59,46 @@ function (event, funcs) {
         seq_direction: function (v) { return ['Forward', 'Backward', 'P.-pong', 'Random'][v]; },
         motion_rate: function (v) { return v ? rates[v - 1] || 'Other' : 'Seq'; },
         motion_length: function (v) { return v || 'Seq'; }
+    };
+    /* A sound control's value in words. The engine keeps times and rates as powers of two. */
+    var percent = function (v) { return Math.round(v * 100) + '%'; };
+    var time = function (v) { v = Math.pow(2, v); return v < 1 ? Math.round(v * 1000) + ' ms' : v.toFixed(1) + ' s'; };
+    var inWords = function (s, v) {
+        var p = sound.ports[s], part = s.replace(/^[a-z]*\d?_/, '');
+        if (s === 'play_mode') return ['Poly', 'Mono', 'Mono ST', 'Mono FP', 'Mono ST+FP', 'Latch'][Math.round(v)];
+        if (p.names) return p.names[Math.round(v)];
+        if (/^bend/.test(s)) return Math.round(v);
+        if (/octave$/.test(s)) return (v > 0 ? '+' : '') + Math.round(v);
+        if (/^p\d$/.test(part) && d.values[s.slice(0, 4) + '_type'] !== undefined && labelOf(s) === 'Uni voices') return Math.round(1 + 15 * (v - .005) / .99);
+        if (part === 'pitch' || part === 'envmod') return (v > 0 ? '+' : '') + v.toFixed(part === 'pitch' ? 2 : 0) + ' st';
+        if (part === 'cutoff') { v = 440 * Math.pow(2, v / 12); return v < 1000 ? Math.round(v) + ' Hz' : (v / 1000).toFixed(1) + ' kHz'; }
+        if (part === 'rate') { v = Math.pow(2, v); return (v < 10 ? v.toFixed(2) : Math.round(v)) + ' Hz'; }
+        if (s === 'glide' || part === 'fade') return v <= p.min ? 'Off' : time(v);
+        if (/^(attack|decay|release)$/.test(part)) return v <= p.min ? '0 ms' : time(v);
+        if (p.max > 1 || p.min < -1) return v.toFixed(1) + ' dB';
+        return percent(v);
+    };
+    /* What a knob does depends on the type of its oscillator or effect. */
+    var short = { 'Unison Detune': 'Uni detune', 'Unison Voices': 'Uni voices', 'Skew Horizontal': 'Skew H', 'Skew Vertical': 'Skew V', 'String 1 Decay': 'Decay 1', 'String 2 Decay': 'Decay 2', 'String 2 Detune': 'Detune 2', 'String Balance': 'Balance', 'Resonance 1': 'Reso 1', 'Unison Modes': 'Uni modes' };
+    var labelOf = function (s) {
+        var m = /^(osc|fx)(\d)_(?:p|knob)(\d)$/.exec(s), type = d.values[m[1] + m[2] + '_type'] || 0;
+        var names = sound[m[1]][type], at = m[1] === 'osc' ? m[3] - 1 : sound.knobs[type][m[3] - 1];
+        var name = at < 0 ? '' : names[at + 1];
+        return short[name] || name;
+    };
+    var drawSound = function (s) {
+        var cells = d.cells[s] || (d.cells[s] = one('[sx-say=' + s + ']')), v = d.values[s];
+        cells.text(inWords(s, v));
+        if (/^(osc|fx)\d_type$/.test(s)) Object.keys(sound.ports).forEach(function (k) {
+            if (k.slice(0, s.length - 4) !== s.slice(0, -4) || !/_(p|knob)\d$/.test(k)) return;
+            var name = labelOf(k);
+            one('[sx-name=' + k + ']').text(name || '-').parent().toggleClass('none', !name);
+            if (d.values[k] !== undefined) drawSound(k);
+        });
+        if (/^fx\d_amount$/.test(s) || /^fx\d_type$/.test(s)) {
+            var fx = s.slice(0, 4);
+            one('[sx-say=' + fx + 'amount]').parent().toggleClass('none', !d.values[fx + 'type']);
+        }
     };
     /* One step's bar, from -1 to 1. */
     var drawStep = function (i) {
@@ -159,7 +202,8 @@ function (event, funcs) {
     };
     var show = function (symbol, value) {
         var step = /^(seq_step|seq2_step|motion_step)(\d+)$/.exec(symbol);
-        d.values[symbol] = step && step[1] === 'motion_step' ? value : Math.round(value);
+        d.values[symbol] = (step && step[1] === 'motion_step') || sound.ports[symbol] ? value : Math.round(value);
+        if (sound.ports[symbol]) return drawSound(symbol);
         if (step && step[1] === 'motion_step') drawStep(step[2] - 1);
         else if (step) drawNote(step[1], step[2] - 1);
         if (labels[symbol]) one('[sx-show="' + symbol + '"]').text(labels[symbol](d.values[symbol]));
@@ -187,6 +231,7 @@ function (event, funcs) {
             one('[sx-set="layer"]').each(function () { jQuery(this).toggleClass('sel', +jQuery(this).attr('sx-value') === Math.round(value)); });
         }
     };
+    for (var port in sound.ports) if (!sound.ports[port].names) limits[port] = [sound.ports[port].min, sound.ports[port].max];
     var set = function (symbol, value) {
         funcs.set_port_value(symbol, value);
         show(symbol, value);
@@ -256,7 +301,18 @@ function (event, funcs) {
             el.addClass('hit');
             setTimeout(function () { funcs.set_port_value(s, 0); el.removeClass('hit'); }, 150);
         });
-        press('[sx-tab]', function (el) { openTab(el.attr('sx-tab')); });
+        /* A list of choices opens over the page, and closes on the next press anywhere. */
+        press('[sx-pick]', function (el) {
+            var s = el.attr('sx-pick'), box = el.closest('.sx-page').find('.sx-menu').empty().append(jQuery('<h6>').text(sound.ports[s].name));
+            sound.ports[s].names.forEach(function (n, i) {
+                /* "As patch" only tells that the patch does more than this control can show. */
+                if (i || !/_to$/.test(s)) box.append(jQuery('<div>').attr('sx-choice', i).toggleClass('sel', i === Math.round(d.values[s])).text(n));
+            });
+            box.addClass('open').data('for', s).scrollTop(0);
+        });
+        icon.on('mousedown touchstart', '.sx-menu', function (e) { e.stopPropagation(); });
+        icon.on('click', '[sx-choice]', function () { var box = jQuery(this).parent().removeClass('open'); set(box.data('for'), +jQuery(this).attr('sx-choice')); });
+        press('[sx-tab]', function (el) { one('.sx-menu').removeClass('open'); openTab(el.attr('sx-tab')); });
         press('[sx-toggle]', function (el) { var s = el.attr('sx-toggle'); set(s, d.values[s] > 0 ? 0 : 1); });
         press('[sx-lane]', function (el) { set('motion', +el.attr('sx-lane')); });
         press('[sx-bpm]', function () { set('seq_bpm', d.values.seq_bpm ? 0 : Math.max(20, Math.round(d.values.tempo || 120))); });
@@ -319,6 +375,7 @@ function (event, funcs) {
             .on('input', function () { d.search = jQuery.trim(jQuery(this).val()); drawList(); });
     };
 
+    jQuery(document).off('.sxmenu').on('mousedown.sxmenu touchstart.sxmenu', function () { jQuery('.surge-xt .sx-menu').removeClass('open'); });
     build(icon);
     event.ports.forEach(function (p) { show(p.symbol, p.value); });
     openTab(d.tab || 'patches');
@@ -331,6 +388,7 @@ function (event, funcs) {
         if (!jQuery.contains(document.documentElement, icon[0])) { clearTimeout(d.beat); return clearInterval(d.watch); }
         d.faces = findFaces();
         d.heads = null;
+        d.cells = {};
         var fresh = d.faces.filter(function () { return !jQuery(this).data('sx'); });
         if (!fresh.length) return;
         fresh.each(function () { build(jQuery(this)); });

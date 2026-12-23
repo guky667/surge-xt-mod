@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256" style="display:block">
 <defs><radialGradient id="g" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#2b2d35"/><stop offset="1" stop-color="#121317"/></radialGradient></defs>
 <rect x="4" y="4" width="504" height="248" rx="26" fill="url(#g)" stroke="#7d6bff" stroke-width="7"/>
-<text y="92" font-family="Liberation Sans,Arial,sans-serif" font-weight="700" font-size="80" fill="#7d6bff"><tspan x="38" textLength="288" lengthAdjust="spacingAndGlyphs">Surge</tspan><tspan x="350" textLength="122" lengthAdjust="spacingAndGlyphs" fill="#97ff38">XT</tspan></text>
+<text y="92" font-family="Liberation Sans,Arial,sans-serif" font-weight="700" font-size="80" fill="#7d6bff"><tspan x="38" textLength="288" lengthAdjust="spacingAndGlyphs">Surge</tspan><tspan x="350" textLength="122" lengthAdjust="spacingAndGlyphs" fill="#97ff38">@@TITLE@@</tspan></text>
 <rect x="42" y="163" width="34" height="15" rx="4" fill="#7d6bff"/>
 <rect x="85" y="178" width="34" height="25" rx="4" fill="#7d6bff"/>
 <rect x="128" y="138" width="34" height="40" rx="4" fill="#7d6bff"/>

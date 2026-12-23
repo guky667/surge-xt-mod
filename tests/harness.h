@@ -1,0 +1,111 @@
+// Loads one of the bundle's plugins the way mod-host does.
+#pragma once
+#include <algorithm>
+#include <bit>
+#include <dlfcn.h>
+#include <lv2/core/lv2.h>
+#include <lv2/atom/atom.h>
+#include <lv2/atom/util.h>
+#include <lv2/state/state.h>
+#include <lv2/urid/urid.h>
+#include "control-input-port-change-request.h"
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <map>
+#include <regex>
+#include <string>
+#include <thread>
+#include <vector>
+
+static std::map<std::string, LV2_URID> urids;
+static LV2_URID mapUri(LV2_URID_Map_Handle, const char *u) { return urids.emplace(u, urids.size() + 1).first->second; }
+static std::map<std::string, int> sym;
+static std::vector<float> defaults;
+static int fails = 0;
+static int kFirst = 0;               // the first parameter port, after audio, MIDI and the plugin's own controls
+static std::map<std::string, int> outs;     // control outputs
+static void check(bool ok, const char *what) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what); fails += !ok; }
+
+struct Inst
+{
+    static constexpr int N = 128;
+    const LV2_Descriptor *d;
+    std::vector<float> ctl = defaults;
+    float in[2][N]{}, out[2][N]{};
+    alignas(8) uint8_t ev[4096]{};
+    int requests = 0;
+    LV2_ControlInputPort_Change_Request req{this, [](LV2_ControlInputPort_Change_Request_Handle h, uint32_t i, float v) {
+        auto t = (Inst *)h; t->ctl[i] = v; t->requests++; return LV2_CONTROL_INPUT_PORT_CHANGE_SUCCESS; }};
+    LV2_URID_Map map{nullptr, mapUri};
+    LV2_Handle h;
+    std::vector<std::vector<uint8_t>> pending;
+    double peak = 0, busiest = 0, total = 0;
+    Inst(const LV2_Descriptor *d_, const std::string &bundle) : d(d_)
+    {
+        LV2_Feature a{LV2_URID__map, &map}, b{LV2_CONTROL_INPUT_PORT_CHANGE_REQUEST_URI, &req};
+        const LV2_Feature *f[] = {&a, &b, nullptr};
+        h = d->instantiate(d, 48000, bundle.c_str(), f);
+        for (int i = 0; i < 2; ++i) d->connect_port(h, i, in[i]), d->connect_port(h, 2 + i, out[i]);
+        d->connect_port(h, 4, ev);
+        for (size_t i = 5; i < ctl.size(); ++i) d->connect_port(h, i, &ctl[i]);
+        d->activate(h);
+    }
+    ~Inst() { d->deactivate(h); d->cleanup(h); }
+    void midi(int a, int b, int c) { pending.push_back({(uint8_t)a, (uint8_t)b, (uint8_t)c}); }
+    float &operator[](const char *s) { return ctl.at(sym.at(s)); }
+    float meter(const char *s) { return ctl.at(outs.at(s)); }
+    double run(int blocks, bool realtime = false)
+    {
+        double e = 0; busiest = total = 0;
+        for (int k = 0; k < blocks; ++k)
+        {
+            auto s = (LV2_Atom_Sequence *)ev;
+            s->atom.type = mapUri(nullptr, LV2_ATOM__Sequence); s->atom.size = sizeof(LV2_Atom_Sequence_Body);
+            s->body.unit = s->body.pad = 0;
+            for (auto &m : pending)
+            {
+                auto x = (LV2_Atom_Event *)(ev + sizeof(LV2_Atom) + s->atom.size);
+                x->time.frames = 5; x->body.type = mapUri(nullptr, "http://lv2plug.in/ns/ext/midi#MidiEvent"); x->body.size = 3;
+                memcpy(x + 1, m.data(), 3); s->atom.size += sizeof(LV2_Atom_Event) + 8;
+            }
+            pending.clear();
+            auto t = std::chrono::steady_clock::now();
+            d->run(h, N);
+            double dt = std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count();
+            total += dt; busiest = std::max(busiest, dt);
+            for (auto &c : out) for (float v : c) { e += v * v; if (!std::isfinite(v)) e = NAN; peak = std::max(peak, (double)fabsf(v)); }
+            if (realtime) std::this_thread::sleep_for(std::chrono::microseconds(500));
+        }
+        return sqrt(e / blocks / N / 2);
+    }
+};
+
+using Store = std::map<LV2_URID, std::pair<std::vector<uint8_t>, LV2_URID>>;
+static const LV2_State_Interface *state(Inst &i) { return (const LV2_State_Interface *)i.d->extension_data(LV2_STATE__interface); }
+static void save(Inst &i, Store &store)
+{
+    state(i)->save(i.h, [](LV2_State_Handle h, uint32_t k, const void *p, size_t n, uint32_t ty, uint32_t) {
+        (*(Store *)h)[k] = {std::vector<uint8_t>((const uint8_t *)p, (const uint8_t *)p + n), ty}; return LV2_STATE_SUCCESS; }, &store, 0, nullptr);
+}
+static void load(Inst &i, Store &store)
+{
+    state(i)->restore(i.h, [](LV2_State_Handle h, uint32_t k, size_t *n, uint32_t *ty, uint32_t *fl) -> const void * {
+        auto &s = *(Store *)h; if (!s.count(k)) return nullptr;
+        *n = s[k].first.size(); *ty = s[k].second; *fl = 0; return s[k].first.data(); }, &store, 0, nullptr);
+}
+
+static const LV2_Descriptor *openPlugin(const char *so, const std::string &bundle, int number)
+{
+    std::ifstream f(bundle + (number ? "/surge-xt-s.ttl" : "/surge-xt.ttl"));
+    std::regex re("lv2:index (\\d+) ; lv2:symbol \"([^\"]+)\"(?:.*lv2:default ([-0-9.]+))?");
+    std::smatch m;
+    for (std::string l; std::getline(f, l);)
+        if (std::regex_search(l, m, re) && l.find("lv2:port") != std::string::npos)
+            (l.find("lv2:OutputPort") == l.npos || l.find("AudioPort") != l.npos ? sym : outs)[m[2]] = std::stoi(m[1]), defaults.push_back(m[3].matched ? std::stof(m[3]) : 0);
+    void *lib = dlopen(so, RTLD_NOW);
+    if (!lib) { puts(dlerror()); exit(1); }
+    return ((LV2_Descriptor_Function)dlsym(lib, "lv2_descriptor"))(number);
+}
