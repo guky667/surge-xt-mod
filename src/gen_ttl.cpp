@@ -54,7 +54,7 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
                                  : "Surge XT, the open source hybrid synthesizer by the Surge Synth Team, on MOD. Every parameter is a control here and an NRPN (see parameters.csv).") << R"(" ;
     lv2:minorVersion 0 ; lv2:microVersion 1 ;
     # Raise this in every build: browsers keep a plugin's face and pictures for a year, by version.
-    mod:releaseNumber 10 ;
+    mod:releaseNumber 11 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
     lv2:extensionData state:interface ;
@@ -112,7 +112,11 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
         }
         if (id >= kSeqStep1 && id <= kSeqStepLast)     // every note named, 64 times over, would be half the file
             pts = {{Sequencer::kRest, "Rest"}, {Sequencer::kTie, "Tie"}};
-        port(c.symbol, c.name, c.def, c.lo, c.hi, props[c.kind], c.group, pts);
+        // The steps are drawn on the face. As controls they would only bury the others in the settings.
+        std::string prop = props[c.kind];
+        if ((id >= kSeqStep1 && id <= kSeqStepLast) || (id >= kMotionStep1 && id <= kMotionStepLast))
+            prop += std::string(prop.empty() ? "" : " , ") + "pprops:notOnGUI";
+        port(c.symbol, c.name, c.def, c.lo, c.hi, prop, c.group, pts);
         ownCsv << kOwnNrpn + i << ',' << c.symbol << ",\"" << c.name << "\"," << c.lo << ',' << c.hi << '\n';
     }
 
