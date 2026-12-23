@@ -1,0 +1,36 @@
+# Surge XT for the MOD Dwarf
+
+[Surge XT](https://surge-synthesizer.github.io/), the open source hybrid synthesizer by the Surge Synth Team, as an LV2 plugin for the [MOD Dwarf](https://mod.audio/dwarf/). It uses Surge's own engine, without its desktop interface.
+
+**Early test build.** It passes its tests in emulation and is now being tried on a real Dwarf. There is no pedal face yet.
+
+## Install
+
+1. Connect the Dwarf over USB.
+2. Upload [`surge-xt.mk`](surge-xt.mk) at https://builder.mod.audio/buildroot and click Install.
+
+It's an instrument: it plays from MIDI notes. The audio inputs feed Surge's "Audio In" oscillators.
+
+## Controls
+
+- **Every parameter is a control:** 766 Surge parameters, the 8 macros and the patch (641 factory patches). Assign them to the Dwarf's knobs and switches, or MIDI-learn them, as with any plugin.
+- **NRPN:** every parameter also answers to a fixed NRPN number, listed in [`parameters.csv`](surge-xt.lv2/parameters.csv). CC 99 and 98 pick the number (high and low 7 bits), then CC 6 sets the value over the full range. Add CC 38 for 14-bit steps.
+- **Oscillator and effect parameters** ("Osc 1 Param 1", "FX 1 Param 1") run from 0 to 1, because what they do depends on the oscillator or effect type.
+- Changing the patch moves the controls to match. Pedalboards save the whole sound.
+
+## Why the plugin is in the repo ready-built
+
+Surge is C++20, and the MOD builder's compiler is older than that. So `surge-xt.lv2/surge-xt.so` is built here with a newer compiler that targets the Dwarf's processor and system libraries, and the recipe only installs it. It runs on 64-bit units, so not on the Duo.
+
+`./build.sh` rebuilds it from Surge's source at a pinned commit, regenerates the TTL from the engine and runs the tests.
+
+| Path | What it is |
+| --- | --- |
+| `surge-xt.lv2/` | the bundle that gets installed, with Surge's factory patches and wavetables |
+| `src/plugin.cpp` | the LV2 plugin around the engine |
+| `src/gen_ttl.cpp` | writes the plugin's TTL and `parameters.csv` from the engine |
+| `tests/host.cpp` | loads the bundle like MOD's host and checks it |
+
+## Licence
+
+GPL-3.0-or-later, like Surge XT. Surge XT is by the [Surge Synth Team](https://github.com/surge-synthesizer/surge). This port is not affiliated with them or with MOD Audio.

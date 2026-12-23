@@ -1,0 +1,142 @@
+// Writes the plugin's TTL from the engine itself: gen_ttl <bundle dir> (needs data/ and patches.txt in it).
+#include "ports.h"
+#include <fstream>
+#include <iostream>
+#include <map>
+using namespace r3;
+
+struct Host : SurgeSynthesizer::PluginLayer
+{
+    void surgeParameterUpdated(const SurgeSynthesizer::ID &, float) override {}
+    void surgeMacroUpdated(long, float) override {}
+};
+
+static std::string clean(std::string s)
+{
+    std::string r;
+    for (char c : s)
+        if (c == '"' || c == '\\') r += '\\', r += c;
+        else r += c;
+    return r;
+}
+
+int main(int, char **v)
+{
+    const std::string dir = v[1];
+    Host h;
+    auto s = std::make_unique<SurgeSynthesizer>(&h, dir + "/data");
+    s->setSamplerate(48000);
+    std::vector<std::string> patches;
+    std::ifstream list(dir + "/patches.txt");
+    for (std::string l; std::getline(list, l);) patches.push_back(l);
+    s->loadPatchByPath((dir + "/data/patches_factory/" + patches[0] + ".fxp").c_str(), -1, "Init");
+
+    std::ofstream o(dir + "/surge-xt.ttl"), csv(dir + "/parameters.csv");
+    csv << "nrpn,symbol,name,min,max\n";
+    o << R"(@prefix atom:  <http://lv2plug.in/ns/ext/atom#> .
+@prefix doap:  <http://usefulinc.com/ns/doap#> .
+@prefix foaf:  <http://xmlns.com/foaf/0.1/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix midi:  <http://lv2plug.in/ns/ext/midi#> .
+@prefix pg:    <http://lv2plug.in/ns/ext/port-groups#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rsz:   <http://lv2plug.in/ns/ext/resize-port#> .
+@prefix state: <http://lv2plug.in/ns/ext/state#> .
+@prefix time:  <http://lv2plug.in/ns/ext/time#> .
+@prefix urid:  <http://lv2plug.in/ns/ext/urid#> .
+
+<urn:guky667:surge-xt>
+    a lv2:Plugin , lv2:InstrumentPlugin , doap:Project ;
+    doap:name "Surge XT" ;
+    doap:license <https://spdx.org/licenses/GPL-3.0-or-later> ;
+    doap:maintainer [ foaf:name "guky667" ] ;
+    rdfs:comment "Surge XT, the open source hybrid synthesizer by the Surge Synth Team, on MOD. Every parameter is a control here and an NRPN (see parameters.csv)." ;
+    lv2:minorVersion 0 ; lv2:microVersion 1 ;
+    lv2:requiredFeature urid:map ;
+    lv2:optionalFeature <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
+    lv2:extensionData state:interface ;
+)";
+    int idx = 0;
+    const char *io[4][3] = {{"Input", "in_l", "In L"}, {"Input", "in_r", "In R"},
+                            {"Output", "out_l", "Out L"}, {"Output", "out_r", "Out R"}};
+    for (auto &a : io)
+        o << "    lv2:port [ a lv2:" << a[0] << "Port , lv2:AudioPort ; lv2:index " << idx++ << " ; lv2:symbol \""
+          << a[1] << "\" ; lv2:name \"" << a[2] << "\" ] ;\n";
+    o << "    lv2:port [ a lv2:InputPort , atom:AtomPort ; lv2:index " << idx++
+      << " ; lv2:symbol \"events\" ; lv2:name \"MIDI In\" ; atom:bufferType atom:Sequence ;"
+         " atom:supports midi:MidiEvent , time:Position ; rsz:minimumSize 8192 ] ;\n";
+
+    std::map<std::string, std::pair<int, std::string>> groups;
+    auto port = [&](const std::string &sym, const std::string &name, float def, float lo, float hi,
+                    const std::string &props, const std::string &group, const std::vector<std::pair<float, std::string>> &pts) {
+        if (!groups.count(group)) { int n = groups.size(); groups[group] = {n, "g" + std::to_string(n)}; }
+        o << "    lv2:port [ a lv2:InputPort , lv2:ControlPort ; lv2:index " << idx++ << " ; lv2:symbol \"" << sym
+          << "\" ; lv2:name \"" << clean(name) << "\" ; lv2:default " << std::to_string(def) << " ; lv2:minimum "
+          << std::to_string(lo) << " ; lv2:maximum " << std::to_string(hi) << " ; pg:group <urn:guky667:surge-xt#"
+          << groups[group].second << ">";
+        if (!props.empty()) o << " ; lv2:portProperty " << props;
+        for (auto &[x, l] : pts)
+            o << " ;\n        lv2:scalePoint [ rdfs:label \"" << clean(l) << "\" ; rdf:value " << std::to_string(x) << " ]";
+        o << " ] ;\n";
+    };
+
+    std::vector<std::pair<float, std::string>> pts;
+    for (size_t i = 0; i < patches.size(); ++i)
+        pts.push_back({(float)i, patches[i]});
+    port("patch", "Patch", 0, 0, patches.size() - 1, "lv2:integer , lv2:enumeration", "Patch", pts);
+
+    for (int i = 0; i < n_total_params; ++i)
+    {
+        Parameter *p = s->storage.getPatch().param_ptr[i];
+        const bool norm = isNormalised(p);
+        std::string name = p->get_full_name(), sym = p->get_storage_name(), props;
+        if (norm)
+        {
+            // the engine's name follows the loaded type, so number these instead
+            const int n = atoi(sym.c_str() + sym.find_last_not_of("0123456789") + 1) + 1;
+            name = (p->ctrlgroup == cg_OSC ? "Osc " : "FX ") + std::to_string(p->ctrlgroup_entry + 1) +
+                   " Param " + std::to_string(n);
+        }
+        if (p->scene > 0)
+            name = (p->scene == 1 ? "A " : "B ") + name;
+        std::string group = "Global";
+        if (p->scene > 0) group = p->scene == 1 ? "Scene A" : "Scene B";
+        if (p->ctrlgroup == cg_OSC) group += " osc " + std::to_string(p->ctrlgroup_entry + 1);
+        else if (p->ctrlgroup == cg_MIX) group += " mixer";
+        else if (p->ctrlgroup == cg_FILTER) group += " filters";
+        else if (p->ctrlgroup == cg_ENV) group += " envelopes";
+        else if (p->ctrlgroup == cg_LFO) group += " LFO " + std::to_string(p->ctrlgroup_entry - ms_lfo1 + 1);
+        else if (p->ctrlgroup == cg_FX) group = "FX " + std::to_string(p->ctrlgroup_entry + 1);
+        float lo = 0, hi = 1, def = norm ? p->get_value_f01() : rawValue(p);
+        pts.clear();
+        if (!norm && p->valtype == vt_int)
+        {
+            lo = p->val_min.i, hi = std::max(p->val_max.i, p->val_min.i + 1);
+            if (p == &s->storage.getPatch().fx_disable) lo = 0, hi = kFxMask;
+            props = "lv2:integer";
+            if (p->is_discrete_selection() && hi - lo < 200)
+            {
+                props += " , lv2:enumeration";
+                for (int x = p->val_min.i; x <= p->val_max.i; ++x)
+                    pts.push_back({(float)x, p->get_display(true, Parameter::intScaledToFloat(x, p->val_max.i, p->val_min.i))});
+            }
+        }
+        else if (!norm && p->valtype == vt_bool) props = "lv2:toggled";
+        else if (!norm) lo = p->val_min.f, hi = p->val_max.f;
+        port(sym, name, def, lo, hi, props, group, pts);
+        csv << i << ',' << sym << ",\"" << name << "\"," << lo << ',' << hi << '\n';
+    }
+    for (int i = 0; i < kMacros; ++i)
+    {
+        const auto n = std::to_string(i + 1);
+        port("macro" + n, "Macro " + n, s->getMacroParameterTarget01(i), 0, 1, "", "Macros", {});
+        csv << n_total_params + i << ",macro" << n << ",\"Macro " << n << "\",0,1\n";
+    }
+    o << "    rdfs:seeAlso <manifest.ttl> .\n\n";
+    for (auto &[name, g] : groups)
+        o << "<urn:guky667:surge-xt#" << g.second << "> a pg:InputGroup ; lv2:index " << g.first << " ; lv2:name \""
+          << name << "\" ; lv2:symbol \"" << g.second << "\" .\n";
+    std::cout << idx << " ports, expected " << kPortCount << '\n';
+    return idx != kPortCount;
+}
