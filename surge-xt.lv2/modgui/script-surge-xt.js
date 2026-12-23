@@ -44,7 +44,7 @@ function (event, funcs) {
         });
     };
     var rates = ['1/1', '1/2', '1/4', '1/8', '1/8T', '1/16', '1/16T', '1/32'], REST = -25, TIE = 25;
-    var limits = { max_notes: [0, 16], max_unison: [0, 16], seq_rate: [0, 7], seq_length: [1, 64], seq_swing: [50, 75], seq_gate: [5, 100], seq_direction: [0, 3], motion_rate: [0, 8], motion_length: [1, 16] };
+    var limits = { max_notes: [0, 16], max_unison: [0, 16], seq_rate: [0, 7], seq_length: [1, 64], seq_swing: [50, 75], seq_gate: [5, 100], seq_direction: [0, 3], motion_rate: [0, 8], motion_length: [0, 64] };
     var labels = {
         max_notes: function (v) { return v || 'Patch'; },
         max_unison: function (v) { return v || 'Patch'; },
@@ -53,8 +53,8 @@ function (event, funcs) {
         seq_swing: function (v) { return v + '%'; },
         seq_gate: function (v) { return v + '%'; },
         seq_direction: function (v) { return ['Forward', 'Backward', 'P.-pong', 'Random'][v]; },
-        motion_rate: function (v) { return v ? rates[v - 1] : 'Patch'; },
-        motion_length: String
+        motion_rate: function (v) { return v ? rates[v - 1] || 'Other' : 'Seq'; },
+        motion_length: function (v) { return v || 'Seq'; }
     };
     /* One step's bar. Notes run from -24 to 24 semitones, motion from -1 to 1. */
     var drawStep = function (prefix, i) {
@@ -64,30 +64,16 @@ function (event, funcs) {
         col.find('span').text(plain ? (notes ? (v > 0 ? '+' : '') + v : Math.round(v * 100)) : '').css('top', up > 38 ? '2px' : 'auto').css('bottom', up > 38 ? 'auto' : Math.max(50 + Math.max(up, 0), 2) + '%');
         if (notes) one('.sx-kinds').children(':nth-child(' + (i + 1) + ')').text(v === REST ? 'Rest' : v === TIE ? 'Tie' : 'Note');
     };
-    /* The 64 notes are shown 16 at a time. The page being played is outlined. */
-    var openPart = function (n) {
-        d.part = n;
-        one('[sx-bars=seq_step], .sx-kinds').each(function () {
-            jQuery(this).children().each(function (i) { jQuery(this).toggle(Math.floor(i / 16) === n); });
-        });
-        one('[sx-part]').each(function () { jQuery(this).toggleClass('sel', +jQuery(this).attr('sx-part') === n); });
-    };
     /* Steps past the end are dimmed, the playing one is lit. */
     var drawSteps = function () {
         ['seq', 'motion'].forEach(function (s) {
-            var at = s === 'seq' ? d.values.seq_position : 0;
+            /* Modulation is shown playing when it goes along with the notes. */
+            var along = s === 'seq' || (!d.values.motion_rate && !d.values.motion_length && d.values.motion && !d.values.seq_record);
+            var at = along ? d.values.seq_position : 0, length = d.values[s + '_length'] || d.values.seq_length;
             one('[sx-bars=' + s + '_step]').toggleClass('rec', d.values.seq_record > 0).children().each(function () {
                 var i = jQuery(this).index();
-                jQuery(this).toggleClass('out', i >= d.values[s + '_length'] || (s === 'motion' && !d.values.motion)).toggleClass('now', i + 1 === at);
+                jQuery(this).toggleClass('out', i >= length || (s === 'motion' && !d.values.motion)).toggleClass('now', i + 1 === at);
             });
-        });
-    };
-    var drawParts = function () {
-        var at = d.values.seq_position, playing = at ? Math.floor((Math.min(at, 64) - 1) / 16) : -1;
-        if (d.values.seq_record > 0 && playing >= 0 && playing !== d.part) openPart(playing);
-        one('[sx-part]').each(function (i) {
-            var n = +jQuery(this).attr('sx-part');
-            jQuery(this).toggleClass('at', n === playing).toggleClass('out', n * 16 >= d.values.seq_length);
         });
     };
     var drawMotion = function () {
@@ -96,8 +82,8 @@ function (event, funcs) {
             if (Math.floor(found / Math.pow(2, i)) % 2)
                 box.append(jQuery('<b>').attr('sx-lane', i + 1).toggleClass('sel', d.values.motion === i + 1).text((i < 12 ? 'A' : 'B') + (i % 12 > 5 ? 's' : '') + (i % 6 + 1)));
         }
-        one('.sx-hint').text(d.values.motion ? 'This sequence moves ' + ['other parts of the sound', 'the filter', 'the pitch', 'the volume'][d.values.motion_moves || 0] + ' while you hold a key.'
-            : 'This patch has no motion yet. Add some with the buttons above.');
+        one('.sx-hint').text(d.values.motion ? 'These steps move ' + ['other parts of the sound', 'the filter', 'the pitch', 'the volume'][d.values.motion_moves || 0] + ' while you hold a key.'
+            : 'This patch has no modulation steps yet. Add some with the buttons above.');
         drawSteps();
     };
     var show = function (symbol, value) {
@@ -105,8 +91,8 @@ function (event, funcs) {
         d.values[symbol] = step && step[1] === 'motion_step' ? value : Math.round(value);
         if (step) drawStep(step[1], step[2] - 1);
         if (labels[symbol]) one('[sx-show="' + symbol + '"]').text(labels[symbol](d.values[symbol]));
-        if (/^seq_(position|record|length)$/.test(symbol)) { drawSteps(); drawParts(); }
-        if (/^motion(_length|_found|_moves)?$/.test(symbol)) drawMotion();
+        if (/^seq_(position|record|length)$/.test(symbol)) drawSteps();
+        if (/^motion(_length|_rate|_found|_moves)?$/.test(symbol)) drawMotion();
         one('[sx-toggle="' + symbol + '"]').toggleClass('sel', value > 0);
         if (symbol === 'patch') {
             var p = d.names[Math.round(value)];
@@ -149,7 +135,7 @@ function (event, funcs) {
             one('.sx-cats').append(jQuery('<div>').attr('sx-cat', c).text(c));
         });
         one('[sx-bars]').addClass('up').each(function () {
-            for (var i = 0; i < (jQuery(this).attr('sx-bars') === 'seq_step' ? 64 : 16); i++) jQuery(this).append('<div><i></i><span></span></div>');
+            for (var i = 0; i < 64; i++) jQuery(this).append('<div><i></i><span></span></div>');
         });
         for (var k = 0; k < 64; k++) one('.sx-kinds').append(jQuery('<div>').attr('sx-kind', k));
         /* Buttons act on press. A touch also sends a mouse press a moment later: skip that one. */
@@ -175,10 +161,9 @@ function (event, funcs) {
             var stop = function () { clearTimeout(d.repeat); clearInterval(d.repeat); jQuery(document).off('.sxhold'); };
             stop();
             go();
-            d.repeat = setTimeout(function () { d.repeat = setInterval(go, 80); }, 450);
+            d.repeat = setTimeout(function () { d.repeat = setInterval(go, 50); }, 450);
             jQuery(document).on('mouseup.sxhold touchend.sxhold touchcancel.sxhold', stop);
         });
-        press('[sx-part]', function (el) { openPart(+el.attr('sx-part')); });
         press('[sx-go]', function (el) {
             var at = d.shown.indexOf(Math.round(d.values.patch)), n = d.shown.length;
             if (n) set('patch', d.shown[at < 0 ? 0 : (at + +el.attr('sx-go') + n) % n]);
@@ -202,9 +187,9 @@ function (event, funcs) {
             if (prefix === 'motion_step' && !d.values.motion) return;
             var draw = function (e) {
                 var o = e.originalEvent, p = o.touches && o.touches[0] || o, r = box[0].getBoundingClientRect();
-                var i = Math.floor((p.clientX - r.left) / r.width * 16), up = Math.max(-1, Math.min(1, 1 - 2 * (p.clientY - r.top) / r.height)), v;
-                if (i < 0 || i > 15) return;
-                if (prefix === 'seq_step') { i += 16 * d.part; v = Math.round(up * 24); }
+                var i = Math.floor((p.clientX - r.left) / r.width * 64), up = Math.max(-1, Math.min(1, 1 - 2 * (p.clientY - r.top) / r.height)), v;
+                if (i < 0 || i > 63) return;
+                if (prefix === 'seq_step') v = Math.round(up * 24);
                 else {
                     /* An octave each way in semitones, or finer for the rest. */
                     var fine = d.values.motion_moves === 2 ? 12 : 24;
@@ -230,7 +215,6 @@ function (event, funcs) {
 
     build(icon);
     event.ports.forEach(function (p) { show(p.symbol, p.value); });
-    openPart(d.part || 0);
     openTab(d.tab || 'patches');
     if (!d.cat) { d.cat = d.names[0].cat; drawList(); }
 
@@ -243,7 +227,6 @@ function (event, funcs) {
         fresh.each(function () { build(jQuery(this)); });
         for (var s in d.values) show(s, d.values[s]);
         drawList();
-        openPart(d.part);
         openTab(d.tab);
     }, 500);
 }

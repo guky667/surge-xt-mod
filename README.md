@@ -11,19 +11,17 @@
 
 It's an instrument: it plays from MIDI notes. The audio inputs feed Surge's "Audio In" oscillators.
 
+The [manual](surge-xt.lv2/modgui/manual.pdf) explains every control, the sequencer and a good layout for the Dwarf.
+
 ## The face
 
 Browse or search the factory patches, step through them with the arrows, and watch the CPU meter. The coloured dots are a rough estimate of how heavy each patch is with 3 held notes.
 
 ## Sequencers
 
-**Sequencer** plays notes. It works with any patch and stays as it is when you change patches.
+**Sequencer** plays notes: the keys you hold run through up to 64 steps, transposed to each key. Draw the steps on the face, or press Record and play them in. It works with any patch and stays as it is when you change patches.
 
-- With Play on, the keys you hold run through up to 64 steps, transposed to each key. Chords work too. Hold, or the sustain pedal, keeps it going. The face shows 16 steps at a time, on four pages. Seq Length sets how many play.
-- With Record on, each key you press fills the next step. The first key is the root. Rest, or the sustain pedal, leaves a step empty. Record switches off after 64 steps, or switch it off sooner to set the length.
-- On the Dwarf, a good page is Seq Edit Step, Seq Edit Note and Seq Speed on the knobs, with Sequencer and Seq Record on the footswitches.
-
-**Motion** edits the step sequences inside a patch (up to 16 steps, Surge's own limit), which move its parameters while a key is held. Most of the "Sequences" patches have one. The buttons add a new one that moves the filter, the pitch or the volume. Motion belongs to the patch: loading another patch replaces it, and the pedalboard saves it.
+**Modulation** moves the filter, pitch or volume step by step along with the notes. It edits the step sequences inside a patch, which most of the "Sequences" patches have, and adds new ones. It belongs to the patch: loading another patch replaces it, and the pedalboard saves it.
 
 Both follow the pedalboard's tempo.
 
@@ -49,8 +47,9 @@ Surge is C++20, and the MOD builder's compiler is older than that. So `surge-xt.
 | `surge-xt.lv2/` | the bundle that gets installed, with Surge's factory patches and wavetables |
 | `src/plugin.cpp` | the LV2 plugin around the engine |
 | `src/gen_ttl.cpp` | writes the plugin's TTL and `parameters.csv` from the engine |
-| `patches/` | changes to Surge: a memory layout that suits the Dwarf (same sound), and the Lighten settings |
+| `patches/` | changes to Surge: a memory layout that suits the Dwarf (same sound), the Lighten settings, and step sequences that are up to 64 steps long and follow the note sequencer |
 | `src/face/`, `tools/face.py` | the pedal face, and the script that puts it in the bundle |
+| `src/manual/`, `tools/manual.js` | the manual, and the script that prints it to PDF |
 | `tools/weigh.cpp` | measures how heavy each factory patch is |
 | `src/sequencer.h`, `src/motion.h` | the note sequencer, and the editing of a patch's own sequences |
 | `tests/host.cpp` | loads the bundle like MOD's host and checks it |

@@ -193,13 +193,14 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
                 recorded = 0, recordRoot = -1, stopSequence();
             else
             {
-                if (recorded > 0) ask(kSeqLength, seq.length = recorded);
+                if (recorded > 0) ask(kSeqLength, seq.length = recorded), followSequencer();
                 recorded = -1;
             }
             break;
         case kSeqEditStep: ask(kSeqEditNote, seq.step[std::clamp(i, 1, Sequencer::kSteps) - 1]); break;
         case kSeqEditNote: setStep(std::clamp((int)lrintf(get(kSeqEditStep)), 1, Sequencer::kSteps) - 1, i); break;
-        case kSeqLength: seq.length = i; break;
+        case kSeqRate: followSequencer(); break;
+        case kSeqLength: seq.length = i; followSequencer(); break;
         case kSeqSwing: seq.swing = v / 100; break;
         case kSeqGate: seq.gate = v / 100; break;
         case kSeqDirection: seq.direction = i; break;
@@ -214,6 +215,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             }
         }
     }
+
+    void followSequencer() { motion->followSequencer((int)lrintf(get(kSeqRate)), seq.length); }
 
     void setStep(int n, int value)
     {
@@ -260,6 +263,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     void refreshMotion()
     {
         motionStale = false;
+        followSequencer();
         const int found = motion->found();
         lane = (int)lrintf(get(kMotion));
         if (!lane || !(found >> (lane - 1) & 1))
@@ -267,7 +271,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         if (lane != lrintf(get(kMotion)))
             ask(kMotion, lane);
         lastOwn[kMotion - kPanic] = get(kMotion);
-        for (int p = kMotionRate; lane && p <= kMotionStep16; ++p)
+        for (int p = kMotionRate; lane && p <= kMotionStepLast; ++p)
         {
             showMotion(p);
             lastOwn[p - kPanic] = get(p);
@@ -470,6 +474,19 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         synth->resetStateFromTimeData();
     }
 
+    void showSequence(double stepBeats)
+    {
+        auto &s = synth->storage.noteSequencer;
+        s.running = seq.position >= 0;
+        if (!s.running)
+            return;
+        s.step = seq.position;
+        s.previous = seq.previous;
+        s.next = seq.next;
+        s.fraction = seq.fraction();
+        s.beats = seq.steps() * stepBeats;
+    }
+
     // How much of the available time the plugin takes: the average over a third of a second.
     void meter(uint32_t frames, std::chrono::steady_clock::time_point start)
     {
@@ -490,8 +507,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         const auto start = std::chrono::steady_clock::now();
         syncPorts();
 
-        seq.stepFrames = kRates[std::clamp((int)lrintf(get(kSeqRate)), 0, (int)std::size(kRates) - 1)].beats *
-                         60 / synth->time_data.tempo * synth->storage.samplerate;
+        const double stepBeats = kRates[std::clamp((int)lrintf(get(kSeqRate)), 0, (int)std::size(kRates) - 1)].beats;
+        seq.stepFrames = stepBeats * 60 / synth->time_data.tempo * synth->storage.samplerate;
 
         const LV2_Atom_Event *ev = lv2_atom_sequence_begin(&events->body);
         for (uint32_t f = 0; f < frames;)
@@ -503,8 +520,10 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
                        ev->time.frames < f + BLOCK_SIZE;
                      ev = lv2_atom_sequence_next(ev))
                     event(ev);
-                seq.process(BLOCK_SIZE, [this](int ch, int key, int v) { playNote(ch, key, v); },
+                // A new note looks at where the sequence is.
+                seq.process(BLOCK_SIZE, [&](int ch, int key, int v) { showSequence(stepBeats); playNote(ch, key, v); },
                             [this](int ch, int key) { releaseNote(ch, key); });
+                showSequence(stepBeats);
                 synth->process();
                 auto &t = synth->time_data;
                 t.ppqPos += BLOCK_SIZE * t.tempo / 60.0 * synth->storage.dsamplerate_inv;

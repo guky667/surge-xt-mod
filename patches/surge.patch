@@ -24,10 +24,18 @@ index a5d0914..75e33f4 100644
      {
          Custom,
 diff --git a/src/common/SurgePatch.cpp b/src/common/SurgePatch.cpp
-index c77b4ff..5918746 100644
+index c77b4ff..938261f 100644
 --- a/src/common/SurgePatch.cpp
 +++ b/src/common/SurgePatch.cpp
-@@ -1037,19 +1037,30 @@ void SurgePatch::init_default_values()
+@@ -1018,6 +1018,7 @@ void SurgePatch::init_default_values()
+             stepsequences[sc][l].loop_start = 0;
+             stepsequences[sc][l].loop_end = 15;
+             stepsequences[sc][l].shuffle = 0.f;
++            stepsequences[sc][l].follow = 0;
+         }
+     }
+ 
+@@ -1037,19 +1038,30 @@ void SurgePatch::init_default_values()
  
  SurgePatch::~SurgePatch() { free(patchptr); }
  
@@ -66,7 +74,7 @@ index c77b4ff..5918746 100644
  
      for (int i = 0; i < paramModulationCount; ++i)
      {
-@@ -1081,11 +1092,8 @@ void SurgePatch::copy_scenedata(pdata *d, pdata *dUnmod, int scene)
+@@ -1081,11 +1093,8 @@ void SurgePatch::copy_scenedata(pdata *d, pdata *dUnmod, int scene)
  
  void SurgePatch::copy_globaldata(pdata *d)
  {
@@ -80,11 +88,64 @@ index c77b4ff..5918746 100644
  
      for (int i = 0; i < paramModulationCount; ++i)
      {
+@@ -3043,6 +3052,7 @@ void SurgePatch::load_xml(const void *data, int datasize, bool is_preset)
+             l.loop_start = 0;
+             l.loop_end = 15;
+             l.shuffle = 0.f;
++            l.follow = 0;
+         }
+     }
+ 
+@@ -5017,6 +5027,8 @@ void SurgePatch::stepSeqToXmlElement(StepSequencerStorage *ss, TiXmlElement &p,
+     p.SetAttribute("loop_start", ss->loop_start);
+     p.SetAttribute("loop_end", ss->loop_end);
+     p.SetAttribute("shuffle", float_to_clocalestr(ss->shuffle));
++    if (ss->follow)
++        p.SetAttribute("follow", ss->follow);
+ 
+     if (streamMask)
+     {
+@@ -5041,6 +5053,7 @@ void SurgePatch::stepSeqFromXmlElement(StepSequencerStorage *ss, TiXmlElement *p
+     int j;
+     if (p->QueryDoubleAttribute("shuffle", &d) == TIXML_SUCCESS)
+         ss->shuffle = (float)d;
++    ss->follow = p->QueryIntAttribute("follow", &j) == TIXML_SUCCESS ? j & 3 : 0;
+     // the editor and the loop length arithmetic assume these index a step
+     if (p->QueryIntAttribute("loop_start", &j) == TIXML_SUCCESS)
+         ss->loop_start = std::clamp(j, 0, n_stepseqsteps - 1);
 diff --git a/src/common/SurgeStorage.h b/src/common/SurgeStorage.h
-index bf46a11..85d9737 100644
+index bf46a11..144c9d6 100644
 --- a/src/common/SurgeStorage.h
 +++ b/src/common/SurgeStorage.h
-@@ -1389,6 +1389,16 @@ class SurgePatch
+@@ -899,14 +899,25 @@ struct SurgeSceneStorage
+     PolyVoiceRepeatedKeyMode polyVoiceRepeatedKeyMode = NEW_VOICE_EVERY_NOTEON;
+ };
+ 
+-const int n_stepseqsteps = 16;
++const int n_stepseqsteps = 64;
+ 
+ struct StepSequencerStorage
+ {
+     float steps[n_stepseqsteps];
+     int loop_start, loop_end;
+     float shuffle;
+-    uint64_t trigmask;
++    uint64_t trigmask; // for the first 16 steps only
++
++    // Follow the note sequencer's speed and length. With both, its steps play along with the notes.
++    enum Follow { follow_none = 0, follow_rate = 1, follow_length = 2, follow_notes = 3 };
++    int follow{follow_none};
++
++    // Sequences within the original 16 steps wrap round there, as they always have.
++    int size() const { return std::max(loop_start, loop_end) < 16 ? 16 : n_stepseqsteps; }
++    bool triggers(int set, int step) const
++    {
++        return step < 16 && (trigmask & (UINT64_C(1) << (16 * set + step)));
++    }
+ };
+ 
+ const int max_msegs = 256;
+@@ -1389,6 +1400,16 @@ class SurgePatch
      pdata scenedata[n_scenes][n_scene_params];
      pdata scenedataOrig[n_scenes][n_scene_params];
      pdata globaldata[n_global_params];
@@ -101,7 +162,7 @@ index bf46a11..85d9737 100644
      void *patchptr;
      SurgeStorage *storage;
  
-@@ -2093,6 +2103,25 @@ class alignas(16) SurgeStorage
+@@ -2093,6 +2114,34 @@ class alignas(16) SurgeStorage
  
      std::atomic<int> otherscene_clients;
  
@@ -123,6 +184,15 @@ index bf46a11..85d9737 100644
 +            return maxUnison > 0 ? std::min<int>(maxUnison, patchCount) : patchCount;
 +        }
 +    } lighter;
++
++    // Where the note sequencer is, so that step LFOs can go on from note to note. Audio thread only.
++    struct NoteSequencer
++    {
++        bool running{false};
++        int step{0}, previous{0}, next{0};
++        float fraction{0}; // of the step
++        double beats{0};   // since it started
++    } noteSequencer;
 +
      Surge::Storage::ScenesOutputData scenesOutputData;
  
@@ -254,6 +324,189 @@ index 510e5e6..dff6f3e 100644
      sst::filters::FilterCoefficientMaker<SurgeStorage> CM[2];
  
      // data
+diff --git a/src/common/dsp/modulators/LFOModulationSource.cpp b/src/common/dsp/modulators/LFOModulationSource.cpp
+index af13128..a33e406 100644
+--- a/src/common/dsp/modulators/LFOModulationSource.cpp
++++ b/src/common/dsp/modulators/LFOModulationSource.cpp
+@@ -253,7 +253,14 @@ void LFOModulationSource::attackFrom(float start)
+             phaseslider -= 1.f;
+         }
+ 
+-        switch (lfo->trigmode.val.i)
++        // While the note sequencer plays, step sequences go on from note to note. Every note would
++        // start them over otherwise, and only their first step would be heard.
++        const auto &notes = storage->noteSequencer;
++        const bool withNotes = notes.running && lfo->shape.val.i == lt_stepseq &&
++                               lfo->trigmode.val.i == lm_keytrigger &&
++                               ss->loop_end >= ss->loop_start;
++
++        switch (withNotes ? (int)lm_freerun : lfo->trigmode.val.i)
+         {
+         case lm_keytrigger:
+             phase = phaseslider;
+@@ -276,7 +283,7 @@ void LFOModulationSource::attackFrom(float start)
+             }
+             else
+             {
+-                step = (storage->rand() % ss->loop_end) & (n_stepseqsteps - 1);
++                step = (storage->rand() % ss->loop_end) & (ss->size() - 1);
+             }
+ 
+             break;
+@@ -292,7 +299,8 @@ void LFOModulationSource::attackFrom(float start)
+             // Get our time from songpos. So songpos is in beats, which means
+             // (songpos / tempo / 60) is the time. But temposyncratio is tempo / 120
+             // so (songpos / (2 * temposyncratio)) is the time
+-            double timePassed = storage->songpos * storage->temposyncratio_inv * 0.5;
++            double timePassed = (withNotes ? notes.beats + 1e-4 : storage->songpos) *
++                                storage->temposyncratio_inv * 0.5;
+ 
+             // And so the total phase is timePassed * rate + phase0
+             auto startPhase = phaseslider;
+@@ -363,9 +371,9 @@ void LFOModulationSource::attackFrom(float start)
+     case lt_stepseq:
+     {
+         // fire up the engines
+-        wf_history[1] = ss->steps[step & (n_stepseqsteps - 1)];
+-        wf_history[2] = ss->steps[(step + n_stepseqsteps - 1) & (n_stepseqsteps - 1)];
+-        wf_history[3] = ss->steps[(step + n_stepseqsteps - 2) & (n_stepseqsteps - 1)];
++        wf_history[1] = ss->steps[step & (ss->size() - 1)];
++        wf_history[2] = ss->steps[(step + ss->size() - 1) & (ss->size() - 1)];
++        wf_history[3] = ss->steps[(step + ss->size() - 2) & (ss->size() - 1)];
+ 
+         step++;
+ 
+@@ -399,7 +407,10 @@ void LFOModulationSource::attackFrom(float start)
+             ratemult = 1.f / (1.f + 0.5f * shuffle_val);
+         }
+ 
+-        wf_history[0] = ss->steps[step & (n_stepseqsteps - 1)];
++        wf_history[0] = ss->steps[step & (ss->size() - 1)];
++
++        if (playsWithNotes())
++            step = storage->noteSequencer.step;
+     }
+     break;
+ 
+@@ -579,6 +590,21 @@ void LFOModulationSource::process_block()
+ 
+     phase += frate * ratemult;
+ 
++    if (playsWithNotes())
++    {
++        const auto &notes = storage->noteSequencer;
++        if (step != notes.step)
++        {
++            step = notes.step;
++            retrigger_FEG = ss->triggers(0, step) || ss->triggers(1, step);
++            retrigger_AEG = ss->triggers(0, step) || ss->triggers(2, step);
++        }
++        phase = limit_range(notes.fraction, 0.001f, 0.999f);
++        wf_history[0] = ss->steps[notes.next];
++        wf_history[1] = ss->steps[step];
++        wf_history[2] = wf_history[3] = ss->steps[notes.previous];
++    }
++
+     if (frate == 0 && phase == 0 && s == lt_stepseq)
+     {
+         phase = 0.001; // step forward a smidge
+@@ -758,18 +784,18 @@ void LFOModulationSource::process_block()
+             // you might thing we don't need this and technically we don't
+             // but I wanted to keep it here to retain compatibility with
+             // versions of trigmask which were streamed in older sessions
+-            if (ss->trigmask & (UINT64_C(1) << step))
++            if (ss->triggers(0, step))
+             {
+                 retrigger_FEG = true;
+                 retrigger_AEG = true;
+             }
+ 
+-            if (ss->trigmask & (UINT64_C(1) << (16 + step)))
++            if (ss->triggers(1, step))
+             {
+                 retrigger_FEG = true;
+             }
+ 
+-            if (ss->trigmask & (UINT64_C(1) << (32 + step)))
++            if (ss->triggers(2, step))
+             {
+                 retrigger_AEG = true;
+             }
+@@ -809,7 +835,7 @@ void LFOModulationSource::process_block()
+             wf_history[3] = wf_history[2];
+             wf_history[2] = wf_history[1];
+             wf_history[1] = wf_history[0];
+-            wf_history[0] = ss->steps[step & (n_stepseqsteps - 1)];
++            wf_history[0] = ss->steps[step & (ss->size() - 1)];
+ 
+             break;
+         };
+@@ -1041,8 +1067,8 @@ void LFOModulationSource::process_block()
+         if (frate == 0)
+         {
+             // in 0 rate mode we want to scrub through the entire sequence. so:
+-            float p16 = phase * n_stepseqsteps;
+-            int pstep = ((int)p16) & (n_stepseqsteps - 1);
++            float p16 = phase * ss->size();
++            int pstep = ((int)p16) & (ss->size() - 1);
+             float sphase = (p16 - pstep);
+ 
+             // pstep is now between 0 and ns-1. But if that is beyond the end we want to wrap
+@@ -1054,24 +1080,24 @@ void LFOModulationSource::process_block()
+                 pstep -= loop_len;
+             }
+ 
+-            pstep = pstep & (n_stepseqsteps - 1);
++            pstep = pstep & (ss->size() - 1);
+ 
+             if (pstep != priorStep)
+             {
+                 priorStep = pstep;
+ 
+-                if (ss->trigmask & (UINT64_C(1) << pstep))
++                if (ss->triggers(0, pstep))
+                 {
+                     retrigger_FEG = true;
+                     retrigger_AEG = true;
+                 }
+ 
+-                if (ss->trigmask & (UINT64_C(1) << (16 + pstep)))
++                if (ss->triggers(1, pstep))
+                 {
+                     retrigger_FEG = true;
+                 }
+ 
+-                if (ss->trigmask & (UINT64_C(1) << (32 + pstep)))
++                if (ss->triggers(2, pstep))
+                 {
+                     retrigger_AEG = true;
+                 }
+@@ -1085,7 +1111,7 @@ void LFOModulationSource::process_block()
+                 for (int i = 0; i < 4; ++i)
+                 {
+                     wf_history[i] =
+-                        ss->steps[(pstep + 1 + n_stepseqsteps - i) & (n_stepseqsteps - 1)];
++                        ss->steps[(pstep + 1 + ss->size() - i) & (ss->size() - 1)];
+                 }
+             }
+ 
+diff --git a/src/common/dsp/modulators/LFOModulationSource.h b/src/common/dsp/modulators/LFOModulationSource.h
+index a02f2a5..e6dbee0 100644
+--- a/src/common/dsp/modulators/LFOModulationSource.h
++++ b/src/common/dsp/modulators/LFOModulationSource.h
+@@ -157,6 +157,12 @@ class LFOModulationSource : public ModulationSource
+     float iout;
+     float wf_history[4];
+     bool is_display;
++    // One step per step of the note sequencer, whatever its speed, swing or direction.
++    bool playsWithNotes() const
++    {
++        return storage->noteSequencer.running && lfo->shape.val.i == lt_stepseq &&
++               ss->follow == StepSequencerStorage::follow_notes && !is_display;
++    }
+     int step, shuffle_id;
+     int magn, rate, iattack, idecay, idelay, ihold, isustain, irelease, startphase, ideform;
+ 
 diff --git a/src/common/dsp/oscillators/AliasOscillator.cpp b/src/common/dsp/oscillators/AliasOscillator.cpp
 index a6d4c8e..a76ea84 100644
 --- a/src/common/dsp/oscillators/AliasOscillator.cpp

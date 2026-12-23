@@ -17,6 +17,9 @@ struct Sequencer
     bool latch = false;                 // keep playing the last keys after they are let go
 
     int position = -1;                  // the step now playing
+    int previous = 0, next = 0;         // and the ones around it
+    double fraction() const { return std::min(1., elapsed / current); }     // of the step
+    double steps() const { return started + elapsed / stepFrames; }         // since the first one
 
     void keyOn(int ch, int key, int velocity)
     {
@@ -60,12 +63,15 @@ struct Sequencer
             count = 0;
             untilStep = 0;
             next = pick(0);
+            previous = next;
+            started = elapsed = current = 0;
         }
         // To the nearest block edge.
         if (untilStep < frames * .5)
             advance(play, stop);
         else if (untilRelease < frames * .5)
             silence(stop);
+        elapsed += frames;
         untilStep -= frames;
         untilRelease -= frames;
     }
@@ -86,9 +92,11 @@ struct Sequencer
     static constexpr double kNever = 1e18;
     struct Key { uint8_t ch, key, velocity; bool down; };
     Key keys[kMaxKeys]{}, sounding[kMaxKeys]{};
-    int nKeys = 0, nSounding = 0, next = 0;
+    int nKeys = 0, nSounding = 0;
     uint32_t count = 0, seed = 1;
     double untilStep = 0, untilRelease = kNever;
+    double elapsed = 0, current = 1;    // frames into the step, and its length
+    double started = 0;                 // when it began, in steps
 
     void keyRemove(int ch, int key)
     {
@@ -126,7 +134,11 @@ struct Sequencer
         const int now = next, value = step[now];
         const double frames = stepFrames * 2 * (count & 1 ? 1 - swing : swing);
         next = pick(++count);
+        previous = position < 0 ? now : position;
         position = now;
+        started += current / stepFrames;
+        current = frames;
+        elapsed = 0;
         untilStep += frames;
         if (value == kTie)
             ;                           // whatever is sounding goes on

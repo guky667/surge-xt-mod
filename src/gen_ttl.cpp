@@ -103,7 +103,7 @@ int main(int, char **v)
             if (id == kPatch) l = patches[x];
             else if (id == kLayer) l = std::array{"As patch", "A only", "B only"}[x];
             else if (id == kSeqRate) l = kRates[x].name;
-            else if (id == kMotionRate) l = x ? kRates[x - 1].name : "As patch";
+            else if (id == kMotionRate) l = !x ? "As sequencer" : x <= (int)std::size(kRates) ? kRates[x - 1].name : "Other";
             else if (id == kSeqDirection) l = std::array{"Forward", "Backward", "Ping-pong", "Random"}[x];
             else if (id == kMotion)
                 l = !x ? "None" : std::string(x > n_lfos ? "B" : "A") + ((x - 1) % n_lfos < n_lfos_voice ? " LFO " : " S-LFO ") + std::to_string((x - 1) % n_lfos_voice + 1);

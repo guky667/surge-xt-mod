@@ -260,16 +260,47 @@ int main(int, char **v)
             double l[4]; for (auto &x : l) x = p.run(47);
             p.midi(0x80, 48, 0); p.run(1000);
             printf("     %s: lane %g, moves %g, levels %.3f %.3f %.3f %.3f\n", kind.c_str(), p["motion"], p.meter("motion_moves"), l[0], l[1], l[2], l[3]);
-            check(p["motion"] > 0 && p["motion_rate"] == 6 && p["motion_step3"] != p["motion_step4"], (kind + " adds a sequence").c_str());
+            check(p["motion"] > 0 && p["motion_rate"] == 0 && p["motion_length"] == 0 && p["motion_step3"] != p["motion_step4"], (kind + " adds a sequence").c_str());
         }
         check(p.meter("motion_moves") == 3 && lanes(p) == 3, "three sequences, the last moves the volume");
         p["motion_step5"] = 1; p.run(8); check(p["motion_step5"] == 0, "volume steps can't boost");
-        p["motion_step5"] = -.5f; p["motion_length"] = 7; p.run(8);
+        p["motion_step5"] = -.5f; p["motion_step40"] = -.25f; p["motion_length"] = 0; p.run(8); p["motion_length"] = 7; p.run(8);
         Store store; save(p, store);
         Inst r(d, bundle); r.run(20); load(r, store); r.run(200);
         check(r["motion"] > 0 && lanes(r) == 3, "motion comes back with the pedalboard");
         r["motion"] = p["motion"]; r.run(50);
-        check(r["motion_step5"] == -.5f && r["motion_length"] == 7, "with its steps");
+        check(r["motion_step5"] == -.5f && r["motion_step40"] == -.25f && r["motion_length"] == 7 && r["motion_rate"] == 0, "with its steps");
+        p["motion_length"] = 0; p.run(8);
+        {
+            // The note sequencer starts a note on every step: the sequence has to go on through them.
+            auto levels = [&](Inst &i, int steps) {
+                i["seq_run"] = 1; i["seq_gate"] = 90; i["seq_rate"] = 3; i.run(8);
+                i.midi(0x90, 48, 100);
+                std::vector<double> r(steps);
+                for (int at = 0; at <= steps;)
+                {
+                    const double level = i.run(1);
+                    at = i.meter("seq_position");
+                    if (at && at <= steps) r[at - 1] = std::max(r[at - 1], level);
+                }
+                i.midi(0x80, 48, 0); i["seq_run"] = 0; i.run(1000);
+                return r; };
+            Inst q(d, bundle); q.run(200);
+            q["motion_volume"] = 1; q.run(1); q["motion_volume"] = 0; q.run(50);
+            q["seq_length"] = 24;
+            for (int k = 1; k <= 24; ++k) q[("seq_step" + std::to_string(k)).c_str()] = 0;
+            auto follows = [&](int speed, int length, auto loud, const char *what) {
+                for (int k = 1; k <= 64; ++k) q[("motion_step" + std::to_string(k)).c_str()] = loud(k) ? 0 : -1;
+                q["motion_rate"] = speed; q["motion_length"] = length; q.run(20);
+                const auto r = levels(q, 20);
+                bool ok = true;
+                for (int k = 2; k <= 20; ++k) ok &= (r[k - 1] > .06) == loud(length ? (k - 1) % length + 1 : k);
+                check(ok, what);
+                if (!ok) { for (double x : r) printf(" %.3f", x); puts(""); } };
+            follows(0, 0, [](int k) { return k == 1 || k == 4 || k == 9 || k == 18; }, "modulation goes step by step with the notes, past 16");
+            follows(4, 5, [](int k) { return k == 2 || k == 5; }, "or loops at its own length");
+            check(q["seq_length"] == 24 && q["motion_length"] == 5, "without moving the sequencer");
+        }
         p["motion_remove"] = 1; p.run(1); p["motion_remove"] = 0; p.run(200);
         check(lanes(p) == 2 && p["motion"] > 0 && p["motion_step5"] != -.5f, "removing one shows another");
         std::ifstream list(bundle + "/patches.txt");

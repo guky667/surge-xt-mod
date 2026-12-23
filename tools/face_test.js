@@ -33,7 +33,7 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
 
 (async () => {
     const b = await chromium.launch();
-    const p = await b.newPage({ viewport: { width: 820, height: 580 }, hasTouch: true });
+    const p = await b.newPage({ viewport: { width: 1560, height: 600 }, hasTouch: true });
     p.setDefaultTimeout(5000);
     const errors = [];
     p.on('pageerror', e => errors.push(String(e)));
@@ -71,7 +71,7 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(await text('.sx-now strong') === 'JX-10 Double Brass' && await text('.sx-load em') === '42%' && await sent([]), 'follows changes from outside');
     // The step pages. A mouse press right after a touch would be taken for its echo, so wait.
     await p.waitForTimeout(1000);
-    const bar = async (box, i, up) => { const r = await p.locator(`[sx-bars=${box}]`).boundingBox(); return [r.x + r.width * (i - .5) / 16, r.y + r.height * (1 - up) / 2]; };
+    const bar = async (box, i, up) => { const r = await p.locator(`[sx-bars=${box}]`).boundingBox(); return [r.x + r.width * (i - .5) / 64, r.y + r.height * (1 - up) / 2]; };
     const change = list => p.evaluate(l => l.forEach(c => send({ type: 'change', symbol: c[0], value: c[1] })), list);
     await p.click('[sx-tab=seq]');
     check(await p.isVisible('[sx-bars=seq_step]') && !await p.isVisible('.sx-list'), 'the Sequencer tab opens');
@@ -85,34 +85,31 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(await sent(['seq_rate=6', 'seq_gate=45', 'seq_length=17']) && await text('[sx-show=seq_rate]') === '1/16T', 'speed, gate and length');
     await change([['seq_position', 3], ['seq_length', 12]]);
     check(await count('[sx-bars=seq_step] .now') === 1 && await count('[sx-bars=seq_step] .out') === 52, 'shows the playing step and the length');
-    await p.click('[sx-part="3"]'); await p.mouse.move(...await bar('seq_step', 16, .5)); await p.mouse.down(); await p.mouse.up();
-    check(await sent(['seq_step64=12']) && await p.locator('[sx-bars=seq_step]>div:visible').count() === 16, 'page 4 draws steps 49 to 64');
-    await change([['seq_length', 48], ['seq_position', 20]]);
-    check(await text('[sx-part].at') === '2' && await text('[sx-part].sel') === '4', 'playing marks its page without turning to it');
-    await change([['seq_record', 1], ['seq_position', 33]]);
-    check(await text('[sx-part].sel') === '3', 'recording turns the pages');
-    await change([['seq_record', 0], ['seq_position', 3]]);
+    await p.mouse.move(...await bar('seq_step', 64, .5)); await p.mouse.down(); await p.mouse.up();
+    check(await sent(['seq_step64=12']), 'all 64 steps are there to draw');
     const plus = await p.locator("[sx-step=seq_length][sx-by='1']").boundingBox();
-    await p.mouse.move(plus.x + 5, plus.y + 5); await p.mouse.down(); await p.waitForTimeout(2200); await p.mouse.up();
+    await p.mouse.move(plus.x + 5, plus.y + 5); await p.mouse.down(); await p.waitForTimeout(3600); await p.mouse.up();
     check(await text('[sx-show=seq_length]') === '64', 'plus repeats while held, up to the limit');
     await p.evaluate(() => { log.length = 0; });
-    await p.click('[sx-part="0"]');
     await p.mouse.move(0, 0);
     await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-seq.png', omitBackground: true });
     await p.click('[sx-tab=motion]');
     await p.click('[sx-fire=motion_pitch]'); await p.waitForTimeout(250);
     check(await sent(['motion_pitch=1', 'motion_pitch=0']), 'adding a motion sequence');
-    await change([['motion_found', (1 << 5) + (1 << 13)], ['motion', 6], ['motion_moves', 2], ...[1, -.25, .25, -.5, 1, 0, .5, -.5].map((v, i) => ['motion_step' + (i + 1), v])]);
+    await change([['motion_found', (1 << 5) + (1 << 13)], ['motion', 6], ['motion_moves', 2], ...Array.from({ length: 64 }, (_, i) => [1, -.25, .25, -.5, 1, 0, .5, -.5][i % 8]).map((v, i) => ['motion_step' + (i + 1), v])]);
     check(await count('[sx-lane]') === 2 && await text('[sx-lane].sel') === 'A6', 'shows the sequences found');
     await p.mouse.move(...await bar('motion_step', 9, .52)); await p.mouse.down(); await p.mouse.up();
     check(await sent(['motion_step9=0.5']), 'pitch steps snap to semitones');
+    check(await text('[sx-show=motion_length]') === 'Seq' && await count('[sx-bars=motion_step] .now') === 1, 'modulation follows the sequencer and shows its step');
+    await p.click("[sx-step=motion_length][sx-by='1']"); await p.click("[sx-step=motion_length][sx-by='-1']");
+    check(await sent(['motion_length=1', 'motion_length=0']), 'its length can be set, and go back to Seq');
     await p.click('[sx-lane="14"]');
     check(await sent(['motion=14']), 'switching sequence');
     await p.mouse.move(0, 0);
     await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-motion.png', omitBackground: true });
     await p.click('[sx-tab=patches]');
     check(await p.evaluate(() => { const l = document.querySelector('.sx-list'), s = l.querySelector('.sel'); return s.offsetTop >= l.scrollTop && s.offsetTop + 22 <= l.scrollTop + l.clientHeight; }), 'scrolls to the loaded patch');
-    check(await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1)), 'nothing spills out');
+    check(await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1)), 'nothing spills out ' + await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].map(e => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight])));
     check(!errors.length, 'no script errors ' + errors);
     // mod-ui's performance view adds a second copy of the face, which it only wires partly
     await p.evaluate(h => { icon.attr('mod-instance', '/graph/x'); jQuery('<div class="mod-pedal-performance" mod-instance="/graph/x">').html(h).appendTo('body'); }, html);

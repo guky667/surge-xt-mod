@@ -1,5 +1,5 @@
-// "Motion": the step sequences inside a patch. Surge has 12 LFOs per scene, and any of them can be a
-// 16-step sequence that moves one or more parameters. Lanes are numbered 1..24: scene A's, then B's.
+// "Modulation" on the face, "motion" in here: the step sequences inside a patch. Surge has 12 LFOs per scene, and any of them can be a
+// step sequence that moves one or more parameters. Lanes are numbered 1..24: scene A's, then B's.
 #pragma once
 #include "ports.h"
 
@@ -63,12 +63,14 @@ class Motion
         if (port >= kMotionStep1)
             return s.steps[port - kMotionStep1];
         if (port == kMotionLength)
-            return s.loop_end + 1;
+            return s.follow & s.follow_length ? 0 : s.loop_end + 1;
+        if (s.follow & s.follow_rate)
+            return 0;
         const auto &rate = lfo(lane).rate;
         for (size_t i = 0; i < std::size(kRates); ++i)
             if (rate.temposync && fabsf(rate.val.f - speed(i)) < .01f)
                 return i + 1;
-        return 0;                       // a speed of the patch's own
+        return std::size(kRates) + 1;   // a speed of the patch's own
     }
 
     void set(int lane, int port, float v)
@@ -79,16 +81,27 @@ class Motion
             s.steps[port - kMotionStep1] = std::clamp(v, -1.f, moves(lane) == kVolume ? 0.f : 1.f);
         else if (port == kMotionLength)
         {
-            s.loop_end = std::clamp((int)lrintf(v) - 1, 0, n_stepseqsteps - 1);
-            s.loop_start = std::min(s.loop_start, s.loop_end);
+            const int n = lrintf(v);
+            s.follow = n ? s.follow & ~s.follow_length : s.follow | s.follow_length;
+            setLength(s, n ? n : seqLength);
         }
-        else if (v > .5f)
+        else if (const size_t n = lrintf(v); n <= std::size(kRates))
         {
-            auto &rate = lfo(lane).rate;
-            rate.temposync = true;
-            rate.deactivated = false;
-            rate.val.f = speed(std::min<size_t>(lrintf(v), std::size(kRates)) - 1);
-            patch().valuesChanged();
+            s.follow = n ? s.follow & ~s.follow_rate : s.follow | s.follow_rate;
+            setRate(lane, n ? n - 1 : seqRate);
+        }
+    }
+
+    // The note sequencer's speed and length, for the lanes that follow them.
+    void followSequencer(int rate, int length)
+    {
+        seqRate = std::clamp(rate, 0, (int)std::size(kRates) - 1);
+        seqLength = length;
+        for (int lane = 1; lane <= n_scenes * n_lfos; ++lane)
+        {
+            auto &s = steps(lane);
+            if (s.follow & s.follow_length) setLength(s, seqLength);
+            if (s.follow & s.follow_rate) setRate(lane, seqRate);
         }
     }
 
@@ -117,8 +130,9 @@ class Motion
         s.loop_start = 0;
         s.trigmask = 0;
         s.shuffle = 0;
-        set(lane, kMotionLength, n_stepseqsteps);
-        set(lane, kMotionRate, 6);      // 1/16
+        s.loop_end = n_stepseqsteps - 1;
+        set(lane, kMotionLength, 0);
+        set(lane, kMotionRate, 0);
 
         const Parameter *dest = &sc.pitch;
         float amount = sc.pitch.extend_range ? 1 : 12;      // an octave each way
@@ -152,6 +166,28 @@ class Motion
     }
 
   private:
+    int seqRate = 5, seqLength = 16;
+
+    static void setLength(StepSequencerStorage &s, int n)
+    {
+        // The first time a patch's own 16 steps grow, repeat them.
+        if (n > 16 && s.loop_end < 16 && std::all_of(s.steps + 16, std::end(s.steps), [](float x) { return x == 0; }))
+            for (int i = 16; i < n_stepseqsteps; ++i) s.steps[i] = s.steps[i & 15];
+        s.loop_end = std::clamp(n, 1, n_stepseqsteps) - 1;
+        s.loop_start = std::min(s.loop_start, s.loop_end);
+    }
+
+    void setRate(int lane, int i)
+    {
+        auto &rate = lfo(lane).rate;
+        if (rate.temposync && !rate.deactivated && rate.val.f == speed(i))
+            return;
+        rate.temposync = true;
+        rate.deactivated = false;
+        rate.val.f = speed(i);
+        patch().valuesChanged();
+    }
+
     // Surge's LFO speed is log2 of steps per second, at 120 BPM.
     static float speed(size_t rate) { return log2f(2 / kRates[rate].beats); }
 };

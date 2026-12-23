@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Surge XT for the MOD Dwarf: manual</title>
+<style>
+body{font-family:'DejaVu Sans','Liberation Sans',sans-serif;font-size:8.9pt;line-height:1.38;color:#1b1d22;margin:0}
+h1{font-size:22pt;margin:0;letter-spacing:.5pt;color:#5a48e0}
+h2{font-size:12.5pt;margin:15pt 0 5pt;padding-bottom:2pt;border-bottom:1px solid #cfc9ff;color:#4a3fa0;break-after:avoid}
+p{margin:0 0 6pt}
+.sub{color:#59606f;margin-bottom:9pt}
+img{width:88%;display:block;border-radius:4pt;margin:2pt 0 6pt;break-inside:avoid}
+table{border-collapse:collapse;width:100%;margin:2pt 0 8pt;font-size:8.8pt}
+tr{break-inside:avoid}
+th,td{text-align:left;vertical-align:top;padding:3pt 5pt;border-bottom:1px solid #e2e4e8}
+th{background:#efedff}
+td:first-child{font-weight:bold;white-space:nowrap;width:84pt}
+.map td{font-weight:normal;width:auto;white-space:normal}
+ul,ol{margin:0 0 6pt;padding-left:15pt}
+li{margin-bottom:3pt}
+.note{background:#f4f3ff;border-left:3px solid #7d6bff;padding:5pt 8pt;margin:4pt 0 8pt;break-inside:avoid}
+</style></head><body>
+<h1>Surge XT</h1>
+<div class="sub">The Surge XT synthesizer for the MOD Dwarf, with a step sequencer &middot; port by guky667 &amp; Claude</div>
+<img src="@@PATCHES@@" alt="The face with the Patches tab open">
+
+<h2>Make a sound</h2>
+<ol>
+<li>Plug a USB MIDI keyboard into the Dwarf, or connect any other MIDI source. Switch it on under MIDI Ports in the web interface.</li>
+<li>Connect it to Surge's MIDI input, and Surge's outputs to the Dwarf's outputs.</li>
+<li>Pick a patch and play.</li>
+</ol>
+<p>The audio inputs are only used by patches with "Audio In" oscillators, like the "Audio In" templates. Those pass your guitar through Surge while you hold a key, and stay silent with nothing plugged in.</p>
+
+<h2>Patches</h2>
+<p>There are 641 factory patches. Pick a category or search all of them, and use the arrows to step through the list you see. The coloured dot is an estimate of how much CPU a patch needs with three held notes, from light to too much. The CPU meter at the top is a real measurement: how much of the Dwarf's audio time Surge is using right now.</p>
+<p>Changing the patch replaces the sound, its modulation included. The sequencer, Lighten and Max Velocity stay as you set them. A pedalboard saves everything.</p>
+
+<h2>Always at hand</h2>
+<table>
+<tr><th>Control</th><th>What it does</th></tr>
+<tr><td>PANIC</td><td>Silences every note at once and stops the sequence. It's a good first footswitch.</td></tr>
+<tr><td>Max Velocity</td><td>Plays every note at full velocity (127), however softly you press.</td></tr>
+<tr><td>Macros 1 to 8</td><td>Each patch decides what these move, so turn them and listen. Some patches leave a few unused.</td></tr>
+<tr><td>Volume</td><td>Surge's output level.</td></tr>
+</table>
+
+<h2>Lighten: help a heavy patch run</h2>
+<p>If the meter goes red or you hear pops, drop some of the voices. What still plays is unchanged.</p>
+<table>
+<tr><th>Control</th><th>What it does</th></tr>
+<tr><td>Layers</td><td>Some patches stack two sounds, A and B. Play both as the patch asks, or just one.</td></tr>
+<tr><td>Oscillators</td><td>Switches each of the three oscillators on or off, in both layers. Green is on.</td></tr>
+<tr><td>Notes</td><td>The most notes that sound at once. "Patch" keeps the patch's own limit.</td></tr>
+<tr><td>Unison</td><td>The most stacked copies per oscillator. Lower is thinner and lighter.</td></tr>
+<tr><td>Effects</td><td>Switches off all of the patch's effects.</td></tr>
+</table>
+
+<h2>Sequencer</h2>
+<img src="@@SEQ@@" alt="The Sequencer tab">
+<p>With <b>Play</b> on, the keys you hold run through up to 64 steps. Each step is a number of semitones above or below the key, so another key plays the same riff somewhere else. A chord moves as a chord.</p>
+<p><b>Draw it.</b> Drag in the big window to set the notes, across several steps if you like. Click the label under a step to make it a note, a rest (silence) or a tie (the note before goes on). Steps past the length are dimmed.</p>
+<p><b>Record it.</b> Press Record and play the notes one by one, in any rhythm. The first key is the root. Rest, or the sustain pedal, leaves a step empty. Press Record again when you're done, which sets the length.</p>
+<table>
+<tr><th>Control</th><th>What it does</th></tr>
+<tr><td>Hold</td><td>Keeps playing after you let go. The sustain pedal does the same. The next key or chord takes over.</td></tr>
+<tr><td>Speed</td><td>The length of a step, from a whole note to 1/32. T is a triplet. It follows the pedalboard's tempo.</td></tr>
+<tr><td>Length</td><td>How many steps play before it starts over. Hold + or &minus; to go faster.</td></tr>
+<tr><td>Swing</td><td>50% is even. Higher makes every first step longer and every second one shorter.</td></tr>
+<tr><td>Gate</td><td>How much of each step the note sounds. Low is short and tight. 100% runs the notes together.</td></tr>
+<tr><td>Direction</td><td>Forward, backward, ping-pong or random.</td></tr>
+</table>
+
+<h2>Modulation</h2>
+<img src="@@MOD@@" alt="The Modulation tab">
+<p>The Sequencer plays notes. Modulation shapes how they sound, step by step. Add a row of steps that moves one thing:</p>
+<table>
+<tr><th>Button</th><th>What the steps do</th></tr>
+<tr><td>+ Filter</td><td>Open (up) or close (down) the filter. The full height is 30 semitones each way.</td></tr>
+<tr><td>+ Pitch</td><td>Bend the notes, up to an octave each way, in semitones.</td></tr>
+<tr><td>+ Volume</td><td>Turn the volume down. In the middle nothing changes, and at the bottom it is almost silent.</td></tr>
+<tr><td>Remove</td><td>Takes away the row you are looking at.</td></tr>
+</table>
+<p><b>Speed</b> and <b>Length</b> start at <b>Seq</b>: every modulation step then plays along with the sequencer step of the same number, swing and direction included. Set your own values for patterns that drift against the notes, such as a length of 5 under 16 notes. If you play by hand, with the sequencer off, the steps run for as long as you hold a key.</p>
+<p>Many factory patches already have rows like these, above all the ones under Sequences. They keep their own speed and length until you change them. <b>Edit</b> chooses the row: A or B is the layer, and the number is the LFO it uses. "Other" is a speed of the patch's own.</p>
+<div class="note">Modulation is part of the patch, so loading another patch replaces it. Save the pedalboard to keep yours.</div>
+
+<h2>On the Dwarf</h2>
+<p>Any control can go on a knob or footswitch. This makes a good start:</p>
+<table class="map">
+<tr><th>Page</th><th>Knobs</th><th>Footswitches</th></tr>
+<tr><td>1</td><td>Seq Edit Step, Seq Edit Note, Seq Speed</td><td>Sequencer, Seq Record</td></tr>
+<tr><td>2</td><td>Seq Length, Seq Swing, Seq Gate</td><td>Seq Hold, PANIC</td></tr>
+<tr><td>3</td><td>Macro 1, 2, 3</td><td>Previous Patch, Next Patch</td></tr>
+</table>
+<p>Page 1 writes a sequence without the browser. Edit Step picks a step and Edit Note changes it: all the way down is a rest, all the way up is a tie.</p>
+
+<h2>MIDI control</h2>
+<p>Everything in Surge is a control in the plugin's settings, 766 parameters in all, and MIDI learn works on each of them. Every control also has a fixed NRPN number, listed in <b>parameters.csv</b> in the plugin's repository. CC 99 and 98 pick the number (high and low 7 bits) and CC 6 sets the value over the full range. Add CC 38 for finer steps. MIDI CC 120 works as PANIC.</p>
+
+<h2>About</h2>
+<p>Surge XT is by the Surge Synth Team (surge-synthesizer.github.io) and free software under the GPL, version 3 or later, and so is this port. It uses Surge's own engine. It is not affiliated with the Surge Synth Team or MOD Audio. Source: github.com/guky667/surge-xt-mod</p>
+</body></html>

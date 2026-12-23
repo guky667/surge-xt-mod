@@ -11,9 +11,10 @@ enum {
     kLayer, kMaxNotes, kMaxUnison, kEffects, kMaxVelocity,
     kSeqRun, kSeqHold, kSeqRecord, kSeqRest, kSeqEditStep, kSeqEditNote, kSeqRate, kSeqLength, kSeqSwing, kSeqGate,
     kSeqDirection, kSeqStep1, kSeqStepLast = kSeqStep1 + Sequencer::kSteps - 1,
-    kMotion, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kMotionRate, kMotionLength, kMotionStep1, kMotionStep16 = kMotionStep1 + 15,
+    kMotion, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kMotionRate, kMotionLength, kMotionStep1, kMotionStepLast = kMotionStep1 + n_stepseqsteps - 1,
     kFirstParam
 };
+static_assert(n_stepseqsteps == Sequencer::kSteps);
 static constexpr int kOwn = kFirstParam - kPanic;
 static constexpr int kOwnNrpn = 1000;           // the NRPN of the first of our own controls
 
@@ -61,16 +62,16 @@ inline std::vector<OwnControl> ownControls(int patches)
     const float riff[16] = {0, 0, 12, 0, rest, 7, 10, 0, 0, 12, 0, rest, 3, 5, 7, 10};
     for (int i = 0; i < Sequencer::kSteps; ++i)
         r.push_back({O::kInteger, "seq_step" + std::to_string(i + 1), "Seq Step " + std::to_string(i + 1), riff[i % 16], rest, tie, "Sequencer"});
-    // The patch's own step sequences, which move its parameters
-    r.push_back({O::kChoice, "motion", "Motion Sequence", 0, 0, 2 * n_lfos, "Motion"});
-    r.push_back({O::kTrigger, "motion_filter", "Add Filter Motion", 0, 0, 1, "Motion"});
-    r.push_back({O::kTrigger, "motion_pitch", "Add Pitch Motion", 0, 0, 1, "Motion"});
-    r.push_back({O::kTrigger, "motion_volume", "Add Volume Motion", 0, 0, 1, "Motion"});
-    r.push_back({O::kTrigger, "motion_remove", "Remove Motion", 0, 0, 1, "Motion"});
-    r.push_back({O::kChoice, "motion_rate", "Motion Speed", 0, 0, rates, "Motion"});
-    r.push_back({O::kInteger, "motion_length", "Motion Length", 16, 1, 16, "Motion"});
-    for (int i = 0; i < 16; ++i)
-        r.push_back({O::kNumber, "motion_step" + std::to_string(i + 1), "Motion Step " + std::to_string(i + 1), 0, -1, 1, "Motion"});
+    // The patch's own step sequences, which move its parameters. 0 follows the note sequencer.
+    r.push_back({O::kChoice, "motion", "Mod Sequence", 0, 0, 2 * n_lfos, "Modulation"});
+    r.push_back({O::kTrigger, "motion_filter", "Add Filter Modulation", 0, 0, 1, "Modulation"});
+    r.push_back({O::kTrigger, "motion_pitch", "Add Pitch Modulation", 0, 0, 1, "Modulation"});
+    r.push_back({O::kTrigger, "motion_volume", "Add Volume Modulation", 0, 0, 1, "Modulation"});
+    r.push_back({O::kTrigger, "motion_remove", "Remove Modulation", 0, 0, 1, "Modulation"});
+    r.push_back({O::kChoice, "motion_rate", "Mod Speed", 0, 0, rates + 1, "Modulation"});
+    r.push_back({O::kInteger, "motion_length", "Mod Length (0 = Seq)", 0, 0, n_stepseqsteps, "Modulation"});
+    for (int i = 0; i < n_stepseqsteps; ++i)
+        r.push_back({O::kNumber, "motion_step" + std::to_string(i + 1), "Mod Step " + std::to_string(i + 1), 0, -1, 1, "Modulation"});
     return r;
 }
 
