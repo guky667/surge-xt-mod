@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <fstream>
 #include <map>
 #include <regex>
@@ -28,6 +29,9 @@ static int fails = 0;
 static int kFirst = 0;               // the first parameter port, after audio, MIDI and the plugin's own controls
 static std::map<std::string, int> outs;     // control outputs
 static void check(bool ok, const char *what) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what); fails += !ok; }
+
+// What this thread has used, so that other programs on the computer don't count
+static double cpuTime() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return t.tv_sec + t.tv_nsec * 1e-9; }
 
 struct Inst
 {
@@ -72,9 +76,9 @@ struct Inst
                 memcpy(x + 1, m.data(), 3); s->atom.size += sizeof(LV2_Atom_Event) + 8;
             }
             pending.clear();
-            auto t = std::chrono::steady_clock::now();
+            const double t = cpuTime();
             d->run(h, N);
-            double dt = std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count();
+            const double dt = cpuTime() - t;
             total += dt; busiest = std::max(busiest, dt);
             for (auto &c : out) for (float v : c) { e += v * v; if (!std::isfinite(v)) e = NAN; peak = std::max(peak, (double)fabsf(v)); }
             if (realtime) std::this_thread::sleep_for(std::chrono::microseconds(500));

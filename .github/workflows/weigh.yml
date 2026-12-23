@@ -1,0 +1,28 @@
+# Measures how heavy every patch is, with the Dwarf's own build of the plugin on an ARM machine,
+# and saves the table in tools/weights.csv.
+name: Weigh the patches
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [surge-xt.lv2/surge-xt.so, surge-xt.lv2/patches.txt, tools/weigh.*, .github/workflows/weigh.yml]
+permissions:
+  contents: write
+concurrency: weigh
+jobs:
+  weigh:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq lv2-dev
+      - run: python3 tools/weigh.py
+      - name: Save the table
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/weights.csv
+          git diff --cached --quiet && exit 0
+          git commit -m "Weigh the patches"
+          git pull --rebase origin main
+          git push

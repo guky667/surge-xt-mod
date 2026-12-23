@@ -2,3 +2,4 @@
 *.wt binary
 *.wav binary
 *.fxp binary
+tools/surge-weigh binary
