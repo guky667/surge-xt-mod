@@ -46,6 +46,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     bool normalised[n_total_params]{};
     int fxDisable = -1;
     int lastPatch = 0, scanPorts = 0, scanEngine = 0, pos = 0;
+    double boardTempo = 120;
     double busy = 0;                            // seconds spent in run() since the meter last moved
     uint32_t metered = 0;                        // frames since the load meter last moved
     bool loading = false, first = true;
@@ -55,6 +56,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     int scanOwn = 0;
     Sequencer seq;
     int recorded = -1, recordRoot = -1;         // steps recorded so far, or -1
+    int recordKey = -1;                         // the only key in the last one, or -1
+    uint64_t clock = 0, recordTime = 0;         // in frames
     bool pedal = false;                         // the sustain pedal, while it holds the sequence
     std::unique_ptr<Motion> motion;
     int lane = 0;                               // the motion sequence being edited, or 0
@@ -190,15 +193,19 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         case kSeqHold: seq.setLatch(i || pedal); break;
         case kSeqRecord:
             if (i)
-                recorded = 0, recordRoot = -1, stopSequence();
+                recorded = 0, recordRoot = recordKey = -1, stopSequence();
             else
             {
                 if (recorded > 0) ask(kSeqLength, seq.length = recorded), followSequencer();
                 recorded = -1;
             }
             break;
-        case kSeqEditStep: ask(kSeqEditNote, seq.step[std::clamp(i, 1, Sequencer::kSteps) - 1]); break;
-        case kSeqEditNote: setStep(std::clamp((int)lrintf(get(kSeqEditStep)), 1, Sequencer::kSteps) - 1, i); break;
+        case kSeqEditStep:
+            for (int v = 0; v < Sequencer::kVoices; ++v)
+                ask(kSeqEditNote + v, seq.step[v][std::clamp(i, 1, Sequencer::kSteps) - 1]);
+            break;
+        case kSeqEditNote:
+        case kSeqEditNote2: setStep(port - kSeqEditNote, std::clamp((int)lrintf(get(kSeqEditStep)), 1, Sequencer::kSteps) - 1, i); break;
         case kSeqRate: followSequencer(); break;
         case kSeqLength: seq.length = i; followSequencer(); break;
         case kSeqSwing: seq.swing = v / 100; break;
@@ -207,7 +214,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         case kMotion: motionStale = true; break;
         default:
             if (port >= kSeqStep1 && port <= kSeqStepLast)
-                setStep(port - kSeqStep1, i);
+                setStep((port - kSeqStep1) / Sequencer::kSteps, (port - kSeqStep1) % Sequencer::kSteps, i);
             else if (port >= kMotionRate && lane)
             {
                 motion->set(lane, port, v);
@@ -218,13 +225,14 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
 
     void followSequencer() { motion->followSequencer((int)lrintf(get(kSeqRate)), seq.length); }
 
-    void setStep(int n, int value)
+    void setStep(int voice, int n, int value)
     {
-        seq.step[n] = value;
-        if (lrintf(get(kSeqStep1 + n)) != value)
-            ask(kSeqStep1 + n, value);
-        if (n + 1 == lrintf(get(kSeqEditStep)) && lrintf(get(kSeqEditNote)) != value)
-            ask(kSeqEditNote, value);
+        const int port = kSeqStep1 + voice * Sequencer::kSteps + n, edit = kSeqEditNote + voice;
+        seq.step[voice][n] = value;
+        if (lrintf(get(port)) != value)
+            ask(port, value);
+        if (n + 1 == lrintf(get(kSeqEditStep)) && lrintf(get(edit)) != value)
+            ask(edit, value);
     }
 
     // While recording, every key or rest fills the next step. The first key is the root.
@@ -232,12 +240,32 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     {
         if (recorded < 0)
             return;
-        setStep(recorded++, value);
-        if (recorded == Sequencer::kSteps)
+        setStep(0, recorded, value);
+        setStep(1, recorded, Sequencer::kRest);
+        if (++recorded == Sequencer::kSteps)
         {
             ask(kSeqRecord, 0);
             ownChanged(kSeqRecord, 0);
         }
+    }
+
+    void recordNote(int key)
+    {
+        auto fromRoot = [&](int k) { return std::clamp(k - recordRoot, Sequencer::kRest + 1, Sequencer::kTie - 1); };
+        // Two keys within 50 ms are one step in both voices, the lower one first.
+        if (recordKey >= 0 && key != recordKey && clock - recordTime < synth->storage.samplerate * .05)
+        {
+            const int low = std::min(key, recordKey), high = std::max(key, recordKey), n = recorded - 1;
+            recordKey = -1;
+            if (n == 0) recordRoot = low;
+            setStep(0, n, fromRoot(low));
+            setStep(1, n, fromRoot(high));
+            return;
+        }
+        if (recordRoot < 0) recordRoot = key;
+        recordKey = key;
+        recordTime = clock;
+        record(fromRoot(key));
     }
 
     void addMotion(Motion::Moves what)
@@ -315,7 +343,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             for (int i = 0; i < kControls; ++i)
                 lastPort[i] = lastEngine[i] = engineValue(i);
             for (int p = kPanic; p < kMotion; ++p)
-                if (p != kSeqEditStep && p != kSeqEditNote)
+                if (p != kSeqEditStep && p != kSeqEditNote && p != kSeqEditNote2)
                     ownChanged(p, lastOwn[p - kPanic] = get(p));
             ownChanged(kSeqEditStep, lastOwn[kSeqEditStep - kPanic] = get(kSeqEditStep));
         }
@@ -405,10 +433,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             {
                 const int velocity = get(kMaxVelocity) > .5f ? 127 : b;
                 if (recorded >= 0)
-                {
-                    if (recordRoot < 0) recordRoot = a;
-                    record(std::clamp(a - recordRoot, Sequencer::kRest + 1, Sequencer::kTie - 1));
-                }
+                    recordNote(a);
                 else if (get(kSeqRun) > .5f)
                 {
                     seq.keyOn(ch, a, velocity);
@@ -466,7 +491,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         const LV2_Atom *bpm{}, *speed{}, *beat{}, *bar{}, *bpb{};
         lv2_atom_object_get(o, uBpm, &bpm, uSpeed, &speed, uBeat, &beat, uBar, &bar, uBpb, &bpb, 0);
         auto &t = synth->time_data;
-        t.tempo = std::max(1.0, number(bpm, t.tempo));
+        boardTempo = std::max(1.0, number(bpm, boardTempo));
         t.timeSigNumerator = std::max(1, (int)number(bpb, t.timeSigNumerator));
         t.isPlaying = number(speed, t.isPlaying) > 0;
         if (beat && bar)
@@ -506,6 +531,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     {
         const auto start = std::chrono::steady_clock::now();
         syncPorts();
+        const float bpm = get(kSeqBpm);
+        *meters[kTempo - kLoad] = synth->time_data.tempo = bpm > .5f ? std::max(20.f, bpm) : boardTempo;
 
         const double stepBeats = kRates[std::clamp((int)lrintf(get(kSeqRate)), 0, (int)std::size(kRates) - 1)].beats;
         seq.stepFrames = stepBeats * 60 / synth->time_data.tempo * synth->storage.samplerate;
@@ -525,6 +552,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
                             [this](int ch, int key) { releaseNote(ch, key); });
                 showSequence(stepBeats);
                 synth->process();
+                clock += BLOCK_SIZE;
                 auto &t = synth->time_data;
                 t.ppqPos += BLOCK_SIZE * t.tempo / 60.0 * synth->storage.dsamplerate_inv;
                 synth->resetStateFromTimeData();

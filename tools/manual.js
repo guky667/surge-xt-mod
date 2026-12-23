@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const root = path.dirname(__dirname), gui = root + '/surge-xt.lv2/modgui';
 const image = p => 'data:image/png;base64,' + fs.readFileSync(p, 'base64');
 const html = fs.readFileSync(root + '/src/manual/manual.html', 'utf8')
-    .replace('@@PATCHES@@', image(gui + '/screenshot-surge-xt.png'))
+    .replace('@@PATCHES@@', image(root + '/work/face-patches.png'))
     .replace('@@SEQ@@', image(root + '/work/face-seq.png'))
     .replace('@@MOD@@', image(root + '/work/face-motion.png'));
 

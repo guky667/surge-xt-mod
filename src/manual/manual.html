@@ -6,7 +6,7 @@ h1{font-size:22pt;margin:0;letter-spacing:.5pt;color:#5a48e0}
 h2{font-size:12.5pt;margin:15pt 0 5pt;padding-bottom:2pt;border-bottom:1px solid #cfc9ff;color:#4a3fa0;break-after:avoid}
 p{margin:0 0 6pt}
 .sub{color:#59606f;margin-bottom:9pt}
-img{width:88%;display:block;border-radius:4pt;margin:2pt 0 6pt;break-inside:avoid}
+img{width:80%;display:block;border-radius:4pt;margin:2pt 0 6pt;break-inside:avoid}
 table{border-collapse:collapse;width:100%;margin:2pt 0 8pt;font-size:8.8pt}
 tr{break-inside:avoid}
 th,td{text-align:left;vertical-align:top;padding:3pt 5pt;border-bottom:1px solid #e2e4e8}
@@ -56,12 +56,14 @@ li{margin-bottom:3pt}
 <h2>Sequencer</h2>
 <img src="@@SEQ@@" alt="The Sequencer tab">
 <p>With <b>Play</b> on, the keys you hold run through up to 64 steps. Each step is a number of semitones above or below the key, so another key plays the same riff somewhere else. A chord moves as a chord.</p>
-<p><b>Draw it.</b> Drag in the big window to set the notes, across several steps if you like. Click the label under a step to make it a note, a rest (silence) or a tie (the note before goes on). Steps past the length are dimmed.</p>
-<p><b>Record it.</b> Press Record and play the notes one by one, in any rhythm. The first key is the root. Rest, or the sustain pedal, leaves a step empty. Press Record again when you're done, which sets the length.</p>
+<p><b>Draw it.</b> Drag in the big window to set the notes, across several steps if you like. Click a number under the window to turn that step into a tie (the note before goes on), a rest (a dot) or a note again. Drag along the numbers to do the same to several steps. Steps past the length are dimmed.</p>
+<p><b>Add harmonies.</b> There are two voices, violet and green, and each has its own notes, ties and rests. Click 1 or 2 to choose which one the window draws. Voice 2 starts empty. Click one of its dots and it adds a note a fifth above voice 1, which you can then drag anywhere.</p>
+<p><b>Record it.</b> Press Record and play the notes one by one, in any rhythm. The first key is the root. Press two keys together to record both voices. Rest, or the sustain pedal, leaves a step empty. Press Record again when you're done, which sets the length.</p>
 <table>
 <tr><th>Control</th><th>What it does</th></tr>
 <tr><td>Hold</td><td>Keeps playing after you let go. The sustain pedal does the same. The next key or chord takes over.</td></tr>
-<tr><td>Speed</td><td>The length of a step, from a whole note to 1/32. T is a triplet. It follows the pedalboard's tempo.</td></tr>
+<tr><td>Speed</td><td>The length of a step, from a whole note to 1/32. T is a triplet.</td></tr>
+<tr><td>BPM</td><td>"Board" follows the pedalboard's tempo. Press + or &minus; for a tempo of Surge's own, from 20 to 300, and click the number to switch between the two. Surge's modulation and synced effects follow it too. On the Dwarf it's called Seq BPM, and 0 is the pedalboard's tempo.</td></tr>
 <tr><td>Length</td><td>How many steps play before it starts over. Hold + or &minus; to go faster.</td></tr>
 <tr><td>Swing</td><td>50% is even. Higher makes every first step longer and every second one shorter.</td></tr>
 <tr><td>Gate</td><td>How much of each step the note sounds. Low is short and tight. 100% runs the notes together.</td></tr>
@@ -90,7 +92,7 @@ li{margin-bottom:3pt}
 <tr><td>2</td><td>Seq Length, Seq Swing, Seq Gate</td><td>Seq Hold, PANIC</td></tr>
 <tr><td>3</td><td>Macro 1, 2, 3</td><td>Previous Patch, Next Patch</td></tr>
 </table>
-<p>Page 1 writes a sequence without the browser. Edit Step picks a step and Edit Note changes it: all the way down is a rest, all the way up is a tie.</p>
+<p>Page 1 writes a sequence without the browser. Edit Step picks a step and Edit Note changes it: all the way down is a rest, all the way up is a tie. Seq Edit Note 2 does the same for the second voice.</p>
 
 <h2>MIDI control</h2>
 <p>Everything in Surge is a control in the plugin's settings, 766 parameters in all, and MIDI learn works on each of them. Every control also has a fixed NRPN number, listed in <b>parameters.csv</b> in the plugin's repository. CC 99 and 98 pick the number (high and low 7 bits) and CC 6 sets the value over the full range. Add CC 38 for finer steps. MIDI CC 120 works as PANIC.</p>

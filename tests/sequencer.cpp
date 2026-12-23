@@ -29,7 +29,7 @@ static void same(const std::string &got, const std::string &want, const char *wh
 static Q make()
 {
     Q q; q.stepFrames = 1000; q.length = 4;
-    q.step[1] = 12; q.step[2] = Q::kRest; q.step[3] = 7;
+    q.step[0][1] = 12; q.step[0][2] = Q::kRest; q.step[0][3] = 7;
     return q;
 }
 
@@ -39,11 +39,11 @@ int main()
     same(play(q, 5000), "60@0-500 72@1000-1500 67@3000-3500 60@4000-4500 ", "steps, a rest and the loop");
     q = make(); q.keyOn(0, 60, 100); q.swing = .75;
     same(play(q, 4000), "60@0-750 72@1500-1750 67@3500-3750 ", "swing");
-    q = make(); q.step[2] = Q::kTie; q.keyOn(0, 60, 100);
+    q = make(); q.step[0][2] = Q::kTie; q.keyOn(0, 60, 100);
     same(play(q, 4000), "60@0-500 72@1000-2500 67@3000-3500 ", "a tie");
-    q = make(); q.gate = 1; q.step[1] = 0; q.keyOn(0, 60, 100);
+    q = make(); q.gate = 1; q.step[0][1] = 0; q.keyOn(0, 60, 100);
     same(play(q, 4000), "60@0-1000 60@1000-2000 67@3000... ", "full gate, the same key again");
-    q = make(); q.direction = Q::kPingPong; q.step[2] = 5; q.keyOn(0, 60, 100);
+    q = make(); q.direction = Q::kPingPong; q.step[0][2] = 5; q.keyOn(0, 60, 100);
     same(play(q, 7000), "60@0-500 72@1000-1500 65@2000-2500 67@3000-3500 65@4000-4500 72@5000-5500 60@6000-6500 ", "ping-pong");
     q = make(); q.keyOn(0, 60, 100); q.keyOn(0, 64, 100);
     same(play(q, 1000), "60@0-500 64@0-500 ", "a chord");
@@ -56,5 +56,11 @@ int main()
         if (t == 2600) q.keyOff(0, 50);
         if (t == 4200) q.setLatch(false); }),
          "60@0-500 72@1000-1500 57@3000-3500 50@4000-4200 ", "hold, a new key, and hold off");
+    q = make(); q.step[1][0] = 7; q.step[1][1] = Q::kTie; q.step[1][3] = 12; q.keyOn(0, 60, 100);
+    same(play(q, 4000), "60@0-500 72@1000-1500 67@0-1500 67@3000-3500 72@3000-3500 ", "a second voice with its own ties and rests");
+    q = make(); q.step[1][0] = 0; q.step[1][1] = 5; q.keyOn(0, 60, 100);
+    same(play(q, 2000), "60@0-500 72@1000-1500 65@1000-1500 ", "the same note in both voices plays once");
+    q = make(); q.step[1][0] = 12; q.step[1][1] = Q::kTie; q.keyOn(0, 60, 100);
+    same(play(q, 2000), "60@0-500 72@0-1000 72@1000-1500 ", "the first voice takes a note over from the second");
     return fails;
 }

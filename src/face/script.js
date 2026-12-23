@@ -40,11 +40,11 @@ function (event, funcs) {
             var b = this, row = jQuery(b).find('div').removeClass('sel').filter('[sx-patch="' + d.values.patch + '"]').addClass('sel');
             if (!row.length) return;
             var top = row[0].offsetTop;
-            if (top < b.scrollTop || top + 22 > b.scrollTop + b.clientHeight) b.scrollTop = top - 88;
+            if (top < b.scrollTop || top + 28 > b.scrollTop + b.clientHeight) b.scrollTop = top - 84;
         });
     };
     var rates = ['1/1', '1/2', '1/4', '1/8', '1/8T', '1/16', '1/16T', '1/32'], REST = -25, TIE = 25;
-    var limits = { max_notes: [0, 16], max_unison: [0, 16], seq_rate: [0, 7], seq_length: [1, 64], seq_swing: [50, 75], seq_gate: [5, 100], seq_direction: [0, 3], motion_rate: [0, 8], motion_length: [0, 64] };
+    var limits = { max_notes: [0, 16], max_unison: [0, 16], seq_rate: [0, 7], seq_bpm: [20, 300], seq_length: [1, 64], seq_swing: [50, 75], seq_gate: [5, 100], seq_direction: [0, 3], motion_rate: [0, 8], motion_length: [0, 64] };
     var labels = {
         max_notes: function (v) { return v || 'Patch'; },
         max_unison: function (v) { return v || 'Patch'; },
@@ -56,14 +56,31 @@ function (event, funcs) {
         motion_rate: function (v) { return v ? rates[v - 1] || 'Other' : 'Seq'; },
         motion_length: function (v) { return v || 'Seq'; }
     };
-    /* One step's bar. Notes run from -24 to 24 semitones, motion from -1 to 1. */
-    var drawStep = function (prefix, i) {
-        var notes = prefix === 'seq_step', v = d.values[prefix + (i + 1)] || 0, plain = !notes || (v !== REST && v !== TIE);
-        var up = plain ? (notes ? v / 24 : v) * 50 : 0, col = one('[sx-bars=' + prefix + ']').children(':nth-child(' + (i + 1) + ')');
-        col.find('i').toggle(plain).css({ top: 50 - Math.max(up, 0) + '%', height: Math.abs(up) + '%' });
-        col.find('span').text(plain ? (notes ? (v > 0 ? '+' : '') + v : Math.round(v * 100)) : '').css('top', up > 38 ? '2px' : 'auto').css('bottom', up > 38 ? 'auto' : Math.max(50 + Math.max(up, 0), 2) + '%');
-        if (notes) one('.sx-kinds').children(':nth-child(' + (i + 1) + ')').text(v === REST ? 'Rest' : v === TIE ? 'Tie' : 'Note');
+    /* One step's bar, from -1 to 1. */
+    var drawStep = function (i) {
+        var v = d.values['motion_step' + (i + 1)] || 0, up = v * 50, col = one('[sx-bars=motion_step]').children(':nth-child(' + (i + 1) + ')');
+        col.find('i').css({ top: 50 - Math.max(up, 0) + '%', height: Math.abs(up) + '%' });
+        col.find('span').text(Math.round(v * 100)).css('top', up > 38 ? '2px' : 'auto').css('bottom', up > 38 ? 'auto' : Math.max(50 + Math.max(up, 0), 2) + '%');
     };
+    /* One step of a voice: a block at its pitch, from -24 to 24 semitones, and its number. A tie is a thin
+       line at the pitch it holds, so what follows it may move too. */
+    var drawNote = function (prefix, i) {
+        var at = function (n) { return d.values[prefix + (n + 1)]; }, v = at(i), from = i;
+        while (from > 0 && at(from) === TIE) from--;
+        var pitch = at(from), on = pitch !== REST && pitch !== TIE && pitch !== undefined;
+        one('.sx-notes').children(':nth-child(' + (i + 1) + ')').find(prefix === 'seq_step' ? '.v1' : '.v2')
+            .toggle(on).toggleClass('tie', v === TIE).css('top', 50 - (on ? pitch : 0) / 24 * 47 + '%');
+        one('[sx-kinds=' + prefix + ']').children(':nth-child(' + (i + 1) + ')').toggleClass('off', v === REST)
+            .text(v === REST ? '\u00b7' : v === TIE ? 'tie' : (v > 0 ? '+' : '') + v);
+        if (i < 63 && at(i + 1) === TIE) drawNote(prefix, i + 1);
+    };
+    /* The voice that the window draws. */
+    var openVoice = function (n) {
+        d.voice = n;
+        one('.sx-notes').toggleClass('two', n === 2);
+        one('[sx-voice]').each(function () { jQuery(this).toggleClass('sel', +jQuery(this).attr('sx-voice') === n); });
+    };
+    var voice = function () { return d.voice === 2 ? 'seq2_step' : 'seq_step'; };
     /* Steps past the end are dimmed, the playing one is lit. */
     var drawSteps = function () {
         ['seq', 'motion'].forEach(function (s) {
@@ -87,10 +104,15 @@ function (event, funcs) {
         drawSteps();
     };
     var show = function (symbol, value) {
-        var step = /^(seq_step|motion_step)(\d+)$/.exec(symbol);
+        var step = /^(seq_step|seq2_step|motion_step)(\d+)$/.exec(symbol);
         d.values[symbol] = step && step[1] === 'motion_step' ? value : Math.round(value);
-        if (step) drawStep(step[1], step[2] - 1);
+        if (step && step[1] === 'motion_step') drawStep(step[2] - 1);
+        else if (step) drawNote(step[1], step[2] - 1);
         if (labels[symbol]) one('[sx-show="' + symbol + '"]').text(labels[symbol](d.values[symbol]));
+        if (symbol === 'seq_bpm' || symbol === 'tempo') {
+            if (symbol === 'tempo') d.values.tempo = Math.round(value * 10) / 10;
+            one('[sx-bpm]').text(d.values.seq_bpm || 'Board ' + (d.values.tempo || 120));
+        }
         if (/^seq_(position|record|length)$/.test(symbol)) drawSteps();
         if (/^motion(_length|_rate|_found|_moves)?$/.test(symbol)) drawMotion();
         one('[sx-toggle="' + symbol + '"]').toggleClass('sel', value > 0);
@@ -135,9 +157,9 @@ function (event, funcs) {
             one('.sx-cats').append(jQuery('<div>').attr('sx-cat', c).text(c));
         });
         one('[sx-bars]').addClass('up').each(function () {
-            for (var i = 0; i < 64; i++) jQuery(this).append('<div><i></i><span></span></div>');
+            for (var i = 0; i < 64; i++) jQuery(this).append(jQuery(this).is('.sx-notes') ? '<div><i class="v1"></i><i class="v2"></i></div>' : '<div><i></i><span></span></div>');
         });
-        for (var k = 0; k < 64; k++) one('.sx-kinds').append(jQuery('<div>').attr('sx-kind', k));
+        one('.sx-kinds').each(function () { for (var i = 0; i < 64; i++) jQuery(this).append('<div></div>'); });
         /* Buttons act on press. A touch also sends a mouse press a moment later: skip that one. */
         var touched = 0, pressed;
         var press = function (selector, act) {
@@ -155,7 +177,9 @@ function (event, funcs) {
         press('[sx-step]', function (el) {
             var s = el.attr('sx-step');
             var go = function () {
-                var v = Math.max(limits[s][0], Math.min(limits[s][1], Math.round(d.values[s] || 0) + +el.attr('sx-by')));
+                /* The first press takes over from the pedalboard's tempo. */
+                var from = Math.round(d.values[s] || (s === 'seq_bpm' && d.values.tempo) || 0);
+                var v = Math.max(limits[s][0], Math.min(limits[s][1], from + +el.attr('sx-by')));
                 if (v !== d.values[s]) set(s, v);
             };
             var stop = function () { clearTimeout(d.repeat); clearInterval(d.repeat); jQuery(document).off('.sxhold'); };
@@ -177,28 +201,45 @@ function (event, funcs) {
         press('[sx-tab]', function (el) { openTab(el.attr('sx-tab')); });
         press('[sx-toggle]', function (el) { var s = el.attr('sx-toggle'); set(s, d.values[s] > 0 ? 0 : 1); });
         press('[sx-lane]', function (el) { set('motion', +el.attr('sx-lane')); });
-        press('[sx-kind]', function (el) {
-            var s = 'seq_step' + (+el.attr('sx-kind') + 1), v = d.values[s];
-            set(s, v === REST ? TIE : v === TIE ? 0 : REST);
+        press('[sx-bpm]', function () { set('seq_bpm', d.values.seq_bpm ? 0 : Math.max(20, Math.round(d.values.tempo || 120))); });
+        press('[sx-voice]', function (el) { openVoice(+el.attr('sx-voice')); });
+        /* Which step of a box the pointer is on, from 0, and how high, from -1 to 1. */
+        var where = function (box, e) {
+            var o = e.originalEvent, p = o.touches && o.touches[0] || o, r = box[0].getBoundingClientRect();
+            return { step: Math.floor((p.clientX - r.left) / r.width * 64), up: Math.max(-1, Math.min(1, 1 - 2 * (p.clientY - r.top) / r.height)) };
+        };
+        var drag = function (draw) {
+            draw(pressed);
+            jQuery(document).on('mousemove.sx touchmove.sx', draw).one('mouseup.sx touchend.sx touchcancel.sx', function () { jQuery(document).off('.sx'); });
+        };
+        /* Note, tie, rest. A new note in the second voice starts a fifth above the first voice. */
+        press('[sx-kinds]', function (box) {
+            var prefix = box.attr('sx-kinds'), was = d.values[prefix + (where(box, pressed).step + 1)], last = -1;
+            openVoice(prefix === 'seq_step' ? 1 : 2);
+            drag(function (e) {
+                var i = where(box, e).step, below = d.values['seq_step' + (i + 1)], v = REST;
+                if (i < 0 || i > 63 || i === last) return;
+                last = i;
+                if (was === REST) v = prefix === 'seq_step' || below === REST || below === TIE ? 0 : Math.min(24, below + 7);
+                else if (was !== TIE) v = TIE;
+                if (v !== d.values[prefix + (i + 1)]) set(prefix + (i + 1), v);
+            });
         });
         /* Draw the steps: drag up and down, or across several. */
         press('[sx-bars]', function (box) {
-            var prefix = box.attr('sx-bars');
+            var prefix = box.is('.sx-notes') ? voice() : 'motion_step';
             if (prefix === 'motion_step' && !d.values.motion) return;
-            var draw = function (e) {
-                var o = e.originalEvent, p = o.touches && o.touches[0] || o, r = box[0].getBoundingClientRect();
-                var i = Math.floor((p.clientX - r.left) / r.width * 64), up = Math.max(-1, Math.min(1, 1 - 2 * (p.clientY - r.top) / r.height)), v;
+            drag(function (e) {
+                var at = where(box, e), i = at.step, v;
                 if (i < 0 || i > 63) return;
-                if (prefix === 'seq_step') v = Math.round(up * 24);
+                if (prefix !== 'motion_step') v = Math.max(-24, Math.min(24, Math.round(at.up * 24 / .94)));
                 else {
                     /* An octave each way in semitones, or finer for the rest. */
                     var fine = d.values.motion_moves === 2 ? 12 : 24;
-                    v = Math.round((d.values.motion_moves === 3 ? Math.min(up, 0) : up) * fine) / fine;
+                    v = Math.round((d.values.motion_moves === 3 ? Math.min(at.up, 0) : at.up) * fine) / fine;
                 }
                 if (v !== d.values[prefix + (i + 1)]) set(prefix + (i + 1), v);
-            };
-            draw(pressed);
-            jQuery(document).on('mousemove.sx touchmove.sx', draw).one('mouseup.sx touchend.sx touchcancel.sx', function () { jQuery(document).off('.sx'); });
+            });
         });
         /* Lists use click, so that a finger can scroll them. */
         icon.on('mousedown touchstart', '.sx-cats, .sx-list, .sx-search', function (e) { e.stopPropagation(); });
@@ -216,6 +257,7 @@ function (event, funcs) {
     build(icon);
     event.ports.forEach(function (p) { show(p.symbol, p.value); });
     openTab(d.tab || 'patches');
+    openVoice(d.voice || 1);
     if (!d.cat) { d.cat = d.names[0].cat; drawList(); }
 
     /* The performance view builds its copy when it is first shown. */
@@ -228,5 +270,6 @@ function (event, funcs) {
         for (var s in d.values) show(s, d.values[s]);
         drawList();
         openTab(d.tab);
+        openVoice(d.voice);
     }, 500);
 }

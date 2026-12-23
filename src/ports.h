@@ -9,8 +9,8 @@ enum {
     kInL, kInR, kOutL, kOutR, kEvents,
     kPanic, kPatch, kPatchPrev, kPatchNext,
     kLayer, kMaxNotes, kMaxUnison, kEffects, kMaxVelocity,
-    kSeqRun, kSeqHold, kSeqRecord, kSeqRest, kSeqEditStep, kSeqEditNote, kSeqRate, kSeqLength, kSeqSwing, kSeqGate,
-    kSeqDirection, kSeqStep1, kSeqStepLast = kSeqStep1 + Sequencer::kSteps - 1,
+    kSeqRun, kSeqHold, kSeqRecord, kSeqRest, kSeqEditStep, kSeqEditNote, kSeqEditNote2, kSeqRate, kSeqBpm, kSeqLength, kSeqSwing, kSeqGate,
+    kSeqDirection, kSeqStep1, kSeqStepLast = kSeqStep1 + Sequencer::kVoices * Sequencer::kSteps - 1,
     kMotion, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kMotionRate, kMotionLength, kMotionStep1, kMotionStepLast = kMotionStep1 + n_stepseqsteps - 1,
     kFirstParam
 };
@@ -54,7 +54,9 @@ inline std::vector<OwnControl> ownControls(int patches)
         {O::kTrigger, "seq_rest", "Seq Record Rest", 0, 0, 1, "Sequencer"},
         {O::kInteger, "seq_edit_step", "Seq Edit Step", 1, 1, Sequencer::kSteps, "Sequencer"},
         {O::kChoice, "seq_edit_note", "Seq Edit Note", 0, rest, tie, "Sequencer"},
+        {O::kChoice, "seq_edit_note2", "Seq Edit Note 2", rest, rest, tie, "Sequencer"},
         {O::kChoice, "seq_rate", "Seq Speed", 5, 0, rates - 1, "Sequencer"},
+        {O::kInteger, "seq_bpm", "Seq BPM (0 = Board)", 0, 0, 300, "Sequencer"},
         {O::kInteger, "seq_length", "Seq Length", 16, 1, Sequencer::kSteps, "Sequencer"},
         {O::kInteger, "seq_swing", "Seq Swing %", 50, 50, 75, "Sequencer"},
         {O::kInteger, "seq_gate", "Seq Gate %", 50, 5, 100, "Sequencer"},
@@ -62,6 +64,8 @@ inline std::vector<OwnControl> ownControls(int patches)
     const float riff[16] = {0, 0, 12, 0, rest, 7, 10, 0, 0, 12, 0, rest, 3, 5, 7, 10};
     for (int i = 0; i < Sequencer::kSteps; ++i)
         r.push_back({O::kInteger, "seq_step" + std::to_string(i + 1), "Seq Step " + std::to_string(i + 1), riff[i % 16], rest, tie, "Sequencer"});
+    for (int i = 0; i < Sequencer::kSteps; ++i)
+        r.push_back({O::kInteger, "seq2_step" + std::to_string(i + 1), "Seq 2 Step " + std::to_string(i + 1), rest, rest, tie, "Sequencer"});
     // The patch's own step sequences, which move its parameters. 0 follows the note sequencer.
     r.push_back({O::kChoice, "motion", "Mod Sequence", 0, 0, 2 * n_lfos, "Modulation"});
     r.push_back({O::kTrigger, "motion_filter", "Add Filter Modulation", 0, 0, 1, "Modulation"});
@@ -79,8 +83,8 @@ static constexpr int kMacros = n_customcontrollers;
 static constexpr int kControls = n_total_params + kMacros;
 static constexpr int kFxMask = (1 << n_fx_slots) - 1;
 static constexpr int kLoad = kFirstParam + kControls;
-static constexpr int kSeqPosition = kLoad + 1, kMotionFound = kLoad + 2, kMotionMoves = kLoad + 3;
-static constexpr int kPortCount = kLoad + 4;
+static constexpr int kSeqPosition = kLoad + 1, kMotionFound = kLoad + 2, kMotionMoves = kLoad + 3, kTempo = kLoad + 4;
+static constexpr int kPortCount = kLoad + 5;
 
 // Oscillator and effect parameters change meaning, type and range with the
 // oscillator or effect type, so their ports are fixed at 0..1. The rest use

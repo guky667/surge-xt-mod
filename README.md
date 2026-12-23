@@ -19,11 +19,11 @@ Browse or search the factory patches, step through them with the arrows, and wat
 
 ## Sequencers
 
-**Sequencer** plays notes: the keys you hold run through up to 64 steps, transposed to each key. Draw the steps on the face, or press Record and play them in. It works with any patch and stays as it is when you change patches.
+**Sequencer** plays notes: the keys you hold run through up to 64 steps, transposed to each key. Two voices make harmonies. Draw the steps on the face, or press Record and play them in. It works with any patch and stays as it is when you change patches.
 
 **Modulation** moves the filter, pitch or volume step by step along with the notes. It edits the step sequences inside a patch, which most of the "Sequences" patches have, and adds new ones. It belongs to the patch: loading another patch replaces it, and the pedalboard saves it.
 
-Both follow the pedalboard's tempo.
+Both follow the pedalboard's tempo, or a BPM of Surge's own.
 
 ## Controls
 

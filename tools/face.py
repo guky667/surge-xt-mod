@@ -53,7 +53,7 @@ ports = " ,\n".join(
         modgui:documentation <modgui/manual.pdf> ;
         modgui:brand "guky667" ;
         modgui:label "Surge XT" ;
-        modgui:monitoredOutputs [ lv2:symbol "load" ] , [ lv2:symbol "seq_position" ] , [ lv2:symbol "motion_found" ] , [ lv2:symbol "motion_moves" ] ;
+        modgui:monitoredOutputs [ lv2:symbol "load" ] , [ lv2:symbol "seq_position" ] , [ lv2:symbol "motion_found" ] , [ lv2:symbol "motion_moves" ] , [ lv2:symbol "tempo" ] ;
         modgui:port
 {ports} ;
     ] .

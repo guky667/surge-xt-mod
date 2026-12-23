@@ -208,6 +208,20 @@ int main(int, char **v)
         p["seq_length"] = 64; seen.clear();
         for (int i = 0; i < 1600; ++i) { p.run(1); seen[p.meter("seq_position")]++; }
         check(seen.size() == 64 && !seen.count(0), "and 64 when asked");
+        // Four beats of 1/32 steps, at the plugin's own tempo and then the pedalboard's 120
+        auto stepsIn = [&](double seconds) {
+            int steps = 0;
+            for (int i = 0, last = -1; i < seconds * 48000 / Inst::N; ++i)
+            {
+                p.run(1);
+                if (const int at = p.meter("seq_position"); at != last) last = at, ++steps;
+            }
+            return steps; };
+        p["seq_bpm"] = 60; p.run(8);
+        const int slow = stepsIn(4), slowBpm = p.meter("tempo");
+        p["seq_bpm"] = 0; p.run(8);
+        const int board = stepsIn(2);
+        check(abs(slow - 32) < 2 && slowBpm == 60 && abs(board - 32) < 2 && p.meter("tempo") == 120, "it has its own tempo, or the pedalboard's");
         p.midi(0x80, 48, 0); p.run(500);
         check(p.run(50) < 1e-5 && p.meter("seq_position") == 0, "and stops with the key");
         p["seq_hold"] = 1; p.run(5); p.midi(0x90, 48, 100); p.midi(0x80, 48, 0); p.run(500);
@@ -225,15 +239,25 @@ int main(int, char **v)
         {
             if (n < 0) { p["seq_rest"] = 1; p.run(1); p["seq_rest"] = 0; }
             else p.midi(0x90, n, 100), p.midi(0x80, n, 0);
-            p.run(5);
+            p.run(20);
         }
         p.midi(0xb0, 64, 127); p.midi(0xb0, 64, 0); p.run(5); p["seq_record"] = 0; p.run(8);
         check(p["seq_step1"] == 0 && p["seq_step2"] == 3 && p["seq_step3"] == -25 && p["seq_step4"] == 12 &&
               p["seq_step5"] == -25 && p["seq_length"] == 5, "recording a sequence from the keys");
         p["seq_record"] = 1; p.run(5);
-        for (int i = 0; i < 64; ++i) { p.midi(0x90, 48 + i % 13, 100); p.midi(0x80, 48 + i % 13, 0); p.run(2); }
+        for (int i = 0; i < 64; ++i) { p.midi(0x90, 48 + i % 13, 100); p.midi(0x80, 48 + i % 13, 0); p.run(20); }
         p.run(8);
         check(p["seq_record"] == 0 && p["seq_length"] == 64 && p["seq_step64"] == 63 % 13 && p["seq_step17"] == 3, "recording stops by itself after 64 steps");
+        p["seq_record"] = 1; p.run(5);
+        p.midi(0x90, 67, 100); p.midi(0x90, 60, 100); p.run(1); p.midi(0x80, 67, 0); p.midi(0x80, 60, 0); p.run(30);
+        p.midi(0x90, 62, 100); p.run(3); p.midi(0x90, 69, 100); p.run(3); p.midi(0x80, 62, 0); p.midi(0x80, 69, 0); p.run(30);
+        p.midi(0x90, 64, 100); p.midi(0x80, 64, 0); p.run(5); p["seq_record"] = 0; p.run(8);
+        check(p["seq_step1"] == 0 && p["seq2_step1"] == 7 && p["seq_step2"] == 2 && p["seq2_step2"] == 9 && p["seq_step3"] == 4 &&
+              p["seq2_step3"] == -25 && p["seq_length"] == 3, "two keys together record both voices");
+        p["seq_edit_step"] = 1; p.run(8); check(p["seq_edit_note2"] == 7, "Edit Note 2 shows the second voice");
+        p["seq_edit_note2"] = 12; p.run(8); check(p["seq2_step1"] == 12 && p["seq_step1"] == 0, "and changes it");
+        for (int k = 1; k <= 64; ++k) p[("seq_step" + std::to_string(k)).c_str()] = (k - 1) % 13;
+        p["seq_length"] = 64; p.run(8);
         p["seq_step2"] = 3; p["seq_edit_step"] = 64; p.run(8); check(p["seq_edit_note"] == 63 % 13, "Edit Step reaches the last one");
         p["seq_edit_step"] = 2; p.run(8); check(p["seq_edit_note"] == 3, "Edit Step shows the step's note");
         p["seq_edit_note"] = 5; p.run(8); check(p["seq_step2"] == 5 && p["seq_step1"] == 0, "Edit Note changes that step");

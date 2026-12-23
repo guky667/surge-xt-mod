@@ -1,114 +1,111 @@
-.mod-pedal.surge-xt{{{cns}}}{position:relative;width:1480px;height:536px;border-radius:12px;background:radial-gradient(circle at 50% 40%,#26282e,#141519);border:1px solid #0c0d0f;box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);color:#c9ccd3;font-size:12px;line-height:1.2;user-select:none;-webkit-user-select:none;box-sizing:border-box}
-.mod-pedal.surge-xt{{{cns}}} * {box-sizing:border-box}
+.mod-pedal.surge-xt{{{cns}}}{position:relative;width:1720px;height:644px;border-radius:12px;background:radial-gradient(circle at 50% 40%,#26282e,#141519);border:1px solid #0c0d0f;box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);color:#c9ccd3;font-size:15px;line-height:1.2;user-select:none;-webkit-user-select:none;box-sizing:border-box}
+.mod-pedal.surge-xt{{{cns}}} *{box-sizing:border-box}
+.mod-pedal.surge-xt{{{cns}}}:before{content:"";position:absolute;left:7px;top:7px;right:7px;bottom:7px;border:1px solid rgba(125,107,255,.45);border-radius:7px;pointer-events:none}
 .mod-pedal.surge-xt{{{cns}}} .mod-drag-handle{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1}
 .mod-pedal.surge-xt{{{cns}}} .mod-pedal-input,.mod-pedal.surge-xt{{{cns}}} .mod-pedal-output{top:110px}
-.mod-pedal.surge-xt{{{cns}}} .sx-title{position:absolute;left:20px;top:14px;font-size:22px;letter-spacing:3px;color:#fff}
-.mod-pedal.surge-xt{{{cns}}} .sx-title b{color:#7d6bff}
-.mod-pedal.surge-xt{{{cns}}} .sx-load{position:absolute;left:180px;top:19px;display:flex;align-items:center;width:330px}
-.mod-pedal.surge-xt{{{cns}}} .sx-bar{flex:1;height:10px;margin:0 8px;border-radius:5px;background:#0e0f12;overflow:hidden}
-.mod-pedal.surge-xt{{{cns}}} .sx-bar i{display:block;height:100%;width:0;background:#97ff38;border-radius:5px;transition:width .3s}
+.mod-pedal.surge-xt{{{cns}}} .sx-on{position:absolute;z-index:3;left:20px;top:18px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#e2ffc4,#97ff38 55%,#4f9a10);box-shadow:0 0 9px rgba(151,255,56,.55);cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-on.on{background:#26282e;border:1px solid rgba(200,204,212,.35);box-shadow:none}
+.mod-pedal.surge-xt{{{cns}}} .sx-title{position:absolute;left:58px;top:16px;font-size:25px;font-weight:700;letter-spacing:2px;color:#7d6bff;text-shadow:0 0 8px rgba(125,107,255,.35)}
+.mod-pedal.surge-xt{{{cns}}} .sx-title b{color:#97ff38;text-shadow:0 0 8px rgba(151,255,56,.35)}
+.mod-pedal.surge-xt{{{cns}}} .sx-load{position:absolute;left:250px;top:22px;display:flex;align-items:center;width:520px;font-size:13px;font-weight:700;letter-spacing:1px}
+.mod-pedal.surge-xt{{{cns}}} .sx-bar{flex:1;height:12px;margin:0 10px;border-radius:6px;background:#0b0c0f;overflow:hidden}
+.mod-pedal.surge-xt{{{cns}}} .sx-bar i{display:block;height:100%;width:0;background:#97ff38;border-radius:6px;transition:width .3s}
 .mod-pedal.surge-xt{{{cns}}} .sx-load.warm i{background:#ffb020}
 .mod-pedal.surge-xt{{{cns}}} .sx-load.hot i{background:#ff4b3e}
-.mod-pedal.surge-xt{{{cns}}} .sx-load em{width:34px;text-align:right;font-style:normal;color:#fff}
-.mod-pedal.surge-xt{{{cns}}} .sx-on{position:absolute;z-index:3;right:20px;top:13px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffd08a,#7d6bff 55%,#b65f00);box-shadow:0 0 10px rgba(255,147,0,.7);cursor:pointer}
-.mod-pedal.surge-xt{{{cns}}} .sx-on.on{background:#33353b;box-shadow:none;border:1px solid #55585f}
-.mod-pedal.surge-xt{{{cns}}} .sx-screen{position:absolute;z-index:3;left:20px;top:50px;width:1212px;height:50px;display:flex;align-items:center;border-radius:6px;background:#0e0f12;border:1px solid #3a3d45}
-.mod-pedal.surge-xt{{{cns}}} .sx-arrow{width:46px;height:48px;line-height:48px;text-align:center;font-size:18px;color:#7d6bff;cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-load em{width:48px;text-align:right;font-style:normal;font-size:15px;letter-spacing:0;color:#fff}
+.mod-pedal.surge-xt{{{cns}}} .sx-vel{position:absolute;z-index:3;left:1440px;top:17px;width:150px;height:28px;line-height:26px;text-align:center;border-radius:14px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border:1px solid rgba(160,170,184,.4);color:rgba(200,206,216,.75);cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-brand{position:absolute;right:22px;top:24px;font-size:12px;line-height:14px;letter-spacing:1.4px;color:rgba(200,206,216,.75);text-transform:uppercase}
+.mod-pedal.surge-xt{{{cns}}} .sx-screen{position:absolute;z-index:3;left:20px;top:58px;width:1400px;height:62px;display:flex;align-items:center;border-radius:6px;background:#0b0c0f;border:1px solid rgba(125,107,255,.45)}
+.mod-pedal.surge-xt{{{cns}}} .sx-arrow{width:60px;height:60px;line-height:60px;text-align:center;font-size:23px;color:#7d6bff;cursor:pointer}
 .mod-pedal.surge-xt{{{cns}}} .sx-arrow:hover{background:#22242a}
 .mod-pedal.surge-xt{{{cns}}} .sx-now{flex:1;text-align:center;overflow:hidden;white-space:nowrap}
-.mod-pedal.surge-xt{{{cns}}} .sx-now small{display:block;font-size:11px;color:#8b8f99}
-.mod-pedal.surge-xt{{{cns}}} .sx-now strong{font-size:19px;font-weight:500;color:#fff}
-.mod-pedal.surge-xt{{{cns}}} .sx-cats,.mod-pedal.surge-xt{{{cns}}} .sx-list{position:absolute;z-index:3;overflow-y:auto;border-radius:6px;background:#121317;border:1px solid rgba(125,107,255,.30)}
-.mod-pedal.surge-xt{{{cns}}} .sx-cats{left:20px;top:110px;width:150px;height:252px}
-.mod-pedal.surge-xt{{{cns}}} .sx-list{left:178px;top:142px;width:1282px;height:220px;display:grid;grid-template-columns:repeat(5,1fr);align-content:start}
-.mod-pedal.surge-xt{{{cns}}} .sx-cats div,.mod-pedal.surge-xt{{{cns}}} .sx-list div{height:22px;line-height:22px;padding:0 9px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mod-pedal.surge-xt{{{cns}}} .sx-now small{display:block;font-size:14px;color:#9a9ea8}
+.mod-pedal.surge-xt{{{cns}}} .sx-now strong{font-size:25px;font-weight:500;color:#fff}
+.mod-pedal.surge-xt{{{cns}}} .sx-panic{position:absolute;z-index:3;left:1440px;top:58px;width:260px;height:62px;line-height:60px;text-align:center;font-size:25px;letter-spacing:4px;color:#fff;border-radius:6px;background:linear-gradient(#ee4a3c,#b3231a);border:1px solid #6e120c;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-panic.hit{background:#7d1710}
+.mod-pedal.surge-xt{{{cns}}} .sx-tabs{position:absolute;z-index:3;left:20px;top:130px;width:1680px;height:36px;display:flex;border-bottom:2px solid #7d6bff}
+.mod-pedal.surge-xt{{{cns}}} .sx-tabs div{height:34px;line-height:34px;padding:0 24px;margin-right:5px;border-radius:6px 6px 0 0;background:#202227;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(200,206,216,.75);cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-tabs div.sel{background:#7d6bff;color:#fff}
+.mod-pedal.surge-xt{{{cns}}} .sx-page{position:absolute;z-index:2;left:0;top:166px;width:1718px;height:328px;display:none;pointer-events:none}
+.mod-pedal.surge-xt{{{cns}}} .sx-page>*{pointer-events:auto}
+.mod-pedal.surge-xt{{{cns}}} .sx-page.sel{display:block}
+.mod-pedal.surge-xt{{{cns}}} .sx-cats,.mod-pedal.surge-xt{{{cns}}} .sx-list{position:absolute;z-index:3;overflow-y:auto;border-radius:6px;background:#0b0c0f;border:1px solid rgba(125,107,255,.45)}
+.mod-pedal.surge-xt{{{cns}}} .sx-cats{left:20px;top:12px;width:190px;height:310px}
+.mod-pedal.surge-xt{{{cns}}} .sx-list{left:220px;top:54px;width:1480px;height:268px;display:grid;grid-template-columns:repeat(5,1fr);align-content:start}
+.mod-pedal.surge-xt{{{cns}}} .sx-cats div,.mod-pedal.surge-xt{{{cns}}} .sx-list div{height:28px;line-height:28px;padding:0 11px;font-size:16px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mod-pedal.surge-xt{{{cns}}} .sx-cats div:hover,.mod-pedal.surge-xt{{{cns}}} .sx-list div:hover{background:#24262d}
 .mod-pedal.surge-xt{{{cns}}} .sx-cats div.sel{background:#2a2745;color:#b7acff}
-.mod-pedal.surge-xt{{{cns}}} .sx-list div.sel{background:#7d6bff;color:#1a1b1f}
-.mod-pedal.surge-xt{{{cns}}} .sx-list div span{float:right;color:#777b85;margin-left:8px}
+.mod-pedal.surge-xt{{{cns}}} .sx-list div.sel{background:#7d6bff;color:#fff}
+.mod-pedal.surge-xt{{{cns}}} .sx-list div span{float:right;color:#8b8f99;margin-left:8px;font-size:14px}
 .mod-pedal.surge-xt{{{cns}}} .sx-list div.sel span{color:#ddd8ff}
-.mod-pedal.surge-xt{{{cns}}} .sx-list i,.mod-pedal.surge-xt{{{cns}}} .sx-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#97ff38}
-.mod-pedal.surge-xt{{{cns}}} .sx-legend i{margin:0 4px 0 8px}
+.mod-pedal.surge-xt{{{cns}}} .sx-list i,.mod-pedal.surge-xt{{{cns}}} .sx-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px;background:#97ff38}
+.mod-pedal.surge-xt{{{cns}}} .sx-legend i{margin:0 5px 0 12px}
 .mod-pedal.surge-xt{{{cns}}} i.w1{background:#ffd23e}
 .mod-pedal.surge-xt{{{cns}}} i.w2{background:#ff8a1f}
 .mod-pedal.surge-xt{{{cns}}} i.w3{background:#ff3b30}
 .mod-pedal.surge-xt{{{cns}}} .sx-list div.sel i{box-shadow:0 0 0 2px #1a1b1f}
-.mod-pedal.surge-xt{{{cns}}} .sx-search{position:absolute;z-index:3;left:178px;top:110px;width:352px;height:24px;margin:0;padding:0 9px;border-radius:6px;border:1px solid rgba(125,107,255,.30);background:#121317;color:#fff;font-size:12px;box-shadow:none}
-.mod-pedal.surge-xt{{{cns}}} .sx-legend{position:absolute;right:20px;top:116px;font-size:11px;color:#8b8f99}
-.mod-pedal.surge-xt{{{cns}}} .sx-panic{position:absolute;z-index:3;left:1250px;top:50px;width:210px;height:50px;line-height:48px;text-align:center;font-size:20px;letter-spacing:4px;color:#fff;border-radius:6px;background:linear-gradient(#ee4a3c,#b3231a);border:1px solid #6e120c;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);cursor:pointer}
-.mod-pedal.surge-xt{{{cns}}} .sx-panic.hit{background:#7d1710}
-.mod-pedal.surge-xt{{{cns}}} .sx-side{position:absolute;z-index:2;left:20px;top:414px;width:640px;height:98px;padding:8px 14px 0 30px;display:flex;justify-content:space-between;border-radius:6px;background:#202227;border:1px solid rgba(125,107,255,.30)}
-.mod-pedal.surge-xt{{{cns}}} .sx-side h6{margin:0 0 4px;font-size:12px;line-height:14px;letter-spacing:2px;color:#7d6bff}
-.mod-pedal.surge-xt{{{cns}}} .sx-side p{margin:0 0 4px;font-size:12px;line-height:14px}
-.mod-pedal.surge-xt{{{cns}}} .sx-row{display:flex;align-items:center;margin-bottom:12px}
-.mod-pedal.surge-xt{{{cns}}} .sx-row>div{flex:1;height:24px;line-height:22px;margin-right:4px;text-align:center;border-radius:4px;background:#2a2c33;border:1px solid #14151a;color:#aeb2bc;cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-search{position:absolute;z-index:3;left:220px;top:12px;width:440px;height:34px;margin:0;padding:0 11px;border-radius:6px;border:1px solid rgba(125,107,255,.45);background:#0b0c0f;color:#fff;font-size:16px;box-shadow:none}
+.mod-pedal.surge-xt{{{cns}}} .sx-legend{position:absolute;right:20px;top:20px;font-size:14px;color:#9a9ea8}
+.mod-pedal.surge-xt{{{cns}}} .sx-row{display:flex;align-items:center;margin-bottom:8px}
+.mod-pedal.surge-xt{{{cns}}} .sx-row>div{flex:1;height:32px;line-height:30px;margin-right:5px;text-align:center;font-size:15px;border-radius:4px;background:#2a2c33;border:1px solid #14151a;color:#c4c8d0;cursor:pointer}
 .mod-pedal.surge-xt{{{cns}}} .sx-row>div:last-child{margin-right:0}
-.mod-pedal.surge-xt{{{cns}}} .sx-row>div.sel,.mod-pedal.surge-xt{{{cns}}} .sx-osc>div.off,.mod-pedal.surge-xt{{{cns}}} .sx-fx>div.on{background:#7d6bff;color:#1a1b1f}
-.mod-pedal.surge-xt{{{cns}}} .sx-osc b{width:18px;color:#fff;font-weight:500}
-.mod-pedal.surge-xt{{{cns}}} .sx-step p,.mod-pedal.surge-xt{{{cns}}} .sx-fx p{width:84px;margin:0}
-.mod-pedal.surge-xt{{{cns}}} .sx-step span{width:44px;text-align:center;color:#fff}
+.mod-pedal.surge-xt{{{cns}}} .sx-row>div:active{background:#4a3fa0}
+.mod-pedal.surge-xt{{{cns}}} .sx-row>div.sel{background:#7d6bff;color:#fff}
+.mod-pedal.surge-xt{{{cns}}} .sx-vel.on,.mod-pedal.surge-xt{{{cns}}} .sx-osc>div.off,.mod-pedal.surge-xt{{{cns}}} .sx-fx>div.on,.mod-pedal.surge-xt{{{cns}}} .sx-row>div[sx-toggle].sel{background:rgba(151,255,56,.12);border-color:#97ff38;color:#97ff38;text-shadow:0 0 6px rgba(151,255,56,.5);box-shadow:0 0 6px rgba(151,255,56,.25)}
+.mod-pedal.surge-xt{{{cns}}} .sx-row>div.sx-rec.sel{background:#ee3a2c;border-color:#ff8a80;color:#fff;text-shadow:none;box-shadow:0 0 8px rgba(238,58,44,.6)}
 .mod-pedal.surge-xt{{{cns}}} .sx-fx>div.on:after{content:"On"}
 .mod-pedal.surge-xt{{{cns}}} .sx-fx>div.off:after{content:"Off"}
-.mod-pedal.surge-xt{{{cns}}} .sx-knobs{position:absolute;z-index:2;left:680px;top:426px;width:780px;display:flex;justify-content:space-between;text-align:center;font-size:11px}
-.mod-pedal.surge-xt{{{cns}}} .sx-knobs>div{width:72px}
-.mod-pedal.surge-xt{{{cns}}} .sx-knob{width:52px;height:52px;margin:0 auto 4px;background:url(/resources/knob.png{{{ns}}}) 0 0 no-repeat;background-size:auto 52px;cursor:pointer}
-.mod-pedal.surge-xt{{{cns}}} .sx-vel{position:absolute;z-index:3;left:530px;top:14px;width:150px;height:24px;line-height:22px;text-align:center;border-radius:4px;background:#2a2c33;border:1px solid #14151a;color:#aeb2bc;cursor:pointer}
-.mod-pedal.surge-xt{{{cns}}} .sx-vel.on{background:#7d6bff;color:#1a1b1f}
-.mod-pedal.surge-xt{{{cns}}} .sx-tabs{position:absolute;z-index:3;left:20px;top:108px;width:1440px;height:28px;display:flex;border-bottom:2px solid #7d6bff}
-.mod-pedal.surge-xt{{{cns}}} .sx-tabs div{height:26px;line-height:26px;padding:0 18px;margin-right:4px;border-radius:6px 6px 0 0;background:#202227;color:#aeb2bc;cursor:pointer}
-.mod-pedal.surge-xt{{{cns}}} .sx-tabs div.sel{background:#7d6bff;color:#1a1b1f}
-.mod-pedal.surge-xt{{{cns}}} .sx-page{position:absolute;z-index:2;left:0;top:34px;width:1478px;height:368px;display:none;pointer-events:none}
-.mod-pedal.surge-xt{{{cns}}} .sx-page>*{pointer-events:auto}
-.mod-pedal.surge-xt{{{cns}}} .sx-page.sel{display:block}
-.mod-pedal.surge-xt{{{cns}}} .sx-top{position:absolute;left:20px;top:116px;width:500px}
-.mod-pedal.surge-xt{{{cns}}} .sx-row>div:active{background:#4a3fa0}
-.mod-pedal.surge-xt{{{cns}}} .sx-row>div.sx-rec.sel{background:#ee3a2c;color:#fff}
-.mod-pedal.surge-xt{{{cns}}} .sx-bars{position:absolute;left:20px;top:152px;width:1440px;height:184px;display:flex;border-radius:6px;background:#121317;border:1px solid rgba(125,107,255,.30);cursor:ns-resize;touch-action:none;overflow:hidden}
+.mod-pedal.surge-xt{{{cns}}} .sx-top{position:absolute;left:20px;top:26px;width:500px}
+.mod-pedal.surge-xt{{{cns}}} .sx-dials{position:absolute;left:545px;top:8px;display:flex;text-align:center;font-size:12px;font-weight:700;letter-spacing:1px;line-height:16px;text-transform:uppercase;color:#97ff38}
+.mod-pedal.surge-xt{{{cns}}} .sx-dials>div{width:180px;margin-right:15px}
+.mod-pedal.surge-xt{{{cns}}} .sx-dials>div:last-child{margin:0}
+.mod-pedal.surge-xt{{{cns}}} .sx-dials>div.sx-lanes{width:765px}
+.mod-pedal.surge-xt{{{cns}}} .sx-dials p{display:flex;justify-content:center;margin:2px 0 0;height:32px;line-height:30px;border-radius:4px;background:#2a2c33;border:1px solid #14151a;color:#fff;font-size:16px;font-weight:500;letter-spacing:0;text-transform:none;overflow:hidden}
+.mod-pedal.surge-xt{{{cns}}} .sx-dials b{width:36px;font-size:19px;font-weight:500;color:#a89bff;cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-dials b:hover{background:#383b44}
+.mod-pedal.surge-xt{{{cns}}} .sx-dials span{flex:1;white-space:nowrap}
+.mod-pedal.surge-xt{{{cns}}} .sx-dials .sx-click{cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-lanes p{justify-content:flex-start}
+.mod-pedal.surge-xt{{{cns}}} .sx-lanes p b{width:56px;font-size:15px;color:#c4c8d0;border-right:1px solid #14151a}
+.mod-pedal.surge-xt{{{cns}}} .sx-lanes p b.sel{background:#7d6bff;color:#fff}
+.mod-pedal.surge-xt{{{cns}}} .sx-bars{position:absolute;left:20px;top:70px;width:1680px;height:224px;display:flex;border-radius:6px;background:#0b0c0f;border:1px solid rgba(125,107,255,.45);cursor:ns-resize;touch-action:none;overflow:hidden}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars>div{position:relative;flex:1;border-left:1px solid #202227}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars>div:nth-child(4n+1){border-left-color:#4b4f59}
+.mod-pedal.surge-xt{{{cns}}} .sx-bars>div:nth-child(16n+1){border-left-color:#7d6bff}
+.mod-pedal.surge-xt{{{cns}}} .sx-bars>div:first-child{border-left-color:transparent}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars>div.out{opacity:.25}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars>div.now{background:rgba(151,255,56,.10)}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars.rec>div.now{background:#4a1c18}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars i{position:absolute;left:2px;right:2px;background:#7d6bff;border-radius:2px;min-height:3px}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars>div.now i{background:#97ff38}
-.mod-pedal.surge-xt{{{cns}}} .sx-bars span{position:absolute;left:0;right:0;text-align:center;font-size:10px;letter-spacing:-.3px;color:#fff;text-shadow:0 0 3px #000;pointer-events:none}
+.mod-pedal.surge-xt{{{cns}}} .sx-bars span{position:absolute;left:-2px;right:-2px;text-align:center;font-size:13px;letter-spacing:-.4px;color:#fff;text-shadow:0 0 3px #000;pointer-events:none}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars.up:after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed #4b4f59;pointer-events:none}
-.mod-pedal.surge-xt{{{cns}}} .sx-kinds{position:absolute;left:21px;top:340px;width:1438px;height:20px;display:flex}
-.mod-pedal.surge-xt{{{cns}}} .sx-kinds div{flex:1;margin:0 1px;line-height:20px;text-align:center;font-size:8.5px;border-radius:3px;background:#2a2d33;color:#aeb2bc;cursor:pointer}
-.mod-pedal.surge-xt{{{cns}}} .sx-hint{position:absolute;left:20px;top:340px;width:1440px;line-height:20px;text-align:center;color:#aeb2bc}
-.mod-pedal.surge-xt{{{cns}}} .sx-dials{position:absolute;left:540px;top:104px;display:flex;text-align:center;font-size:11px;color:#8b8f99}
-.mod-pedal.surge-xt{{{cns}}} .sx-dials>div{width:120px;margin-right:12px}
-.mod-pedal.surge-xt{{{cns}}} .sx-dials>div.sx-lanes{width:640px;margin:0}
-.mod-pedal.surge-xt{{{cns}}} .sx-dials p{display:flex;justify-content:center;margin:2px 0 0;height:22px;line-height:20px;border-radius:4px;background:#2a2c33;border:1px solid #14151a;color:#fff;font-size:12px;overflow:hidden}
-.mod-pedal.surge-xt{{{cns}}} .sx-dials b{width:20px;font-weight:500;color:#7d6bff;cursor:pointer}
-.mod-pedal.surge-xt{{{cns}}} .sx-dials span{flex:1;white-space:nowrap}
-.mod-pedal.surge-xt{{{cns}}} .sx-lanes p{justify-content:flex-start}
-.mod-pedal.surge-xt{{{cns}}} .sx-lanes p b{width:46px;color:#aeb2bc;border-right:1px solid #14151a}
-.mod-pedal.surge-xt{{{cns}}} .sx-lanes p b.sel{background:#7d6bff;color:#1a1b1f}
-.mod-pedal.surge-xt{{{cns}}}:before{content:"";position:absolute;left:7px;top:7px;right:7px;bottom:7px;border:1px solid rgba(125,107,255,.45);border-radius:7px;pointer-events:none}
-.mod-pedal.surge-xt{{{cns}}} .sx-brand{position:absolute;right:20px;top:20px;font-size:9px;line-height:12px;letter-spacing:1.4px;color:rgba(200,206,216,.65);text-transform:uppercase}
-.mod-pedal.surge-xt{{{cns}}} .sx-title{left:50px;top:16px;font-size:19px;font-weight:700;letter-spacing:2px;color:#7d6bff;text-shadow:0 0 8px rgba(125,107,255,.35)}
-.mod-pedal.surge-xt{{{cns}}} .sx-title b{color:#97ff38;text-shadow:0 0 8px rgba(151,255,56,.35)}
-.mod-pedal.surge-xt{{{cns}}} .sx-on{right:auto;left:20px;top:17px;width:20px;height:20px;background:radial-gradient(circle at 40% 35%,#e2ffc4,#97ff38 55%,#4f9a10);box-shadow:0 0 9px rgba(151,255,56,.55)}
-.mod-pedal.surge-xt{{{cns}}} .sx-on.on{background:#26282e;border:1px solid rgba(200,204,212,.35)}
-.mod-pedal.surge-xt{{{cns}}} .sx-load{left:190px;width:460px;font-size:9px;font-weight:700;letter-spacing:1px}
-.mod-pedal.surge-xt{{{cns}}} .sx-load em{font-size:11px;letter-spacing:0}
-.mod-pedal.surge-xt{{{cns}}} .sx-vel{left:1250px;top:16px;width:112px;height:20px;line-height:18px;border-radius:10px;font-size:8px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;background:none;border:1px solid rgba(160,170,184,.3);color:rgba(160,170,184,.6)}
-.mod-pedal.surge-xt{{{cns}}} .sx-vel.on,.mod-pedal.surge-xt{{{cns}}} .sx-osc>div.off,.mod-pedal.surge-xt{{{cns}}} .sx-fx>div.on,.mod-pedal.surge-xt{{{cns}}} .sx-row>div[sx-toggle].sel{background:rgba(151,255,56,.12);border-color:#97ff38;color:#97ff38;text-shadow:0 0 6px rgba(151,255,56,.5);box-shadow:0 0 6px rgba(151,255,56,.25)}
-.mod-pedal.surge-xt{{{cns}}} .sx-fx>div.off{background:#2a2c33;border-color:#14151a;color:#aeb2bc;text-shadow:none;box-shadow:none}
-.mod-pedal.surge-xt{{{cns}}} .sx-row>div.sx-rec.sel{background:#ee3a2c;border-color:#ff8a80;color:#fff;text-shadow:none;box-shadow:0 0 8px rgba(238,58,44,.6)}
-.mod-pedal.surge-xt{{{cns}}} .sx-tabs div,.mod-pedal.surge-xt{{{cns}}} .sx-side p,.mod-pedal.surge-xt{{{cns}}} .sx-dials>div,.mod-pedal.surge-xt{{{cns}}} .sx-knobs{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
-.mod-pedal.surge-xt{{{cns}}} .sx-tabs div{color:rgba(200,206,216,.65)}
-.mod-pedal.surge-xt{{{cns}}} .sx-dials>div,.mod-pedal.surge-xt{{{cns}}} .sx-knobs,.mod-pedal.surge-xt{{{cns}}} .sx-side p{color:#97ff38}
-.mod-pedal.surge-xt{{{cns}}} .sx-dials>div p{letter-spacing:0;font-weight:500;text-transform:none}
-.mod-pedal.surge-xt{{{cns}}} .sx-tabs div.sel,.mod-pedal.surge-xt{{{cns}}} .sx-list div.sel,.mod-pedal.surge-xt{{{cns}}} .sx-row>div.sel,.mod-pedal.surge-xt{{{cns}}} .sx-lanes p b.sel{color:#fff}
-.mod-pedal.surge-xt{{{cns}}} .sx-side h6{font-size:10px;font-weight:700;color:#7d6bff}
-.mod-pedal.surge-xt{{{cns}}} .sx-screen,.mod-pedal.surge-xt{{{cns}}} .sx-cats,.mod-pedal.surge-xt{{{cns}}} .sx-list,.mod-pedal.surge-xt{{{cns}}} .sx-search,.mod-pedal.surge-xt{{{cns}}} .sx-bars{background:#0b0c0f;border-color:rgba(125,107,255,.45)}
-.mod-pedal.surge-xt{{{cns}}} .sx-side{background:rgba(11,12,15,.35)}
-.mod-pedal.surge-xt{{{cns}}} .sx-knob{width:56px;height:56px;margin-bottom:2px;background-image:url(/resources/knob.svg{{{ns}}});background-size:auto 56px}
-.mod-pedal.surge-xt{{{cns}}} .sx-bars>div:nth-child(16n+1){border-left-color:#7d6bff}
-.mod-pedal.surge-xt{{{cns}}} .sx-bars>div:first-child{border-left-color:transparent}
-.mod-pedal.surge-xt{{{cns}}} .sx-side h6{position:absolute;left:9px;top:7px;margin:0;writing-mode:vertical-rl;transform:rotate(180deg);height:84px;text-align:center}
-.mod-pedal.surge-xt{{{cns}}} .sx-side>div{width:182px}
-.mod-pedal.surge-xt{{{cns}}} .sx-side .sx-row{margin-bottom:8px}
-.mod-pedal.surge-xt{{{cns}}} .sx-side .sx-row p{width:58px;margin:0}
+.mod-pedal.surge-xt{{{cns}}} .sx-hint{position:absolute;left:20px;top:298px;width:1680px;line-height:26px;text-align:center;font-size:15px;color:#c4c8d0}
+.mod-pedal.surge-xt{{{cns}}} .sx-side{position:absolute;z-index:2;left:20px;top:504px;width:800px;height:120px;padding:10px 16px 0 40px;display:flex;justify-content:space-between;border-radius:6px;background:rgba(11,12,15,.35);border:1px solid rgba(125,107,255,.30)}
+.mod-pedal.surge-xt{{{cns}}} .sx-side>div{width:232px}
+.mod-pedal.surge-xt{{{cns}}} .sx-side h6{position:absolute;left:12px;top:8px;margin:0;height:102px;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-size:13px;line-height:16px;font-weight:700;letter-spacing:2px;color:#7d6bff}
+.mod-pedal.surge-xt{{{cns}}} .sx-side p{margin:0 0 5px;font-size:12px;line-height:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#97ff38}
+.mod-pedal.surge-xt{{{cns}}} .sx-side .sx-row p{width:76px;margin:0}
+.mod-pedal.surge-xt{{{cns}}} .sx-osc b{width:22px;color:#fff;font-weight:500}
+.mod-pedal.surge-xt{{{cns}}} .sx-step span{width:60px;text-align:center;color:#fff}
+.mod-pedal.surge-xt{{{cns}}} .sx-knobs{position:absolute;z-index:2;left:840px;top:514px;width:860px;display:flex;justify-content:space-between;text-align:center;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#97ff38}
+.mod-pedal.surge-xt{{{cns}}} .sx-knobs>div{width:90px}
+.mod-pedal.surge-xt{{{cns}}} .sx-knob{width:74px;height:74px;margin:0 auto 4px;background:url(/resources/knob.svg{{{ns}}}) 0 0 no-repeat;background-size:auto 74px;cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-notes{left:54px;width:1646px;height:188px}
+.mod-pedal.surge-xt{{{cns}}} .sx-notes:before{content:"";position:absolute;left:0;right:0;top:26.5%;height:47%;border:solid #24262d;border-width:1px 0;pointer-events:none}
+.mod-pedal.surge-xt{{{cns}}} .sx-notes>div.now{background:rgba(151,255,56,.2)}
+.mod-pedal.surge-xt{{{cns}}} .sx-notes i,.mod-pedal.surge-xt{{{cns}}} .sx-notes>div.now i{height:10px;min-height:0;margin-top:-5px;opacity:.55;background:#7d6bff}
+.mod-pedal.surge-xt{{{cns}}} .sx-notes i.v2,.mod-pedal.surge-xt{{{cns}}} .sx-notes>div.now i.v2{background:#97ff38;opacity:.6}
+.mod-pedal.surge-xt{{{cns}}} .sx-notes:not(.two) i.v1,.mod-pedal.surge-xt{{{cns}}} .sx-notes.two i.v2,.mod-pedal.surge-xt{{{cns}}} .sx-notes>div.now i.v1,.mod-pedal.surge-xt{{{cns}}} .sx-notes>div.now i.v2{opacity:1;z-index:1}
+.mod-pedal.surge-xt{{{cns}}} .sx-notes i.tie{height:4px;margin-top:-2px;left:-3px}
+.mod-pedal.surge-xt{{{cns}}} .sx-kinds,.mod-pedal.surge-xt{{{cns}}} .sx-voice{position:absolute;top:264px;height:28px;line-height:28px}
+.mod-pedal.surge-xt{{{cns}}} .sx-kinds{left:55px;width:1644px;display:flex}
+.mod-pedal.surge-xt{{{cns}}} .sx-kinds[sx-kinds=seq2_step]{top:296px}
+.mod-pedal.surge-xt{{{cns}}} .sx-kinds div{flex:1;min-width:0;margin:0 1px;text-align:center;font-size:13px;letter-spacing:-.4px;border-radius:3px;background:#23212f;color:#c3baff;cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-kinds[sx-kinds=seq2_step] div{background:#212a1c;color:#97ff38}
+.mod-pedal.surge-xt{{{cns}}} .sx-kinds div.off{background:#1d1f24;color:#6b6f7a}
+.mod-pedal.surge-xt{{{cns}}} .sx-kinds div:hover{background:#3a3d47}
+.mod-pedal.surge-xt{{{cns}}} .sx-voice{left:20px;width:30px;text-align:center;font-size:14px;font-weight:700;border-radius:4px;border:1px solid #7d6bff;color:#a89bff;line-height:26px;cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-voice[sx-voice="2"]{top:296px;border-color:#97ff38;color:#97ff38}
+.mod-pedal.surge-xt{{{cns}}} .sx-voice.sel{background:#7d6bff;color:#fff}
+.mod-pedal.surge-xt{{{cns}}} .sx-voice[sx-voice="2"].sel{background:#97ff38;color:#14151a}

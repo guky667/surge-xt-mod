@@ -1,4 +1,4 @@
-// Drives the face like a user in Chromium, then takes its screenshot (tools/face.py makes the thumbnail).
+// Drives the face like a user in Chromium, then takes its pictures (tools/face.py makes the thumbnail).
 // Usage: node face_test.js <mod-ui checkout>. Needs playwright.
 const fs = require('fs'), path = require('path'), url = require('url');
 const { chromium } = require('playwright');
@@ -21,7 +21,7 @@ send({type: 'start', ports: ports});
 ports.forEach(function (p) {
     var el = icon.find('[mod-port-symbol=' + p.symbol + ']');
     if (el.is('[mod-widget=switch]')) el.addClass(p.value ? 'on' : 'off');
-    else if (el.is('.sx-knob')) el.css('background-position', (p.symbol === 'volume' ? -56 : Math.round(p.value * -64)) * 56 + 'px 0');
+    else if (el.is('.sx-knob')) el.css('background-position', (p.symbol === 'volume' ? -56 : Math.round(p.value * -64)) * 74 + 'px 0');
 });
 icon.find('[mod-role=bypass]').addClass('off');
 </script>`;
@@ -33,7 +33,7 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
 
 (async () => {
     const b = await chromium.launch();
-    const p = await b.newPage({ viewport: { width: 1560, height: 600 }, hasTouch: true });
+    const p = await b.newPage({ viewport: { width: 1800, height: 700 }, hasTouch: true });
     p.setDefaultTimeout(5000);
     const errors = [];
     p.on('pageerror', e => errors.push(String(e)));
@@ -77,15 +77,29 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(await p.isVisible('[sx-bars=seq_step]') && !await p.isVisible('.sx-list'), 'the Sequencer tab opens');
     await p.click('[sx-toggle=seq_run]'); await p.click('[sx-toggle=seq_hold]'); await p.click('[sx-toggle=seq_hold]');
     check(await sent(['seq_run=1', 'seq_hold=1', 'seq_hold=0']), 'Play and Hold toggle');
-    await p.mouse.move(...await bar('seq_step', 1, .5)); await p.mouse.down(); await p.mouse.move(...await bar('seq_step', 2, -.5)); await p.mouse.up(); await p.mouse.move(...await bar('seq_step', 4, 1));
+    const semis = n => n / 24 * .94;
+    await p.mouse.move(...await bar('seq_step', 1, semis(12))); await p.mouse.down(); await p.mouse.move(...await bar('seq_step', 2, semis(-12))); await p.mouse.up(); await p.mouse.move(...await bar('seq_step', 4, 1));
     check(await sent(['seq_step1=12', 'seq_step2=-12']), 'dragging across the bars draws notes, and stops on release');
-    for (let n = 0; n < 3; ++n) await p.click('[sx-kind="0"]');
-    check(await sent(['seq_step1=-25', 'seq_step1=25', 'seq_step1=0']), 'note, rest, tie');
+    const cell = (v, n) => `[sx-kinds=${v}]>div:nth-child(${n})`;
+    for (let n = 0; n < 3; ++n) await p.click(cell('seq_step', 1));
+    check(await sent(['seq_step1=25', 'seq_step1=-25', 'seq_step1=0']), 'note, tie, rest');
+    await p.click(cell('seq2_step', 1)); await p.mouse.move(...await bar('seq_step', 2, semis(-7))); await p.mouse.down(); await p.mouse.up();
+    check(await sent(['seq2_step1=7', 'seq2_step2=-7']) && await text('[sx-voice].sel') === '2', 'the second voice starts a fifth up, and is then the one to draw');
+    await p.hover(cell('seq2_step', 3)); await p.mouse.down(); await p.hover(cell('seq2_step', 4)); await p.hover(cell('seq2_step', 6)); await p.mouse.up();
+    check(await sent(['seq2_step3=19', 'seq2_step4=7', 'seq2_step6=14']), 'dragging over the numbers fills several');
+    await p.click('[sx-voice="1"]');
+    await change([1, 3, 6, 7, 9, 11, 14, 15].map(n => ['seq2_step' + n, 7]).concat([['seq2_step4', 25], ['seq2_step2', -5], ['seq2_step12', 25], ['seq2_step16', 14]]));
+    check(await p.evaluate(() => { const t = n => document.querySelector(`.sx-notes>div:nth-child(${n}) .v2`); return t(3).style.top === t(4).style.top && t(4).classList.contains('tie'); }), 'a tie stays at its pitch');
     await p.click("[sx-step=seq_rate][sx-by='1']"); await p.click("[sx-step=seq_gate][sx-by='-5']"); await p.click("[sx-step=seq_length][sx-by='1']");
     check(await sent(['seq_rate=6', 'seq_gate=45', 'seq_length=17']) && await text('[sx-show=seq_rate]') === '1/16T', 'speed, gate and length');
+    await change([['tempo', 97.5]]);
+    check(await text('[sx-bpm]') === 'Board 97.5', "shows the pedalboard's tempo");
+    await p.click("[sx-step=seq_bpm][sx-by='1']"); await p.click('[sx-bpm]'); await p.click('[sx-bpm]');
+    check(await sent(['seq_bpm=99', 'seq_bpm=0', 'seq_bpm=98']) && await text('[sx-bpm]') === '98', 'and one of its own');
+    await change([['seq_bpm', 120]]);
     await change([['seq_position', 3], ['seq_length', 12]]);
     check(await count('[sx-bars=seq_step] .now') === 1 && await count('[sx-bars=seq_step] .out') === 52, 'shows the playing step and the length');
-    await p.mouse.move(...await bar('seq_step', 64, .5)); await p.mouse.down(); await p.mouse.up();
+    await p.mouse.move(...await bar('seq_step', 64, semis(12))); await p.mouse.down(); await p.mouse.up();
     check(await sent(['seq_step64=12']), 'all 64 steps are there to draw');
     const plus = await p.locator("[sx-step=seq_length][sx-by='1']").boundingBox();
     await p.mouse.move(plus.x + 5, plus.y + 5); await p.mouse.down(); await p.waitForTimeout(3600); await p.mouse.up();
@@ -108,7 +122,7 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     await p.mouse.move(0, 0);
     await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-motion.png', omitBackground: true });
     await p.click('[sx-tab=patches]');
-    check(await p.evaluate(() => { const l = document.querySelector('.sx-list'), s = l.querySelector('.sel'); return s.offsetTop >= l.scrollTop && s.offsetTop + 22 <= l.scrollTop + l.clientHeight; }), 'scrolls to the loaded patch');
+    check(await p.evaluate(() => { const l = document.querySelector('.sx-list'), s = l.querySelector('.sel'); return s.offsetTop >= l.scrollTop && s.offsetTop + 28 <= l.scrollTop + l.clientHeight; }), 'scrolls to the loaded patch');
     check(await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1)), 'nothing spills out ' + await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].map(e => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight])));
     check(!errors.length, 'no script errors ' + errors);
     // mod-ui's performance view adds a second copy of the face, which it only wires partly
@@ -119,7 +133,10 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(await sent([`patch=${i + 1}`]) && await p.locator('.sx-now strong').first().innerText() !== 'JX-10 Double Brass', 'and its buttons work');
     await p.evaluate(i => { jQuery('.mod-pedal-performance').remove(); send({ type: 'change', symbol: 'patch', value: i }); }, i);
     await p.mouse.move(0, 0);
-    await p.locator('.mod-pedal').screenshot({ path: gui + '/screenshot-surge-xt.png', omitBackground: true });
+    await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-patches.png', omitBackground: true });
+    // The Store and the pedalboard's plugin bar show a simple picture
+    await p.setContent('<body style="margin:0;background:transparent">' + read(root + '/src/face/picture.svg'));
+    await p.locator('svg').screenshot({ path: gui + '/screenshot-surge-xt.png', omitBackground: true });
     await b.close();
     console.log(fails, 'failed');
     process.exit(fails ? 1 : 0);

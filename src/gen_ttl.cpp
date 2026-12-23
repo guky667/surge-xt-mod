@@ -39,6 +39,7 @@ int main(int, char **v)
 @prefix doap:  <http://usefulinc.com/ns/doap#> .
 @prefix foaf:  <http://xmlns.com/foaf/0.1/> .
 @prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix mod:   <http://moddevices.com/ns/mod#> .
 @prefix midi:  <http://lv2plug.in/ns/ext/midi#> .
 @prefix pg:    <http://lv2plug.in/ns/ext/port-groups#> .
 @prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -56,6 +57,8 @@ int main(int, char **v)
     doap:maintainer [ foaf:name "guky667" ] ;
     rdfs:comment "Surge XT, the open source hybrid synthesizer by the Surge Synth Team, on MOD. Every parameter is a control here and an NRPN (see parameters.csv)." ;
     lv2:minorVersion 0 ; lv2:microVersion 1 ;
+    # Raise this in every build: browsers keep a plugin's face and pictures for a year, by version.
+    mod:releaseNumber 8 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
     lv2:extensionData state:interface ;
@@ -165,7 +168,7 @@ int main(int, char **v)
     }
     csv << ownCsv.str();
     const std::tuple<const char *, const char *, int> outs[] = {{"load", "CPU Load", 200}, {"seq_position", "Seq Position", Sequencer::kSteps + 1},
-        {"motion_found", "Motion Sequences Found", (1 << 2 * n_lfos) - 1}, {"motion_moves", "Motion Moves", 3}};
+        {"motion_found", "Motion Sequences Found", (1 << 2 * n_lfos) - 1}, {"motion_moves", "Motion Moves", 3}, {"tempo", "Tempo", 300}};
     for (auto &[sym, name, hi] : outs)
         o << "    lv2:port [ a lv2:OutputPort , lv2:ControlPort ; lv2:index " << idx++ << " ; lv2:symbol \"" << sym
           << "\" ; lv2:name \"" << name << "\" ; lv2:default 0.0 ; lv2:minimum 0.0 ; lv2:maximum " << hi << ".0 ] ;\n";

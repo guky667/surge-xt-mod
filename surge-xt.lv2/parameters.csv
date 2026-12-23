@@ -788,143 +788,209 @@ nrpn,symbol,name,min,max
 1012,seq_rest,"Seq Record Rest",0,1
 1013,seq_edit_step,"Seq Edit Step",1,64
 1014,seq_edit_note,"Seq Edit Note",-25,25
-1015,seq_rate,"Seq Speed",0,7
-1016,seq_length,"Seq Length",1,64
-1017,seq_swing,"Seq Swing %",50,75
-1018,seq_gate,"Seq Gate %",5,100
-1019,seq_direction,"Seq Direction",0,3
-1020,seq_step1,"Seq Step 1",-25,25
-1021,seq_step2,"Seq Step 2",-25,25
-1022,seq_step3,"Seq Step 3",-25,25
-1023,seq_step4,"Seq Step 4",-25,25
-1024,seq_step5,"Seq Step 5",-25,25
-1025,seq_step6,"Seq Step 6",-25,25
-1026,seq_step7,"Seq Step 7",-25,25
-1027,seq_step8,"Seq Step 8",-25,25
-1028,seq_step9,"Seq Step 9",-25,25
-1029,seq_step10,"Seq Step 10",-25,25
-1030,seq_step11,"Seq Step 11",-25,25
-1031,seq_step12,"Seq Step 12",-25,25
-1032,seq_step13,"Seq Step 13",-25,25
-1033,seq_step14,"Seq Step 14",-25,25
-1034,seq_step15,"Seq Step 15",-25,25
-1035,seq_step16,"Seq Step 16",-25,25
-1036,seq_step17,"Seq Step 17",-25,25
-1037,seq_step18,"Seq Step 18",-25,25
-1038,seq_step19,"Seq Step 19",-25,25
-1039,seq_step20,"Seq Step 20",-25,25
-1040,seq_step21,"Seq Step 21",-25,25
-1041,seq_step22,"Seq Step 22",-25,25
-1042,seq_step23,"Seq Step 23",-25,25
-1043,seq_step24,"Seq Step 24",-25,25
-1044,seq_step25,"Seq Step 25",-25,25
-1045,seq_step26,"Seq Step 26",-25,25
-1046,seq_step27,"Seq Step 27",-25,25
-1047,seq_step28,"Seq Step 28",-25,25
-1048,seq_step29,"Seq Step 29",-25,25
-1049,seq_step30,"Seq Step 30",-25,25
-1050,seq_step31,"Seq Step 31",-25,25
-1051,seq_step32,"Seq Step 32",-25,25
-1052,seq_step33,"Seq Step 33",-25,25
-1053,seq_step34,"Seq Step 34",-25,25
-1054,seq_step35,"Seq Step 35",-25,25
-1055,seq_step36,"Seq Step 36",-25,25
-1056,seq_step37,"Seq Step 37",-25,25
-1057,seq_step38,"Seq Step 38",-25,25
-1058,seq_step39,"Seq Step 39",-25,25
-1059,seq_step40,"Seq Step 40",-25,25
-1060,seq_step41,"Seq Step 41",-25,25
-1061,seq_step42,"Seq Step 42",-25,25
-1062,seq_step43,"Seq Step 43",-25,25
-1063,seq_step44,"Seq Step 44",-25,25
-1064,seq_step45,"Seq Step 45",-25,25
-1065,seq_step46,"Seq Step 46",-25,25
-1066,seq_step47,"Seq Step 47",-25,25
-1067,seq_step48,"Seq Step 48",-25,25
-1068,seq_step49,"Seq Step 49",-25,25
-1069,seq_step50,"Seq Step 50",-25,25
-1070,seq_step51,"Seq Step 51",-25,25
-1071,seq_step52,"Seq Step 52",-25,25
-1072,seq_step53,"Seq Step 53",-25,25
-1073,seq_step54,"Seq Step 54",-25,25
-1074,seq_step55,"Seq Step 55",-25,25
-1075,seq_step56,"Seq Step 56",-25,25
-1076,seq_step57,"Seq Step 57",-25,25
-1077,seq_step58,"Seq Step 58",-25,25
-1078,seq_step59,"Seq Step 59",-25,25
-1079,seq_step60,"Seq Step 60",-25,25
-1080,seq_step61,"Seq Step 61",-25,25
-1081,seq_step62,"Seq Step 62",-25,25
-1082,seq_step63,"Seq Step 63",-25,25
-1083,seq_step64,"Seq Step 64",-25,25
-1084,motion,"Mod Sequence",0,24
-1085,motion_filter,"Add Filter Modulation",0,1
-1086,motion_pitch,"Add Pitch Modulation",0,1
-1087,motion_volume,"Add Volume Modulation",0,1
-1088,motion_remove,"Remove Modulation",0,1
-1089,motion_rate,"Mod Speed",0,9
-1090,motion_length,"Mod Length (0 = Seq)",0,64
-1091,motion_step1,"Mod Step 1",-1,1
-1092,motion_step2,"Mod Step 2",-1,1
-1093,motion_step3,"Mod Step 3",-1,1
-1094,motion_step4,"Mod Step 4",-1,1
-1095,motion_step5,"Mod Step 5",-1,1
-1096,motion_step6,"Mod Step 6",-1,1
-1097,motion_step7,"Mod Step 7",-1,1
-1098,motion_step8,"Mod Step 8",-1,1
-1099,motion_step9,"Mod Step 9",-1,1
-1100,motion_step10,"Mod Step 10",-1,1
-1101,motion_step11,"Mod Step 11",-1,1
-1102,motion_step12,"Mod Step 12",-1,1
-1103,motion_step13,"Mod Step 13",-1,1
-1104,motion_step14,"Mod Step 14",-1,1
-1105,motion_step15,"Mod Step 15",-1,1
-1106,motion_step16,"Mod Step 16",-1,1
-1107,motion_step17,"Mod Step 17",-1,1
-1108,motion_step18,"Mod Step 18",-1,1
-1109,motion_step19,"Mod Step 19",-1,1
-1110,motion_step20,"Mod Step 20",-1,1
-1111,motion_step21,"Mod Step 21",-1,1
-1112,motion_step22,"Mod Step 22",-1,1
-1113,motion_step23,"Mod Step 23",-1,1
-1114,motion_step24,"Mod Step 24",-1,1
-1115,motion_step25,"Mod Step 25",-1,1
-1116,motion_step26,"Mod Step 26",-1,1
-1117,motion_step27,"Mod Step 27",-1,1
-1118,motion_step28,"Mod Step 28",-1,1
-1119,motion_step29,"Mod Step 29",-1,1
-1120,motion_step30,"Mod Step 30",-1,1
-1121,motion_step31,"Mod Step 31",-1,1
-1122,motion_step32,"Mod Step 32",-1,1
-1123,motion_step33,"Mod Step 33",-1,1
-1124,motion_step34,"Mod Step 34",-1,1
-1125,motion_step35,"Mod Step 35",-1,1
-1126,motion_step36,"Mod Step 36",-1,1
-1127,motion_step37,"Mod Step 37",-1,1
-1128,motion_step38,"Mod Step 38",-1,1
-1129,motion_step39,"Mod Step 39",-1,1
-1130,motion_step40,"Mod Step 40",-1,1
-1131,motion_step41,"Mod Step 41",-1,1
-1132,motion_step42,"Mod Step 42",-1,1
-1133,motion_step43,"Mod Step 43",-1,1
-1134,motion_step44,"Mod Step 44",-1,1
-1135,motion_step45,"Mod Step 45",-1,1
-1136,motion_step46,"Mod Step 46",-1,1
-1137,motion_step47,"Mod Step 47",-1,1
-1138,motion_step48,"Mod Step 48",-1,1
-1139,motion_step49,"Mod Step 49",-1,1
-1140,motion_step50,"Mod Step 50",-1,1
-1141,motion_step51,"Mod Step 51",-1,1
-1142,motion_step52,"Mod Step 52",-1,1
-1143,motion_step53,"Mod Step 53",-1,1
-1144,motion_step54,"Mod Step 54",-1,1
-1145,motion_step55,"Mod Step 55",-1,1
-1146,motion_step56,"Mod Step 56",-1,1
-1147,motion_step57,"Mod Step 57",-1,1
-1148,motion_step58,"Mod Step 58",-1,1
-1149,motion_step59,"Mod Step 59",-1,1
-1150,motion_step60,"Mod Step 60",-1,1
-1151,motion_step61,"Mod Step 61",-1,1
-1152,motion_step62,"Mod Step 62",-1,1
-1153,motion_step63,"Mod Step 63",-1,1
-1154,motion_step64,"Mod Step 64",-1,1
+1015,seq_edit_note2,"Seq Edit Note 2",-25,25
+1016,seq_rate,"Seq Speed",0,7
+1017,seq_bpm,"Seq BPM (0 = Board)",0,300
+1018,seq_length,"Seq Length",1,64
+1019,seq_swing,"Seq Swing %",50,75
+1020,seq_gate,"Seq Gate %",5,100
+1021,seq_direction,"Seq Direction",0,3
+1022,seq_step1,"Seq Step 1",-25,25
+1023,seq_step2,"Seq Step 2",-25,25
+1024,seq_step3,"Seq Step 3",-25,25
+1025,seq_step4,"Seq Step 4",-25,25
+1026,seq_step5,"Seq Step 5",-25,25
+1027,seq_step6,"Seq Step 6",-25,25
+1028,seq_step7,"Seq Step 7",-25,25
+1029,seq_step8,"Seq Step 8",-25,25
+1030,seq_step9,"Seq Step 9",-25,25
+1031,seq_step10,"Seq Step 10",-25,25
+1032,seq_step11,"Seq Step 11",-25,25
+1033,seq_step12,"Seq Step 12",-25,25
+1034,seq_step13,"Seq Step 13",-25,25
+1035,seq_step14,"Seq Step 14",-25,25
+1036,seq_step15,"Seq Step 15",-25,25
+1037,seq_step16,"Seq Step 16",-25,25
+1038,seq_step17,"Seq Step 17",-25,25
+1039,seq_step18,"Seq Step 18",-25,25
+1040,seq_step19,"Seq Step 19",-25,25
+1041,seq_step20,"Seq Step 20",-25,25
+1042,seq_step21,"Seq Step 21",-25,25
+1043,seq_step22,"Seq Step 22",-25,25
+1044,seq_step23,"Seq Step 23",-25,25
+1045,seq_step24,"Seq Step 24",-25,25
+1046,seq_step25,"Seq Step 25",-25,25
+1047,seq_step26,"Seq Step 26",-25,25
+1048,seq_step27,"Seq Step 27",-25,25
+1049,seq_step28,"Seq Step 28",-25,25
+1050,seq_step29,"Seq Step 29",-25,25
+1051,seq_step30,"Seq Step 30",-25,25
+1052,seq_step31,"Seq Step 31",-25,25
+1053,seq_step32,"Seq Step 32",-25,25
+1054,seq_step33,"Seq Step 33",-25,25
+1055,seq_step34,"Seq Step 34",-25,25
+1056,seq_step35,"Seq Step 35",-25,25
+1057,seq_step36,"Seq Step 36",-25,25
+1058,seq_step37,"Seq Step 37",-25,25
+1059,seq_step38,"Seq Step 38",-25,25
+1060,seq_step39,"Seq Step 39",-25,25
+1061,seq_step40,"Seq Step 40",-25,25
+1062,seq_step41,"Seq Step 41",-25,25
+1063,seq_step42,"Seq Step 42",-25,25
+1064,seq_step43,"Seq Step 43",-25,25
+1065,seq_step44,"Seq Step 44",-25,25
+1066,seq_step45,"Seq Step 45",-25,25
+1067,seq_step46,"Seq Step 46",-25,25
+1068,seq_step47,"Seq Step 47",-25,25
+1069,seq_step48,"Seq Step 48",-25,25
+1070,seq_step49,"Seq Step 49",-25,25
+1071,seq_step50,"Seq Step 50",-25,25
+1072,seq_step51,"Seq Step 51",-25,25
+1073,seq_step52,"Seq Step 52",-25,25
+1074,seq_step53,"Seq Step 53",-25,25
+1075,seq_step54,"Seq Step 54",-25,25
+1076,seq_step55,"Seq Step 55",-25,25
+1077,seq_step56,"Seq Step 56",-25,25
+1078,seq_step57,"Seq Step 57",-25,25
+1079,seq_step58,"Seq Step 58",-25,25
+1080,seq_step59,"Seq Step 59",-25,25
+1081,seq_step60,"Seq Step 60",-25,25
+1082,seq_step61,"Seq Step 61",-25,25
+1083,seq_step62,"Seq Step 62",-25,25
+1084,seq_step63,"Seq Step 63",-25,25
+1085,seq_step64,"Seq Step 64",-25,25
+1086,seq2_step1,"Seq 2 Step 1",-25,25
+1087,seq2_step2,"Seq 2 Step 2",-25,25
+1088,seq2_step3,"Seq 2 Step 3",-25,25
+1089,seq2_step4,"Seq 2 Step 4",-25,25
+1090,seq2_step5,"Seq 2 Step 5",-25,25
+1091,seq2_step6,"Seq 2 Step 6",-25,25
+1092,seq2_step7,"Seq 2 Step 7",-25,25
+1093,seq2_step8,"Seq 2 Step 8",-25,25
+1094,seq2_step9,"Seq 2 Step 9",-25,25
+1095,seq2_step10,"Seq 2 Step 10",-25,25
+1096,seq2_step11,"Seq 2 Step 11",-25,25
+1097,seq2_step12,"Seq 2 Step 12",-25,25
+1098,seq2_step13,"Seq 2 Step 13",-25,25
+1099,seq2_step14,"Seq 2 Step 14",-25,25
+1100,seq2_step15,"Seq 2 Step 15",-25,25
+1101,seq2_step16,"Seq 2 Step 16",-25,25
+1102,seq2_step17,"Seq 2 Step 17",-25,25
+1103,seq2_step18,"Seq 2 Step 18",-25,25
+1104,seq2_step19,"Seq 2 Step 19",-25,25
+1105,seq2_step20,"Seq 2 Step 20",-25,25
+1106,seq2_step21,"Seq 2 Step 21",-25,25
+1107,seq2_step22,"Seq 2 Step 22",-25,25
+1108,seq2_step23,"Seq 2 Step 23",-25,25
+1109,seq2_step24,"Seq 2 Step 24",-25,25
+1110,seq2_step25,"Seq 2 Step 25",-25,25
+1111,seq2_step26,"Seq 2 Step 26",-25,25
+1112,seq2_step27,"Seq 2 Step 27",-25,25
+1113,seq2_step28,"Seq 2 Step 28",-25,25
+1114,seq2_step29,"Seq 2 Step 29",-25,25
+1115,seq2_step30,"Seq 2 Step 30",-25,25
+1116,seq2_step31,"Seq 2 Step 31",-25,25
+1117,seq2_step32,"Seq 2 Step 32",-25,25
+1118,seq2_step33,"Seq 2 Step 33",-25,25
+1119,seq2_step34,"Seq 2 Step 34",-25,25
+1120,seq2_step35,"Seq 2 Step 35",-25,25
+1121,seq2_step36,"Seq 2 Step 36",-25,25
+1122,seq2_step37,"Seq 2 Step 37",-25,25
+1123,seq2_step38,"Seq 2 Step 38",-25,25
+1124,seq2_step39,"Seq 2 Step 39",-25,25
+1125,seq2_step40,"Seq 2 Step 40",-25,25
+1126,seq2_step41,"Seq 2 Step 41",-25,25
+1127,seq2_step42,"Seq 2 Step 42",-25,25
+1128,seq2_step43,"Seq 2 Step 43",-25,25
+1129,seq2_step44,"Seq 2 Step 44",-25,25
+1130,seq2_step45,"Seq 2 Step 45",-25,25
+1131,seq2_step46,"Seq 2 Step 46",-25,25
+1132,seq2_step47,"Seq 2 Step 47",-25,25
+1133,seq2_step48,"Seq 2 Step 48",-25,25
+1134,seq2_step49,"Seq 2 Step 49",-25,25
+1135,seq2_step50,"Seq 2 Step 50",-25,25
+1136,seq2_step51,"Seq 2 Step 51",-25,25
+1137,seq2_step52,"Seq 2 Step 52",-25,25
+1138,seq2_step53,"Seq 2 Step 53",-25,25
+1139,seq2_step54,"Seq 2 Step 54",-25,25
+1140,seq2_step55,"Seq 2 Step 55",-25,25
+1141,seq2_step56,"Seq 2 Step 56",-25,25
+1142,seq2_step57,"Seq 2 Step 57",-25,25
+1143,seq2_step58,"Seq 2 Step 58",-25,25
+1144,seq2_step59,"Seq 2 Step 59",-25,25
+1145,seq2_step60,"Seq 2 Step 60",-25,25
+1146,seq2_step61,"Seq 2 Step 61",-25,25
+1147,seq2_step62,"Seq 2 Step 62",-25,25
+1148,seq2_step63,"Seq 2 Step 63",-25,25
+1149,seq2_step64,"Seq 2 Step 64",-25,25
+1150,motion,"Mod Sequence",0,24
+1151,motion_filter,"Add Filter Modulation",0,1
+1152,motion_pitch,"Add Pitch Modulation",0,1
+1153,motion_volume,"Add Volume Modulation",0,1
+1154,motion_remove,"Remove Modulation",0,1
+1155,motion_rate,"Mod Speed",0,9
+1156,motion_length,"Mod Length (0 = Seq)",0,64
+1157,motion_step1,"Mod Step 1",-1,1
+1158,motion_step2,"Mod Step 2",-1,1
+1159,motion_step3,"Mod Step 3",-1,1
+1160,motion_step4,"Mod Step 4",-1,1
+1161,motion_step5,"Mod Step 5",-1,1
+1162,motion_step6,"Mod Step 6",-1,1
+1163,motion_step7,"Mod Step 7",-1,1
+1164,motion_step8,"Mod Step 8",-1,1
+1165,motion_step9,"Mod Step 9",-1,1
+1166,motion_step10,"Mod Step 10",-1,1
+1167,motion_step11,"Mod Step 11",-1,1
+1168,motion_step12,"Mod Step 12",-1,1
+1169,motion_step13,"Mod Step 13",-1,1
+1170,motion_step14,"Mod Step 14",-1,1
+1171,motion_step15,"Mod Step 15",-1,1
+1172,motion_step16,"Mod Step 16",-1,1
+1173,motion_step17,"Mod Step 17",-1,1
+1174,motion_step18,"Mod Step 18",-1,1
+1175,motion_step19,"Mod Step 19",-1,1
+1176,motion_step20,"Mod Step 20",-1,1
+1177,motion_step21,"Mod Step 21",-1,1
+1178,motion_step22,"Mod Step 22",-1,1
+1179,motion_step23,"Mod Step 23",-1,1
+1180,motion_step24,"Mod Step 24",-1,1
+1181,motion_step25,"Mod Step 25",-1,1
+1182,motion_step26,"Mod Step 26",-1,1
+1183,motion_step27,"Mod Step 27",-1,1
+1184,motion_step28,"Mod Step 28",-1,1
+1185,motion_step29,"Mod Step 29",-1,1
+1186,motion_step30,"Mod Step 30",-1,1
+1187,motion_step31,"Mod Step 31",-1,1
+1188,motion_step32,"Mod Step 32",-1,1
+1189,motion_step33,"Mod Step 33",-1,1
+1190,motion_step34,"Mod Step 34",-1,1
+1191,motion_step35,"Mod Step 35",-1,1
+1192,motion_step36,"Mod Step 36",-1,1
+1193,motion_step37,"Mod Step 37",-1,1
+1194,motion_step38,"Mod Step 38",-1,1
+1195,motion_step39,"Mod Step 39",-1,1
+1196,motion_step40,"Mod Step 40",-1,1
+1197,motion_step41,"Mod Step 41",-1,1
+1198,motion_step42,"Mod Step 42",-1,1
+1199,motion_step43,"Mod Step 43",-1,1
+1200,motion_step44,"Mod Step 44",-1,1
+1201,motion_step45,"Mod Step 45",-1,1
+1202,motion_step46,"Mod Step 46",-1,1
+1203,motion_step47,"Mod Step 47",-1,1
+1204,motion_step48,"Mod Step 48",-1,1
+1205,motion_step49,"Mod Step 49",-1,1
+1206,motion_step50,"Mod Step 50",-1,1
+1207,motion_step51,"Mod Step 51",-1,1
+1208,motion_step52,"Mod Step 52",-1,1
+1209,motion_step53,"Mod Step 53",-1,1
+1210,motion_step54,"Mod Step 54",-1,1
+1211,motion_step55,"Mod Step 55",-1,1
+1212,motion_step56,"Mod Step 56",-1,1
+1213,motion_step57,"Mod Step 57",-1,1
+1214,motion_step58,"Mod Step 58",-1,1
+1215,motion_step59,"Mod Step 59",-1,1
+1216,motion_step60,"Mod Step 60",-1,1
+1217,motion_step61,"Mod Step 61",-1,1
+1218,motion_step62,"Mod Step 62",-1,1
+1219,motion_step63,"Mod Step 63",-1,1
+1220,motion_step64,"Mod Step 64",-1,1
