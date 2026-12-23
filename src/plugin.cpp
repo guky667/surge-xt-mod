@@ -165,6 +165,11 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         case kPatchPrev: ask(kPatch, (lastPatch + n - 1) % n); break;
         case kPatchNext: ask(kPatch, (lastPatch + 1) % n); break;
         case kSeqRest: record(Sequencer::kRest); break;
+        case kSeqClear:
+        case kSeqClear2:
+            for (int i = 0; i < Sequencer::kSteps; ++i)
+                setStep(port - kSeqClear, i, Sequencer::kRest);
+            break;
         case kMotionFilter: addMotion(Motion::kFilter); break;
         case kMotionPitch: addMotion(Motion::kPitch); break;
         case kMotionVolume: addMotion(Motion::kVolume); break;
@@ -327,7 +332,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
 
     void syncPorts()
     {
-        for (int t : {kPanic, kPatchPrev, kPatchNext, kSeqRest, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove})
+        for (int t : {kPanic, kPatchPrev, kPatchNext, kSeqRest, kSeqClear, kSeqClear2, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove})
         {
             // The host resets these after one block, so look at them every time.
             const bool down = get(t) > .5f, was = lastOwn[t - kPanic] > .5f;

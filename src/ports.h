@@ -9,7 +9,7 @@ enum {
     kInL, kInR, kOutL, kOutR, kEvents,
     kPanic, kPatch, kPatchPrev, kPatchNext,
     kLayer, kMaxNotes, kMaxUnison, kEffects, kMaxVelocity,
-    kSeqRun, kSeqHold, kSeqRecord, kSeqRest, kSeqEditStep, kSeqEditNote, kSeqEditNote2, kSeqRate, kSeqBpm, kSeqLength, kSeqSwing, kSeqGate,
+    kSeqRun, kSeqHold, kSeqRecord, kSeqRest, kSeqClear, kSeqClear2, kSeqEditStep, kSeqEditNote, kSeqEditNote2, kSeqRate, kSeqBpm, kSeqLength, kSeqSwing, kSeqGate,
     kSeqDirection, kSeqStep1, kSeqStepLast = kSeqStep1 + Sequencer::kVoices * Sequencer::kSteps - 1,
     kMotion, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kMotionRate, kMotionLength, kMotionStep1, kMotionStepLast = kMotionStep1 + n_stepseqsteps - 1,
     kFirstParam
@@ -52,6 +52,8 @@ inline std::vector<OwnControl> ownControls(int patches)
         {O::kToggle, "seq_hold", "Seq Hold", 0, 0, 1, "Sequencer"},
         {O::kToggle, "seq_record", "Seq Record", 0, 0, 1, "Sequencer"},
         {O::kTrigger, "seq_rest", "Seq Record Rest", 0, 0, 1, "Sequencer"},
+        {O::kTrigger, "seq_clear", "Seq Clear Voice 1", 0, 0, 1, "Sequencer"},
+        {O::kTrigger, "seq_clear2", "Seq Clear Voice 2", 0, 0, 1, "Sequencer"},
         {O::kInteger, "seq_edit_step", "Seq Edit Step", 1, 1, Sequencer::kSteps, "Sequencer"},
         {O::kChoice, "seq_edit_note", "Seq Edit Note", 0, rest, tie, "Sequencer"},
         {O::kChoice, "seq_edit_note2", "Seq Edit Note 2", rest, rest, tie, "Sequencer"},

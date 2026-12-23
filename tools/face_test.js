@@ -77,6 +77,7 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(await p.isVisible('[sx-bars=seq_step]') && !await p.isVisible('.sx-list'), 'the Sequencer tab opens');
     await p.click('[sx-toggle=seq_run]'); await p.click('[sx-toggle=seq_hold]'); await p.click('[sx-toggle=seq_hold]');
     check(await sent(['seq_run=1', 'seq_hold=1', 'seq_hold=0']), 'Play and Hold toggle');
+    const head = box => p.evaluate(b => { const h = document.querySelector(`[sx-bars=${b}] .sx-head`), r = h.getBoundingClientRect(); return r.width ? Math.round((r.left - h.parentNode.getBoundingClientRect().left) / r.width) + 1 : 0; }, box);
     const semis = n => n / 24 * .94;
     await p.mouse.move(...await bar('seq_step', 1, semis(12))); await p.mouse.down(); await p.mouse.move(...await bar('seq_step', 2, semis(-12))); await p.mouse.up(); await p.mouse.move(...await bar('seq_step', 4, 1));
     check(await sent(['seq_step1=12', 'seq_step2=-12']), 'dragging across the bars draws notes, and stops on release');
@@ -87,6 +88,8 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(await sent(['seq2_step1=7', 'seq2_step2=-7']) && await text('[sx-voice].sel') === '2', 'the second voice starts a fifth up, and is then the one to draw');
     await p.hover(cell('seq2_step', 3)); await p.mouse.down(); await p.hover(cell('seq2_step', 4)); await p.hover(cell('seq2_step', 6)); await p.mouse.up();
     check(await sent(['seq2_step3=19', 'seq2_step4=7', 'seq2_step6=14']), 'dragging over the numbers fills several');
+    await p.click('.sx-clear'); await p.waitForTimeout(250);
+    check(await sent(['seq_clear2=1', 'seq_clear2=0']) && await text(cell('seq2_step', 1)) === '\u00b7' && await text(cell('seq_step', 2)) === '-12', 'Clear empties the voice being drawn');
     await p.click('[sx-voice="1"]');
     await change([1, 3, 6, 7, 9, 11, 14, 15].map(n => ['seq2_step' + n, 7]).concat([['seq2_step4', 25], ['seq2_step2', -5], ['seq2_step12', 25], ['seq2_step16', 14]]));
     check(await p.evaluate(() => { const t = n => document.querySelector(`.sx-notes>div:nth-child(${n}) .v2`); return t(3).style.top === t(4).style.top && t(4).classList.contains('tie'); }), 'a tie stays at its pitch');
@@ -96,9 +99,22 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(await text('[sx-bpm]') === 'Board 97.5', "shows the pedalboard's tempo");
     await p.click("[sx-step=seq_bpm][sx-by='1']"); await p.click('[sx-bpm]'); await p.click('[sx-bpm]');
     check(await sent(['seq_bpm=99', 'seq_bpm=0', 'seq_bpm=98']) && await text('[sx-bpm]') === '98', 'and one of its own');
-    await change([['seq_bpm', 120]]);
+    await change([['seq_bpm', 120], ['tempo', 120], ['seq_rate', 5], ['seq_length', 16]]);
+    // 1/16 at 120 BPM is 125 ms a step. Report it 0 to 90 ms late, and time what the face shows.
+    const jitter = await p.evaluate(async () => {
+        const h = document.querySelector('[sx-bars=seq_step] .sx-head'), seen = [], t0 = Date.now();
+        new MutationObserver(() => { if (h.style.transform !== seen.last) { seen.last = h.style.transform; seen.push(Date.now()); } }).observe(h, { attributes: true });
+        for (let k = 0; k < 24; ++k) setTimeout(() => send({ type: 'change', symbol: 'seq_position', value: k % 16 + 1 }), k * 125 + [70, 0, 90, 30, 60][k % 5]);
+        await new Promise(r => setTimeout(r, 3100));
+        const gaps = seen.slice(4).map((t, i, a) => i ? t - a[i - 1] : 125);
+        return { steps: seen.length, worst: Math.max(...gaps.map(g => Math.abs(g - 125))) };
+    });
+    check(jitter.steps >= 23 && jitter.steps <= 27 && jitter.worst < 45, 'the playing step moves evenly, though reports come late ' + JSON.stringify(jitter));
+    await change([['seq_position', 0]]);
+    check(await head('seq_step') === 0, 'and goes away when it stops');
+    await change([['seq_direction', 3], ['seq_rate', 6]]);
     await change([['seq_position', 3], ['seq_length', 12]]);
-    check(await count('[sx-bars=seq_step] .now') === 1 && await count('[sx-bars=seq_step] .out') === 52, 'shows the playing step and the length');
+    check(await head('seq_step') === 3 && await count('[sx-bars=seq_step] .out') === 52, 'shows the playing step and the length');
     await p.mouse.move(...await bar('seq_step', 64, semis(12))); await p.mouse.down(); await p.mouse.up();
     check(await sent(['seq_step64=12']), 'all 64 steps are there to draw');
     const plus = await p.locator("[sx-step=seq_length][sx-by='1']").boundingBox();
@@ -114,7 +130,7 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(await count('[sx-lane]') === 2 && await text('[sx-lane].sel') === 'A6', 'shows the sequences found');
     await p.mouse.move(...await bar('motion_step', 9, .52)); await p.mouse.down(); await p.mouse.up();
     check(await sent(['motion_step9=0.5']), 'pitch steps snap to semitones');
-    check(await text('[sx-show=motion_length]') === 'Seq' && await count('[sx-bars=motion_step] .now') === 1, 'modulation follows the sequencer and shows its step');
+    check(await text('[sx-show=motion_length]') === 'Seq' && await head('motion_step') === 3, 'modulation follows the sequencer and shows its step');
     await p.click("[sx-step=motion_length][sx-by='1']"); await p.click("[sx-step=motion_length][sx-by='-1']");
     check(await sent(['motion_length=1', 'motion_length=0']), 'its length can be set, and go back to Seq');
     await p.click('[sx-lane="14"]');

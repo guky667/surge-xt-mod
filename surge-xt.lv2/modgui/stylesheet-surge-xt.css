@@ -9,7 +9,7 @@
 .mod-pedal.surge-xt{{{cns}}} .sx-title b{color:#97ff38;text-shadow:0 0 8px rgba(151,255,56,.35)}
 .mod-pedal.surge-xt{{{cns}}} .sx-load{position:absolute;left:250px;top:22px;display:flex;align-items:center;width:520px;font-size:13px;font-weight:700;letter-spacing:1px}
 .mod-pedal.surge-xt{{{cns}}} .sx-bar{flex:1;height:12px;margin:0 10px;border-radius:6px;background:#0b0c0f;overflow:hidden}
-.mod-pedal.surge-xt{{{cns}}} .sx-bar i{display:block;height:100%;width:0;background:#97ff38;border-radius:6px;transition:width .3s}
+.mod-pedal.surge-xt{{{cns}}} .sx-bar i{display:block;height:100%;background:#97ff38;transform:scaleX(0);transform-origin:0 0;will-change:transform}
 .mod-pedal.surge-xt{{{cns}}} .sx-load.warm i{background:#ffb020}
 .mod-pedal.surge-xt{{{cns}}} .sx-load.hot i{background:#ff4b3e}
 .mod-pedal.surge-xt{{{cns}}} .sx-load em{width:48px;text-align:right;font-style:normal;font-size:15px;letter-spacing:0;color:#fff}
@@ -74,10 +74,7 @@
 .mod-pedal.surge-xt{{{cns}}} .sx-bars>div:nth-child(16n+1){border-left-color:#7d6bff}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars>div:first-child{border-left-color:transparent}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars>div.out{opacity:.25}
-.mod-pedal.surge-xt{{{cns}}} .sx-bars>div.now{background:rgba(151,255,56,.10)}
-.mod-pedal.surge-xt{{{cns}}} .sx-bars.rec>div.now{background:#4a1c18}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars i{position:absolute;left:2px;right:2px;background:#7d6bff;border-radius:2px;min-height:3px}
-.mod-pedal.surge-xt{{{cns}}} .sx-bars>div.now i{background:#97ff38}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars span{position:absolute;left:-2px;right:-2px;text-align:center;font-size:13px;letter-spacing:-.4px;color:#fff;text-shadow:0 0 3px #000;pointer-events:none}
 .mod-pedal.surge-xt{{{cns}}} .sx-bars.up:after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed #4b4f59;pointer-events:none}
 .mod-pedal.surge-xt{{{cns}}} .sx-hint{position:absolute;left:20px;top:298px;width:1680px;line-height:26px;text-align:center;font-size:15px;color:#c4c8d0}
@@ -93,10 +90,9 @@
 .mod-pedal.surge-xt{{{cns}}} .sx-knob{width:74px;height:74px;margin:0 auto 4px;background:url(/resources/knob.svg{{{ns}}}) 0 0 no-repeat;background-size:auto 74px;cursor:pointer}
 .mod-pedal.surge-xt{{{cns}}} .sx-notes{left:54px;width:1646px;height:188px}
 .mod-pedal.surge-xt{{{cns}}} .sx-notes:before{content:"";position:absolute;left:0;right:0;top:26.5%;height:47%;border:solid #24262d;border-width:1px 0;pointer-events:none}
-.mod-pedal.surge-xt{{{cns}}} .sx-notes>div.now{background:rgba(151,255,56,.2)}
-.mod-pedal.surge-xt{{{cns}}} .sx-notes i,.mod-pedal.surge-xt{{{cns}}} .sx-notes>div.now i{height:10px;min-height:0;margin-top:-5px;opacity:.55;background:#7d6bff}
-.mod-pedal.surge-xt{{{cns}}} .sx-notes i.v2,.mod-pedal.surge-xt{{{cns}}} .sx-notes>div.now i.v2{background:#97ff38;opacity:.6}
-.mod-pedal.surge-xt{{{cns}}} .sx-notes:not(.two) i.v1,.mod-pedal.surge-xt{{{cns}}} .sx-notes.two i.v2,.mod-pedal.surge-xt{{{cns}}} .sx-notes>div.now i.v1,.mod-pedal.surge-xt{{{cns}}} .sx-notes>div.now i.v2{opacity:1;z-index:1}
+.mod-pedal.surge-xt{{{cns}}} .sx-notes i{height:10px;min-height:0;margin-top:-5px;opacity:.55;background:#7d6bff}
+.mod-pedal.surge-xt{{{cns}}} .sx-notes i.v2{background:#97ff38;opacity:.6}
+.mod-pedal.surge-xt{{{cns}}} .sx-notes:not(.two) i.v1,.mod-pedal.surge-xt{{{cns}}} .sx-notes.two i.v2{opacity:1;z-index:1}
 .mod-pedal.surge-xt{{{cns}}} .sx-notes i.tie{height:4px;margin-top:-2px;left:-3px}
 .mod-pedal.surge-xt{{{cns}}} .sx-kinds,.mod-pedal.surge-xt{{{cns}}} .sx-voice{position:absolute;top:264px;height:28px;line-height:28px}
 .mod-pedal.surge-xt{{{cns}}} .sx-kinds{left:55px;width:1644px;display:flex}
@@ -109,3 +105,6 @@
 .mod-pedal.surge-xt{{{cns}}} .sx-voice[sx-voice="2"]{top:296px;border-color:#97ff38;color:#97ff38}
 .mod-pedal.surge-xt{{{cns}}} .sx-voice.sel{background:#7d6bff;color:#fff}
 .mod-pedal.surge-xt{{{cns}}} .sx-voice[sx-voice="2"].sel{background:#97ff38;color:#14151a}
+.mod-pedal.surge-xt{{{cns}}} .sx-head{position:absolute;z-index:2;left:0;top:0;width:1.5625%;height:100%;display:none;background:rgba(151,255,56,.28);pointer-events:none;will-change:transform}
+.mod-pedal.surge-xt{{{cns}}} .sx-bars.rec .sx-head{background:rgba(238,58,44,.45)}
+.mod-pedal.surge-xt{{{cns}}} .sx-clear{white-space:nowrap}

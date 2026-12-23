@@ -58,7 +58,7 @@ int main(int, char **v)
     rdfs:comment "Surge XT, the open source hybrid synthesizer by the Surge Synth Team, on MOD. Every parameter is a control here and an NRPN (see parameters.csv)." ;
     lv2:minorVersion 0 ; lv2:microVersion 1 ;
     # Raise this in every build: browsers keep a plugin's face and pictures for a year, by version.
-    mod:releaseNumber 8 ;
+    mod:releaseNumber 9 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
     lv2:extensionData state:interface ;

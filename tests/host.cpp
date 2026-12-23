@@ -256,6 +256,10 @@ int main(int, char **v)
               p["seq2_step3"] == -25 && p["seq_length"] == 3, "two keys together record both voices");
         p["seq_edit_step"] = 1; p.run(8); check(p["seq_edit_note2"] == 7, "Edit Note 2 shows the second voice");
         p["seq_edit_note2"] = 12; p.run(8); check(p["seq2_step1"] == 12 && p["seq_step1"] == 0, "and changes it");
+        p["seq_clear2"] = 1; p.run(1); p["seq_clear2"] = 0; p.run(8);
+        check(p["seq2_step1"] == -25 && p["seq2_step2"] == -25 && p["seq_step3"] == 4 && p["seq_edit_note2"] == -25, "clearing the second voice leaves the first");
+        p["seq_clear"] = 1; p.run(1); p["seq_clear"] = 0; p.run(8);
+        check(p["seq_step1"] == -25 && p["seq_step64"] == -25, "clearing the first voice");
         for (int k = 1; k <= 64; ++k) p[("seq_step" + std::to_string(k)).c_str()] = (k - 1) % 13;
         p["seq_length"] = 64; p.run(8);
         p["seq_step2"] = 3; p["seq_edit_step"] = 64; p.run(8); check(p["seq_edit_note"] == 63 % 13, "Edit Step reaches the last one");

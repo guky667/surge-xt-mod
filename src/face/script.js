@@ -14,11 +14,12 @@ function (event, funcs) {
     }
     /* mod-ui's performance view shows its own copy of the face and only wires the standard controls
        on it, so draw and listen on every copy. */
-    var faces = function () {
+    var findFaces = function () {
         var name = icon.attr('mod-instance') || icon.find('[mod-instance]').attr('mod-instance');
         return name ? icon.add(jQuery('.mod-pedal-performance').filter(function () { return jQuery(this).attr('mod-instance') === name; })) : icon;
     };
-    var one = function (s) { return faces().find(s); };
+    if (event.type === 'start' || !d.faces) d.faces = findFaces();
+    var one = function (s) { return d.faces.find(s); };
 
     /* A category, or every patch that matches the search. */
     var drawList = function () {
@@ -81,17 +82,69 @@ function (event, funcs) {
         one('[sx-voice]').each(function () { jQuery(this).toggleClass('sel', +jQuery(this).attr('sx-voice') === n); });
     };
     var voice = function () { return d.voice === 2 ? 'seq2_step' : 'seq_step'; };
-    /* Steps past the end are dimmed, the playing one is lit. */
+    /* Steps past the end are dimmed. */
     var drawSteps = function () {
         ['seq', 'motion'].forEach(function (s) {
-            /* Modulation is shown playing when it goes along with the notes. */
-            var along = s === 'seq' || (!d.values.motion_rate && !d.values.motion_length && d.values.motion && !d.values.seq_record);
-            var at = along ? d.values.seq_position : 0, length = d.values[s + '_length'] || d.values.seq_length;
-            one('[sx-bars=' + s + '_step]').toggleClass('rec', d.values.seq_record > 0).children().each(function () {
-                var i = jQuery(this).index();
-                jQuery(this).toggleClass('out', i >= length || (s === 'motion' && !d.values.motion)).toggleClass('now', i + 1 === at);
+            var length = d.values[s + '_length'] || d.values.seq_length;
+            one('[sx-bars=' + s + '_step]').children('div').each(function (i) {
+                jQuery(this).toggleClass('out', i % 64 >= length || (s === 'motion' && !d.values.motion));
             });
         });
+    };
+    /* The bar on the playing step. It only slides, which costs the browser next to nothing.
+       Modulation shows it when it goes along with the notes. */
+    var drawHead = function (at) {
+        d.at = at;
+        var v = d.values, along = !v.motion_rate && !v.motion_length && v.motion && !v.seq_record;
+        if (!d.heads) d.heads = one('.sx-head');
+        d.heads.each(function () {
+            var on = at > 0 && at <= 64 && (along || this.parentNode.getAttribute('sx-bars') === 'seq_step');
+            this.style.display = on ? 'block' : 'none';
+            if (on) this.style.transform = 'translateX(' + (at - 1) * 100 + '%)';
+        });
+    };
+    /* The Dwarf reports the position in bursts, up to a tenth of a second late. So keep time here,
+       and use the reports to stay on the beat. Step n of the run starts at d.origin + startOf(n). */
+    var follow = function (at) {
+        var v = d.values, now = Date.now(), was = d.reported, len = v.seq_length || 1, dir = v.seq_direction || 0;
+        var beats = [4, 2, 1, 1 / 2, 1 / 3, 1 / 4, 1 / 6, 1 / 8][v.seq_rate], even = 60000 / (v.tempo || 120) * beats;
+        var startOf = function (n) { return n % 2 ? even * (n - 1 + (v.seq_swing || 50) / 50) : even * n; };
+        var stepAt = function (n) {
+            if (dir === 1) return len - n % len;
+            if (dir !== 2) return n % len + 1;
+            var period = Math.max(1, 2 * len - 2), i = n % period;
+            return (i < len ? i : period - i) + 1;
+        };
+        clearTimeout(d.beat);
+        d.reported = at;
+        d.reportedAt = now;
+        if (!at || v.seq_record > 0 || dir === 3 || !(even > 0)) { d.origin = undefined; drawHead(at); return; }
+        var n = -1, k;
+        if (d.origin !== undefined && d.even === even)
+            for (k = Math.max(0, d.count - 4); k <= d.count + 4; k++)
+                if (stepAt(k) === at && (n < 0 || Math.abs(k - d.count) < Math.abs(n - d.count))) n = k;
+        var late = n < 0 ? 0 : now - d.origin - startOf(n);
+        if (n < 0 || late > 300 || late < -300) {
+            /* Start over from here. The step before tells which way a ping-pong is going. */
+            for (k = 0, n = -1; k < 2 * len && n < 0; k++) if (stepAt(k) === at && (!was || (k && stepAt(k - 1) === was))) n = k;
+            for (k = 0; k < 2 * len && n < 0; k++) if (stepAt(k) === at) n = k;
+            if (n < 0) { d.origin = undefined; drawHead(at); return; }
+            d.origin = now - startOf(n);
+            d.count = n;
+            late = 0;
+        }
+        /* The reports that come soonest are the most accurate. */
+        d.origin += late < 0 ? late : late * .03;
+        d.even = even;
+        var tick = function () {
+            var t = Date.now();
+            while (d.origin + startOf(d.count + 1) <= t + 4) d.count++;
+            drawHead(stepAt(d.count));
+            /* No reports for a while: the connection is stuck, so wait for it. */
+            if (len > 1 && t - d.reportedAt < 1500 + 2 * even) d.beat = setTimeout(tick, Math.max(4, d.origin + startOf(d.count + 1) - t));
+        };
+        while (d.count > 0 && d.origin + startOf(d.count) > now + 4) d.count--;
+        tick();
     };
     var drawMotion = function () {
         var found = d.values.motion_found || 0, box = one('.sx-lanes p').empty();
@@ -102,6 +155,7 @@ function (event, funcs) {
         one('.sx-hint').text(d.values.motion ? 'These steps move ' + ['other parts of the sound', 'the filter', 'the pitch', 'the volume'][d.values.motion_moves || 0] + ' while you hold a key.'
             : 'This patch has no modulation steps yet. Add some with the buttons above.');
         drawSteps();
+        drawHead(d.at);
     };
     var show = function (symbol, value) {
         var step = /^(seq_step|seq2_step|motion_step)(\d+)$/.exec(symbol);
@@ -113,7 +167,9 @@ function (event, funcs) {
             if (symbol === 'tempo') d.values.tempo = Math.round(value * 10) / 10;
             one('[sx-bpm]').text(d.values.seq_bpm || 'Board ' + (d.values.tempo || 120));
         }
-        if (/^seq_(position|record|length)$/.test(symbol)) drawSteps();
+        if (symbol === 'seq_length') drawSteps();
+        if (symbol === 'seq_record') one('[sx-bars=seq_step]').toggleClass('rec', value > 0);
+        if (symbol === 'seq_position') follow(d.values.seq_position);
         if (/^motion(_length|_rate|_found|_moves)?$/.test(symbol)) drawMotion();
         one('[sx-toggle="' + symbol + '"]').toggleClass('sel', value > 0);
         if (symbol === 'patch') {
@@ -125,7 +181,7 @@ function (event, funcs) {
             else mark();
         } else if (symbol === 'load') {
             one('.sx-load em').text(Math.round(value) + '%');
-            one('.sx-bar i').css('width', Math.min(100, value) + '%');
+            one('.sx-bar i').css('transform', 'scaleX(' + Math.min(1, value / 100) + ')');
             one('.sx-load').toggleClass('warm', value >= 55 && value < 75).toggleClass('hot', value >= 75);
         } else if (symbol === 'layer') {
             one('[sx-set="layer"]').each(function () { jQuery(this).toggleClass('sel', +jQuery(this).attr('sx-value') === Math.round(value)); });
@@ -159,6 +215,8 @@ function (event, funcs) {
         one('[sx-bars]').addClass('up').each(function () {
             for (var i = 0; i < 64; i++) jQuery(this).append(jQuery(this).is('.sx-notes') ? '<div><i class="v1"></i><i class="v2"></i></div>' : '<div><i></i><span></span></div>');
         });
+        one('[sx-bars]').append('<u class="sx-head"></u>');
+        d.heads = null;
         one('.sx-kinds').each(function () { for (var i = 0; i < 64; i++) jQuery(this).append('<div></div>'); });
         /* Buttons act on press. A touch also sends a mouse press a moment later: skip that one. */
         var touched = 0, pressed;
@@ -202,6 +260,13 @@ function (event, funcs) {
         press('[sx-toggle]', function (el) { var s = el.attr('sx-toggle'); set(s, d.values[s] > 0 ? 0 : 1); });
         press('[sx-lane]', function (el) { set('motion', +el.attr('sx-lane')); });
         press('[sx-bpm]', function () { set('seq_bpm', d.values.seq_bpm ? 0 : Math.max(20, Math.round(d.values.tempo || 120))); });
+        press('.sx-clear', function (el) {
+            var s = d.voice === 2 ? 'seq_clear2' : 'seq_clear';
+            funcs.set_port_value(s, 1);
+            el.addClass('hit');
+            setTimeout(function () { funcs.set_port_value(s, 0); el.removeClass('hit'); }, 150);
+            for (var i = 1; i <= 64; i++) show(voice() + i, REST);
+        });
         press('[sx-voice]', function (el) { openVoice(+el.attr('sx-voice')); });
         /* Which step of a box the pointer is on, from 0, and how high, from -1 to 1. */
         var where = function (box, e) {
@@ -263,8 +328,10 @@ function (event, funcs) {
     /* The performance view builds its copy when it is first shown. */
     clearInterval(d.watch);
     d.watch = setInterval(function () {
-        if (!jQuery.contains(document.documentElement, icon[0])) return clearInterval(d.watch);
-        var fresh = faces().filter(function () { return !jQuery(this).data('sx'); });
+        if (!jQuery.contains(document.documentElement, icon[0])) { clearTimeout(d.beat); return clearInterval(d.watch); }
+        d.faces = findFaces();
+        d.heads = null;
+        var fresh = d.faces.filter(function () { return !jQuery(this).data('sx'); });
         if (!fresh.length) return;
         fresh.each(function () { build(jQuery(this)); });
         for (var s in d.values) show(s, d.values[s]);
