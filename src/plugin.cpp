@@ -4,7 +4,7 @@
 // Every engine parameter is an LV2 control port, so it can be assigned to the
 // Dwarf's controls or MIDI-learned. The same parameters answer to NRPN: the
 // NRPN number is the parameter number, the 14-bit value covers its range.
-#include "ports.h"
+#include "motion.h"
 #include "filesystem/import.h"
 
 #include <lv2/core/lv2.h>
@@ -19,6 +19,7 @@
 #include <link.h>
 #include <sys/mman.h>
 
+#include <bit>
 #include <chrono>
 #include <fstream>
 #include <thread>
@@ -36,8 +37,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     const float *audioIn[2]{};
     float *audioOut[2]{};
     const LV2_Atom_Sequence *events{};
-    const float *panic{}, *patch{}, *layer{}, *maxNotes{}, *maxUnison{}, *effects{}, *maxVelocity{};
-    float *load{};
+    const float *own[kOwn]{};                   // our own controls, from kPanic
+    float *meters[kPortCount - kLoad]{};        // outputs, from kLoad
     const float *ctl[kControls]{};              // parameters, macros
 
     float lastPort[kControls]{};                // what the port held when last looked at
@@ -47,7 +48,17 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     int lastPatch = 0, scanPorts = 0, scanEngine = 0, pos = 0;
     double busy = 0;                            // seconds spent in run() since the meter last moved
     uint32_t metered = 0;                        // frames since the load meter last moved
-    bool loading = false, first = true, panicDown = false;
+    bool loading = false, first = true;
+
+    std::vector<OwnControl> controls;           // describes `own`
+    float lastOwn[kOwn]{};                      // what each held when last looked at
+    int scanOwn = 0;
+    Sequencer seq;
+    int recorded = -1, recordRoot = -1;         // steps recorded so far, or -1
+    bool pedal = false;                         // the sustain pedal, while it holds the sequence
+    std::unique_ptr<Motion> motion;
+    int lane = 0;                               // the motion sequence being edited, or 0
+    bool motionStale = true;
     struct { uint8_t lsb = 127, msb = 127, coarse = 0; bool active = false; } nrpn[16];
 
     const LV2_ControlInputPort_Change_Request *request{};
@@ -122,26 +133,186 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         loading = true;
     }
 
+    float get(int port) const { return *own[port - kPanic]; }
+
+    // Moves one of our own controls, on the unit and on the face too.
+    void ask(int port, float v)
+    {
+        if (request && get(port) != v)
+            request->request_change(request->handle, port, v);
+        lastOwn[port - kPanic] = get(port);
+    }
+
+    void playNote(int ch, int key, int velocity) { synth->playNote(ch, key, velocity, 0); }
+    void releaseNote(int ch, int key) { synth->releaseNote(ch, key, 0); }
+    void stopSequence()
+    {
+        seq.clear([this](int ch, int key) { releaseNote(ch, key); });
+    }
+
+    void trigger(int port)
+    {
+        const int n = patches.size();
+        switch (port)
+        {
+        case kPanic:
+            stopSequence();
+            synth->allSoundOff();       // quick fade, then every voice, key and effect tail is cleared
+            break;
+        case kPatchPrev: ask(kPatch, (lastPatch + n - 1) % n); break;
+        case kPatchNext: ask(kPatch, (lastPatch + 1) % n); break;
+        case kSeqRest: record(Sequencer::kRest); break;
+        case kMotionFilter: addMotion(Motion::kFilter); break;
+        case kMotionPitch: addMotion(Motion::kPitch); break;
+        case kMotionVolume: addMotion(Motion::kVolume); break;
+        case kMotionRemove:
+            if (lane && !engineBusy())
+                motion->remove(lane), motionStale = true;
+            break;
+        }
+    }
+
+    // One of our own controls holds a new value.
+    void ownChanged(int port, float v)
+    {
+        const int i = (int)lrintf(v);
+        auto &lighter = synth->storage.lighter;
+        switch (port)
+        {
+        case kLayer: lighter.layer = i; break;
+        case kMaxNotes: lighter.maxNotes = i; break;
+        case kMaxUnison: lighter.maxUnison = i; break;
+        case kEffects: lighter.effects = v > .5f; break;
+        case kSeqRun:
+            if (!i) stopSequence();
+            pedal = false;
+            break;
+        case kSeqHold: seq.setLatch(i || pedal); break;
+        case kSeqRecord:
+            if (i)
+                recorded = 0, recordRoot = -1, stopSequence();
+            else
+            {
+                if (recorded > 0) ask(kSeqLength, seq.length = recorded);
+                recorded = -1;
+            }
+            break;
+        case kSeqEditStep: ask(kSeqEditNote, seq.step[std::clamp(i, 1, 16) - 1]); break;
+        case kSeqEditNote: setStep(std::clamp((int)lrintf(get(kSeqEditStep)), 1, 16) - 1, i); break;
+        case kSeqLength: seq.length = i; break;
+        case kSeqSwing: seq.swing = v / 100; break;
+        case kSeqGate: seq.gate = v / 100; break;
+        case kSeqDirection: seq.direction = i; break;
+        case kMotion: motionStale = true; break;
+        default:
+            if (port >= kSeqStep1 && port <= kSeqStep16)
+                setStep(port - kSeqStep1, i);
+            else if (port >= kMotionRate && lane)
+            {
+                motion->set(lane, port, v);
+                showMotion(port);
+            }
+        }
+    }
+
+    void setStep(int n, int value)
+    {
+        seq.step[n] = value;
+        if (lrintf(get(kSeqStep1 + n)) != value)
+            ask(kSeqStep1 + n, value);
+        if (n + 1 == lrintf(get(kSeqEditStep)) && lrintf(get(kSeqEditNote)) != value)
+            ask(kSeqEditNote, value);
+    }
+
+    // While recording, every key or rest fills the next step. The first key is the root.
+    void record(int value)
+    {
+        if (recorded < 0)
+            return;
+        setStep(recorded++, value);
+        if (recorded == Sequencer::kSteps)
+        {
+            ask(kSeqRecord, 0);
+            ownChanged(kSeqRecord, 0);
+        }
+    }
+
+    void addMotion(Motion::Moves what)
+    {
+        if (engineBusy())
+            return;
+        const auto &p = synth->storage.getPatch();
+        const int scene = p.scenemode.val.i == sm_single ? p.scene_active.val.i : get(kLayer) > 1.5f;
+        if (const int n = motion->add(what, scene, [this](int id, float v) { setFromPort(id, v); }))
+        {
+            ask(kMotion, n);
+            motionStale = true;
+        }
+    }
+
+    void showMotion(int port)
+    {
+        if (const float e = motion->get(lane, port); fabsf(e - get(port)) > 1e-4f)
+            ask(port, e);
+    }
+
+    // The patch may have moved under the motion controls: find its sequences and show the chosen one.
+    void refreshMotion()
+    {
+        motionStale = false;
+        const int found = motion->found();
+        lane = (int)lrintf(get(kMotion));
+        if (!lane || !(found >> (lane - 1) & 1))
+            lane = std::countr_zero((unsigned)found) % 32 + (found != 0);
+        if (lane != lrintf(get(kMotion)))
+            ask(kMotion, lane);
+        lastOwn[kMotion - kPanic] = get(kMotion);
+        for (int p = kMotionRate; lane && p <= kMotionStep16; ++p)
+        {
+            showMotion(p);
+            lastOwn[p - kPanic] = get(p);
+        }
+        *meters[kMotionFound - kLoad] = found;
+        *meters[kMotionMoves - kLoad] = motion->moves(lane);
+    }
+
+    void syncOwn()
+    {
+        if (motionStale)
+            refreshMotion();
+        for (int k = 0; k < 16; ++k)
+        {
+            const int p = kPanic + scanOwn;
+            scanOwn = (scanOwn + 1) % kOwn;
+            const float v = get(p);
+            if (p != kPatch && controls[p - kPanic].kind != OwnControl::kTrigger && v != lastOwn[p - kPanic])
+                ownChanged(p, lastOwn[p - kPanic] = v);
+        }
+    }
+
     bool engineBusy() const { return synth->halt_engine || synth->has_patchid_file; }
 
     void syncPorts()
     {
-        const int want = (int)lrintf(*patch);
-        const bool down = *panic > 0.5f;
-        if (down && !panicDown)
-            synth->allSoundOff();       // quick fade, then every voice, key and effect tail is cleared
-        panicDown = down;
-        auto &lighter = synth->storage.lighter;
-        lighter.layer = (int)lrintf(*layer);
-        lighter.maxNotes = (int)lrintf(*maxNotes);
-        lighter.maxUnison = (int)lrintf(*maxUnison);
-        lighter.effects = *effects > 0.5f;
+        for (int t : {kPanic, kPatchPrev, kPatchNext, kSeqRest, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove})
+        {
+            // The host resets these after one block, so look at them every time.
+            const bool down = get(t) > .5f, was = lastOwn[t - kPanic] > .5f;
+            lastOwn[t - kPanic] = down;
+            if (down && !was)
+                trigger(t);
+        }
+        const int want = (int)lrintf(get(kPatch));
         if (first)
         {
             // Ports a pedalboard has already set differ from the engine and are applied below.
             first = false;
             for (int i = 0; i < kControls; ++i)
                 lastPort[i] = lastEngine[i] = engineValue(i);
+            for (int p = kPanic; p < kMotion; ++p)
+                if (p != kSeqEditStep && p != kSeqEditNote)
+                    ownChanged(p, lastOwn[p - kPanic] = get(p));
+            ownChanged(kSeqEditStep, lastOwn[kSeqEditStep - kPanic] = get(kSeqEditStep));
         }
         if (want != lastPatch)
             startPatch(want);
@@ -150,7 +321,9 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             if (engineBusy())
                 return;
             loading = false;
+            motionStale = true;
         }
+        syncOwn();
 
         // Every port sits in its own cache line, so look at a quarter of them per call.
         const int portsEnd = std::min(kControls, scanPorts + kControls / 4 + 1);
@@ -202,7 +375,15 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         const int id = n.msb * 128 + n.lsb;
         // A 7-bit controller sends only CC 6: make 127 reach the top of the range.
         const float val = cc == 6 ? v / 127.f : (n.coarse * 128 + v) / 16383.f;
-        if (id < kControls && !loading)
+        if (id >= kOwnNrpn && id < kOwnNrpn + kOwn)
+        {
+            const auto &c = controls[id - kOwnNrpn];
+            if (c.kind != OwnControl::kTrigger)
+                ask(kPanic + id - kOwnNrpn, c.kind == OwnControl::kNumber ? c.lo + val * (c.hi - c.lo) : roundf(c.lo + val * (c.hi - c.lo)));
+            else if (v)
+                trigger(kPanic + id - kOwnNrpn);
+        }
+        else if (id < kControls && !loading)
             setNormalised(id, val);
         return true;
     }
@@ -217,19 +398,45 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         case 0x90:
             if (b)
             {
-                synth->playNote(ch, a, *maxVelocity > 0.5f ? 127 : b, 0);
+                const int velocity = get(kMaxVelocity) > .5f ? 127 : b;
+                if (recorded >= 0)
+                {
+                    if (recordRoot < 0) recordRoot = a;
+                    record(std::clamp(a - recordRoot, Sequencer::kRest + 1, Sequencer::kTie - 1));
+                }
+                else if (get(kSeqRun) > .5f)
+                {
+                    seq.keyOn(ch, a, velocity);
+                    break;
+                }
+                playNote(ch, a, velocity);
                 break;
             }
             [[fallthrough]];
-        case 0x80: synth->releaseNote(ch, a, b); break;
+        case 0x80:
+            if (!seq.keyOff(ch, a))
+                synth->releaseNote(ch, a, b);
+            break;
         case 0xa0: synth->polyAftertouch(ch, a, b); break;
         case 0xb0:
             if (nrpnCC(ch, a, b))
                 break;
             if (a == 120)
-                synth->allSoundOff();
+                trigger(kPanic);
             else if (a == 123)
+            {
+                stopSequence();
                 synth->allNotesOff();
+            }
+            else if (a == 64 && recorded >= 0)
+            {
+                if (b >= 64) record(Sequencer::kRest);
+            }
+            else if (a == 64 && get(kSeqRun) > .5f)
+            {
+                pedal = b >= 64;
+                seq.setLatch(pedal || get(kSeqHold) > .5f);
+            }
             else
                 synth->channelController(ch, a, b);
             break;
@@ -270,7 +477,9 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         const float rate = synth->storage.samplerate;
         if (metered < rate / 3)
             return;
-        *load = roundf((float)(busy * rate / metered * 100));
+        *meters[0] = roundf((float)(busy * rate / metered * 100));
+        if (!loading && motion->found() != (int)*meters[kMotionFound - kLoad])
+            motionStale = true;
         busy = 0;
         metered = 0;
     }
@@ -279,6 +488,9 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     {
         const auto start = std::chrono::steady_clock::now();
         syncPorts();
+
+        seq.stepFrames = kRates[std::clamp((int)lrintf(get(kSeqRate)), 0, (int)std::size(kRates) - 1)].beats *
+                         60 / synth->time_data.tempo * synth->storage.samplerate;
 
         const LV2_Atom_Event *ev = lv2_atom_sequence_begin(&events->body);
         for (uint32_t f = 0; f < frames;)
@@ -290,6 +502,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
                        ev->time.frames < f + BLOCK_SIZE;
                      ev = lv2_atom_sequence_next(ev))
                     event(ev);
+                seq.process(BLOCK_SIZE, [this](int ch, int key, int v) { playNote(ch, key, v); },
+                            [this](int ch, int key) { releaseNote(ch, key); });
                 synth->process();
                 auto &t = synth->time_data;
                 t.ppqPos += BLOCK_SIZE * t.tempo / 60.0 * synth->storage.dsamplerate_inv;
@@ -307,6 +521,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         for (; !lv2_atom_sequence_is_end(&events->body, events->atom.size, ev);
              ev = lv2_atom_sequence_next(ev))
             event(ev);
+        *meters[kSeqPosition - kLoad] = recorded >= 0 ? recorded + 1 : seq.position + 1;
         meter(frames, start);
     }
 
@@ -401,6 +616,8 @@ LV2_Handle instantiate(const LV2_Descriptor *, double rate, const char *path,
         p->synth->time_data.tempo = 120;
         if (!p->patches.empty())
             p->synth->loadPatchByPath(p->patches[0].c_str(), -1, "Init");
+        p->controls = ownControls(p->patches.size());
+        p->motion = std::make_unique<Motion>(p->synth.get());
         p->fxDisable = p->synth->storage.getPatch().fx_disable.id;
         for (int i = 0; i < n_total_params; ++i)
             p->normalised[i] = isNormalised(p->param(i));
@@ -422,29 +639,17 @@ void connect(LV2_Handle h, uint32_t port, void *data)
         p->audioOut[port - kOutL] = (float *)data;
     else if (port == kEvents)
         p->events = (const LV2_Atom_Sequence *)data;
-    else if (port == kPanic)
-        p->panic = (const float *)data;
-    else if (port == kPatch)
-        p->patch = (const float *)data;
-    else if (port == kLayer)
-        p->layer = (const float *)data;
-    else if (port == kMaxNotes)
-        p->maxNotes = (const float *)data;
-    else if (port == kMaxUnison)
-        p->maxUnison = (const float *)data;
-    else if (port == kEffects)
-        p->effects = (const float *)data;
-    else if (port == kMaxVelocity)
-        p->maxVelocity = (const float *)data;
-    else if (port == kLoad)
-        p->load = (float *)data;
+    else if (port < (uint32_t)kFirstParam)
+        p->own[port - kPanic] = (const float *)data;
+    else if (port >= (uint32_t)kLoad && port < (uint32_t)kPortCount)
+        p->meters[port - kLoad] = (float *)data;
     else if (port < (uint32_t)kLoad)
         p->ctl[port - kFirstParam] = (const float *)data;
 }
 
 void activate(LV2_Handle h) { ((Plugin *)h)->synth->audio_processing_active = true; }
 void run(LV2_Handle h, uint32_t n) { ((Plugin *)h)->run(n); }
-void deactivate(LV2_Handle h) { ((Plugin *)h)->synth->allNotesOff(); }
+void deactivate(LV2_Handle h) { ((Plugin *)h)->stopSequence(); ((Plugin *)h)->synth->allNotesOff(); }
 
 void cleanup(LV2_Handle h)
 {
@@ -484,6 +689,7 @@ LV2_State_Status restore(LV2_Handle h, LV2_State_Retrieve_Function get, LV2_Stat
     p->synth->has_patchid_file = false;
     p->synth->loadRaw(data, (int)size, false);
     p->synth->loadFromDawExtraState();
+    p->motionStale = true;
     return LV2_STATE_SUCCESS;
 }
 

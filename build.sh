@@ -68,5 +68,6 @@ if [ "${1:-all}" != dwarf ]; then
     eval $CXX $OPT $(python3 tools/surge_flags.py "$WORK/host") -Isrc src/gen_ttl.cpp -o "$WORK/gen_ttl" $(libs "$WORK/host" "$LUA")
     "$WORK/gen_ttl" "$BUNDLE"
     g++ -std=c++20 -O1 -I"$LV2" -Isrc tests/host.cpp -o "$WORK/host_test" -ldl
+    g++ -std=c++20 -O1 -Isrc tests/sequencer.cpp -o "$WORK/seq_test" && "$WORK/seq_test"
     "$WORK/host_test" "$WORK/surge-xt-host.so" "$BUNDLE"
 fi

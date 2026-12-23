@@ -1,17 +1,85 @@
 // Port layout shared by the plugin and the TTL generator.
 #pragma once
 #include "SurgeSynthesizer.h"
+#include "sequencer.h"
 
 namespace r3 {
-// Parameters start at kFirstParam, then come the 8 macros and the load meter.
-enum { kInL, kInR, kOutL, kOutR, kEvents, kPanic, kPatch, kLayer, kMaxNotes, kMaxUnison, kEffects, kMaxVelocity,
-       kFirstParam };
+// The plugin's own controls come first, then Surge's parameters and the 8 macros, then the outputs.
+enum {
+    kInL, kInR, kOutL, kOutR, kEvents,
+    kPanic, kPatch, kPatchPrev, kPatchNext,
+    kLayer, kMaxNotes, kMaxUnison, kEffects, kMaxVelocity,
+    kSeqRun, kSeqHold, kSeqRecord, kSeqRest, kSeqEditStep, kSeqEditNote, kSeqRate, kSeqLength, kSeqSwing, kSeqGate,
+    kSeqDirection, kSeqStep1, kSeqStep16 = kSeqStep1 + 15,
+    kMotion, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kMotionRate, kMotionLength, kMotionStep1, kMotionStep16 = kMotionStep1 + 15,
+    kFirstParam
+};
+static constexpr int kOwn = kFirstParam - kPanic;
+static constexpr int kOwnNrpn = 1000;           // the NRPN of the first of our own controls
+
+// Speeds for the sequencers: name, and length of a step in beats.
+struct Rate { const char *name; double beats; };
+static constexpr Rate kRates[] = {{"1/1", 4}, {"1/2", 2}, {"1/4", 1}, {"1/8", .5}, {"1/8T", 1 / 3.},
+                                  {"1/16", .25}, {"1/16T", 1 / 6.}, {"1/32", .125}};
+
+struct OwnControl
+{
+    enum Kind { kTrigger, kToggle, kInteger, kChoice, kNumber } kind;
+    std::string symbol, name;
+    float def, lo, hi;
+    const char *group;
+};
+
+// In port order, from kPanic. The top of "patch" depends on the patch list.
+inline std::vector<OwnControl> ownControls(int patches)
+{
+    using O = OwnControl;
+    const float rates = std::size(kRates), rest = Sequencer::kRest, tie = Sequencer::kTie;
+    std::vector<O> r{
+        {O::kTrigger, "panic", "PANIC", 0, 0, 1, "Patch"},
+        {O::kChoice, "patch", "Patch", 0, 0, patches - 1.f, "Patch"},
+        {O::kTrigger, "patch_prev", "Previous Patch", 0, 0, 1, "Patch"},
+        {O::kTrigger, "patch_next", "Next Patch", 0, 0, 1, "Patch"},
+        // Ways to make a heavy patch lighter
+        {O::kChoice, "layer", "Layers", 0, 0, 2, "Lighten"},
+        {O::kInteger, "max_notes", "Max Notes (0 = patch)", 0, 0, 16, "Lighten"},
+        {O::kInteger, "max_unison", "Max Unison (0 = patch)", 0, 0, 16, "Lighten"},
+        {O::kToggle, "effects", "Effects", 1, 0, 1, "Lighten"},
+        {O::kToggle, "max_velocity", "Max Velocity", 0, 0, 1, "Playing"},
+        // The note sequencer
+        {O::kToggle, "seq_run", "Sequencer", 0, 0, 1, "Sequencer"},
+        {O::kToggle, "seq_hold", "Seq Hold", 0, 0, 1, "Sequencer"},
+        {O::kToggle, "seq_record", "Seq Record", 0, 0, 1, "Sequencer"},
+        {O::kTrigger, "seq_rest", "Seq Record Rest", 0, 0, 1, "Sequencer"},
+        {O::kInteger, "seq_edit_step", "Seq Edit Step", 1, 1, 16, "Sequencer"},
+        {O::kChoice, "seq_edit_note", "Seq Edit Note", 0, rest, tie, "Sequencer"},
+        {O::kChoice, "seq_rate", "Seq Speed", 5, 0, rates - 1, "Sequencer"},
+        {O::kInteger, "seq_length", "Seq Length", 16, 1, 16, "Sequencer"},
+        {O::kInteger, "seq_swing", "Seq Swing %", 50, 50, 75, "Sequencer"},
+        {O::kInteger, "seq_gate", "Seq Gate %", 50, 5, 100, "Sequencer"},
+        {O::kChoice, "seq_direction", "Seq Direction", 0, 0, 3, "Sequencer"}};
+    const float riff[16] = {0, 0, 12, 0, rest, 7, 10, 0, 0, 12, 0, rest, 3, 5, 7, 10};
+    for (int i = 0; i < 16; ++i)
+        r.push_back({O::kChoice, "seq_step" + std::to_string(i + 1), "Seq Step " + std::to_string(i + 1), riff[i], rest, tie, "Sequencer"});
+    // The patch's own step sequences, which move its parameters
+    r.push_back({O::kChoice, "motion", "Motion Sequence", 0, 0, 2 * n_lfos, "Motion"});
+    r.push_back({O::kTrigger, "motion_filter", "Add Filter Motion", 0, 0, 1, "Motion"});
+    r.push_back({O::kTrigger, "motion_pitch", "Add Pitch Motion", 0, 0, 1, "Motion"});
+    r.push_back({O::kTrigger, "motion_volume", "Add Volume Motion", 0, 0, 1, "Motion"});
+    r.push_back({O::kTrigger, "motion_remove", "Remove Motion", 0, 0, 1, "Motion"});
+    r.push_back({O::kChoice, "motion_rate", "Motion Speed", 0, 0, rates, "Motion"});
+    r.push_back({O::kInteger, "motion_length", "Motion Length", 16, 1, 16, "Motion"});
+    for (int i = 0; i < 16; ++i)
+        r.push_back({O::kNumber, "motion_step" + std::to_string(i + 1), "Motion Step " + std::to_string(i + 1), 0, -1, 1, "Motion"});
+    return r;
+}
 
 static constexpr int kMacros = n_customcontrollers;
 static constexpr int kControls = n_total_params + kMacros;
 static constexpr int kFxMask = (1 << n_fx_slots) - 1;
 static constexpr int kLoad = kFirstParam + kControls;
-static constexpr int kPortCount = kLoad + 1;
+static constexpr int kSeqPosition = kLoad + 1, kMotionFound = kLoad + 2, kMotionMoves = kLoad + 3;
+static constexpr int kPortCount = kLoad + 4;
 
 // Oscillator and effect parameters change meaning, type and range with the
 // oscillator or effect type, so their ports are fixed at 0..1. The rest use

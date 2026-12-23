@@ -1,11 +1,10 @@
 """Writes the pedal face into the bundle from src/face, patches.txt and weights.txt. Needs Pillow.
 Run it again after tools/face_test.js, to make the thumbnail."""
 import json
-import math
 import re
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 BUNDLE = ROOT / "surge-xt.lv2"
@@ -32,24 +31,8 @@ script = (ROOT / "src/face/script.js").read_text().replace("/*PATCHES*/[]", bank
 (OUT / "icon-surge-xt.html").write_text((ROOT / "src/face/icon.html").read_text())
 (OUT / "stylesheet-surge-xt.css").write_text((ROOT / "src/face/style.css").read_text())
 
-# The knob: 65 frames of 104 px, shown at 52.
-N, S, UP = 65, 104, 3
-strip = Image.new("RGBA", (N * S, S))
-for f in range(N):
-    im = Image.new("RGBA", (S * UP, S * UP))
-    d = ImageDraw.Draw(im)
-    c, turn = S * UP / 2, 270 * f / (N - 1)
-    box = lambda r: (c - r * UP, c - r * UP, c + r * UP, c + r * UP)
-    d.arc(box(48), 135, 405, fill="#0e0f12", width=7 * UP)
-    if f:
-        d.arc(box(48), 135, 135 + turn, fill="#ff9300", width=7 * UP)
-    d.ellipse(box(35), fill="#14151a")
-    d.ellipse(box(33), fill="#454952")
-    d.ellipse(box(29), fill="#383b43")
-    a = math.radians(135 + turn)
-    d.line([(c + math.cos(a) * r * UP, c + math.sin(a) * r * UP) for r in (13, 30)], fill="white", width=6 * UP)
-    strip.paste(im.resize((S, S), Image.LANCZOS), (f * S, 0))
-strip.quantize(64, method=Image.Quantize.FASTOCTREE).save(OUT / "knob.png")
+# The knob, 65 frames of 128 px, is the one RicocheT3K uses.
+(OUT / "knob.svg").write_text((ROOT / "src/face/knob.svg").read_text())
 
 ttl = (BUNDLE / "surge-xt.ttl").read_text()
 face = ["macro%d" % (i + 1) for i in range(8)] + ["volume"]
@@ -69,7 +52,7 @@ ports = " ,\n".join(
         modgui:thumbnail <modgui/thumbnail-surge-xt.png> ;
         modgui:brand "guky667" ;
         modgui:label "Surge XT" ;
-        modgui:monitoredOutputs [ lv2:symbol "load" ] ;
+        modgui:monitoredOutputs [ lv2:symbol "load" ] , [ lv2:symbol "seq_position" ] , [ lv2:symbol "motion_found" ] , [ lv2:symbol "motion_moves" ] ;
         modgui:port
 {ports} ;
     ] .

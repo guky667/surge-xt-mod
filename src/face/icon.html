@@ -1,6 +1,7 @@
 <div class="mod-pedal surge-xt{{{cns}}}">
   <div mod-role="drag-handle" class="mod-drag-handle"></div>
-  <div class="sx-title">SURGE <b>XT</b></div>
+  <div class="sx-title">Surge <b>XT</b></div>
+  <div class="sx-brand">guky667</div>
   <div class="sx-load" title="How much of the Dwarf's audio time Surge is using"><span>CPU</span><div class="sx-bar"><i></i></div><em>--</em></div>
   <div class="sx-vel" mod-role="input-control-port" mod-widget="switch" mod-port-symbol="max_velocity" title="Play every note at full velocity, however softly you press">Max velocity</div>
   <div class="sx-on" mod-role="bypass" title="On / off"></div>
@@ -10,12 +11,37 @@
     <div class="sx-now"><small></small><strong></strong></div>
     <div class="sx-arrow" sx-go="1" title="Next patch in the list">&#9654;</div>
   </div>
-  <div class="sx-cats"></div>
-  <input class="sx-search" type="text" placeholder="Search all patches" autocomplete="off" spellcheck="false">
-  <div class="sx-list"></div>
-  <div class="sx-legend" title="A rough estimate of the CPU each patch needs with 3 held notes">Weight (estimated): <i class="w0"></i>light <i class="w1"></i>medium <i class="w2"></i>heavy <i class="w3"></i>too much</div>
+  <div class="sx-tabs"><div sx-tab="patches">Patches</div><div sx-tab="seq">Sequencer</div><div sx-tab="motion">Motion</div></div>
+  <div class="sx-page" sx-page="patches">
+    <div class="sx-cats"></div>
+    <input class="sx-search" type="text" placeholder="Search all patches" autocomplete="off" spellcheck="false">
+    <div class="sx-list"></div>
+    <div class="sx-legend" title="A rough estimate of the CPU each patch needs with 3 held notes">Weight (estimated): <i class="w0"></i>light <i class="w1"></i>medium <i class="w2"></i>heavy <i class="w3"></i>too much</div>
+  </div>
+  <div class="sx-page sx-steps" sx-page="seq">
+    <div class="sx-row sx-top"><div sx-toggle="seq_run" title="Held keys play the steps">Play</div><div sx-toggle="seq_hold" title="Keep playing after you let go of the keys">Hold</div><div class="sx-rec" sx-toggle="seq_record" title="Every key you press fills the next step. The first one is the root.">Record</div><div sx-fire="seq_rest" title="While recording: an empty step. The sustain pedal does it too.">Rest</div></div>
+    <div class="sx-bars" sx-bars="seq_step"></div>
+    <div class="sx-kinds" title="Click to change a step: note, rest, or tie to the step before"></div>
+    <div class="sx-dials">
+      <div>Speed<p><b sx-step="seq_rate" sx-by="-1">&minus;</b><span sx-show="seq_rate"></span><b sx-step="seq_rate" sx-by="1">+</b></p></div>
+      <div>Length<p><b sx-step="seq_length" sx-by="-1">&minus;</b><span sx-show="seq_length"></span><b sx-step="seq_length" sx-by="1">+</b></p></div>
+      <div>Swing<p><b sx-step="seq_swing" sx-by="-1">&minus;</b><span sx-show="seq_swing"></span><b sx-step="seq_swing" sx-by="1">+</b></p></div>
+      <div>Gate<p><b sx-step="seq_gate" sx-by="-5">&minus;</b><span sx-show="seq_gate"></span><b sx-step="seq_gate" sx-by="5">+</b></p></div>
+      <div>Direction<p><b sx-step="seq_direction" sx-by="-1">&minus;</b><span sx-show="seq_direction"></span><b sx-step="seq_direction" sx-by="1">+</b></p></div>
+    </div>
+  </div>
+  <div class="sx-page sx-steps" sx-page="motion">
+    <div class="sx-row sx-top"><div sx-fire="motion_filter">+ Filter</div><div sx-fire="motion_pitch">+ Pitch</div><div sx-fire="motion_volume">+ Volume</div><div sx-fire="motion_remove">Remove</div></div>
+    <div class="sx-bars" sx-bars="motion_step"></div>
+    <div class="sx-hint"></div>
+    <div class="sx-dials">
+      <div>Speed<p><b sx-step="motion_rate" sx-by="-1">&minus;</b><span sx-show="motion_rate"></span><b sx-step="motion_rate" sx-by="1">+</b></p></div>
+      <div>Length<p><b sx-step="motion_length" sx-by="-1">&minus;</b><span sx-show="motion_length"></span><b sx-step="motion_length" sx-by="1">+</b></p></div>
+      <div class="sx-lanes">Sequence<p></p></div>
+    </div>
+  </div>
 
-  <div class="sx-panic" sx-panic="panic" title="Silence every note">PANIC</div>
+  <div class="sx-panic" sx-fire="panic" title="Silence every note">PANIC</div>
   <div class="sx-side">
     <h6>LIGHTEN</h6>
     <p>Layers</p>

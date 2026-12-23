@@ -21,7 +21,7 @@ send({type: 'start', ports: ports});
 ports.forEach(function (p) {
     var el = icon.find('[mod-port-symbol=' + p.symbol + ']');
     if (el.is('[mod-widget=switch]')) el.addClass(p.value ? 'on' : 'off');
-    else if (el.is('.sx-knob')) el.css('background-position', (p.symbol === 'volume' ? -56 : Math.round(p.value * -64)) * 52 + 'px 0');
+    else if (el.is('.sx-knob')) el.css('background-position', (p.symbol === 'volume' ? -56 : Math.round(p.value * -64)) * 56 + 'px 0');
 });
 icon.find('[mod-role=bypass]').addClass('off');
 </script>`;
@@ -33,7 +33,7 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
 
 (async () => {
     const b = await chromium.launch();
-    const p = await b.newPage({ viewport: { width: 820, height: 540 }, hasTouch: true });
+    const p = await b.newPage({ viewport: { width: 820, height: 580 }, hasTouch: true });
     p.setDefaultTimeout(5000);
     const errors = [];
     p.on('pageerror', e => errors.push(String(e)));
@@ -63,15 +63,52 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     await p.click("[sx-step=max_notes][sx-by='1']"); await p.click("[sx-step=max_notes][sx-by='1']");
     await p.click("[sx-step=max_unison][sx-by='-1']");
     check(await sent(['max_notes=1', 'max_notes=2', 'max_unison=0']) && await text('[sx-show=max_notes]') === '2', 'steppers');
-    await p.click('[sx-panic]'); await p.waitForTimeout(300);
+    await p.click('[sx-fire=panic]'); await p.waitForTimeout(300);
     check(await sent(['panic=1', 'panic=0']), 'PANIC presses and releases');
-    await p.tap('[sx-panic]'); await p.waitForTimeout(300);
+    await p.tap('[sx-fire=panic]'); await p.waitForTimeout(300);
     check(await sent(['panic=1', 'panic=0']), 'PANIC by touch fires once');
     await p.evaluate(`[['patch', ${i}], ['layer', 0], ['max_notes', 0], ['load', 42]].forEach(function (c) { send({type: 'change', symbol: c[0], value: c[1]}); })`);
     check(await text('.sx-now strong') === 'JX-10 Double Brass' && await text('.sx-load em') === '42%' && await sent([]), 'follows changes from outside');
+    // The step pages. A mouse press right after a touch would be taken for its echo, so wait.
+    await p.waitForTimeout(1000);
+    const bar = async (box, i, up) => { const r = await p.locator(`[sx-bars=${box}]`).boundingBox(); return [r.x + r.width * (i - .5) / 16, r.y + r.height * (1 - up) / 2]; };
+    const change = list => p.evaluate(l => l.forEach(c => send({ type: 'change', symbol: c[0], value: c[1] })), list);
+    await p.click('[sx-tab=seq]');
+    check(await p.isVisible('[sx-bars=seq_step]') && !await p.isVisible('.sx-list'), 'the Sequencer tab opens');
+    await p.click('[sx-toggle=seq_run]'); await p.click('[sx-toggle=seq_hold]'); await p.click('[sx-toggle=seq_hold]');
+    check(await sent(['seq_run=1', 'seq_hold=1', 'seq_hold=0']), 'Play and Hold toggle');
+    await p.mouse.move(...await bar('seq_step', 1, .5)); await p.mouse.down(); await p.mouse.move(...await bar('seq_step', 2, -.5)); await p.mouse.up(); await p.mouse.move(...await bar('seq_step', 4, 1));
+    check(await sent(['seq_step1=12', 'seq_step2=-12']), 'dragging across the bars draws notes, and stops on release');
+    for (let n = 0; n < 3; ++n) await p.click('[sx-kind="0"]');
+    check(await sent(['seq_step1=-25', 'seq_step1=25', 'seq_step1=0']), 'note, rest, tie');
+    await p.click("[sx-step=seq_rate][sx-by='1']"); await p.click("[sx-step=seq_gate][sx-by='-5']"); await p.click("[sx-step=seq_length][sx-by='1']");
+    check(await sent(['seq_rate=6', 'seq_gate=45', 'seq_length=16']) && await text('[sx-show=seq_rate]') === '1/16T', 'speed, gate and length');
+    await change([['seq_position', 3], ['seq_length', 12]]);
+    check(await count('[sx-bars=seq_step] .now') === 1 && await count('[sx-bars=seq_step] .out') === 4, 'shows the playing step and the length');
+    await p.mouse.move(0, 0);
+    await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-seq.png', omitBackground: true });
+    await p.click('[sx-tab=motion]');
+    await p.click('[sx-fire=motion_pitch]'); await p.waitForTimeout(250);
+    check(await sent(['motion_pitch=1', 'motion_pitch=0']), 'adding a motion sequence');
+    await change([['motion_found', (1 << 5) + (1 << 13)], ['motion', 6], ['motion_moves', 2], ...[1, -.25, .25, -.5, 1, 0, .5, -.5].map((v, i) => ['motion_step' + (i + 1), v])]);
+    check(await count('[sx-lane]') === 2 && await text('[sx-lane].sel') === 'A6', 'shows the sequences found');
+    await p.mouse.move(...await bar('motion_step', 9, .52)); await p.mouse.down(); await p.mouse.up();
+    check(await sent(['motion_step9=0.5']), 'pitch steps snap to semitones');
+    await p.click('[sx-lane="14"]');
+    check(await sent(['motion=14']), 'switching sequence');
+    await p.mouse.move(0, 0);
+    await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-motion.png', omitBackground: true });
+    await p.click('[sx-tab=patches]');
     check(await p.evaluate(() => { const l = document.querySelector('.sx-list'), s = l.querySelector('.sel'); return s.offsetTop >= l.scrollTop && s.offsetTop + 22 <= l.scrollTop + l.clientHeight; }), 'scrolls to the loaded patch');
     check(await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1)), 'nothing spills out');
     check(!errors.length, 'no script errors ' + errors);
+    // mod-ui's performance view adds a second copy of the face, which it only wires partly
+    await p.evaluate(h => { icon.attr('mod-instance', '/graph/x'); jQuery('<div class="mod-pedal-performance" mod-instance="/graph/x">').html(h).appendTo('body'); }, html);
+    await p.waitForTimeout(700);
+    check(await text('.mod-pedal-performance .sx-now strong') === 'JX-10 Double Brass' && await count('.mod-pedal-performance .sx-list div') === 11, 'a performance view copy is filled in');
+    await p.evaluate(() => jQuery('.mod-pedal-performance [sx-go="1"]').trigger('mousedown'));
+    check(await sent([`patch=${i + 1}`]) && await p.locator('.sx-now strong').first().innerText() !== 'JX-10 Double Brass', 'and its buttons work');
+    await p.evaluate(i => { jQuery('.mod-pedal-performance').remove(); send({ type: 'change', symbol: 'patch', value: i }); }, i);
     await p.mouse.move(0, 0);
     await p.locator('.mod-pedal').screenshot({ path: gui + '/screenshot-surge-xt.png', omitBackground: true });
     await b.close();

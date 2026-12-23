@@ -773,3 +773,62 @@ nrpn,symbol,name,min,max
 771,macro6,"Macro 6",0,1
 772,macro7,"Macro 7",0,1
 773,macro8,"Macro 8",0,1
+1000,panic,"PANIC",0,1
+1001,patch,"Patch",0,640
+1002,patch_prev,"Previous Patch",0,1
+1003,patch_next,"Next Patch",0,1
+1004,layer,"Layers",0,2
+1005,max_notes,"Max Notes (0 = patch)",0,16
+1006,max_unison,"Max Unison (0 = patch)",0,16
+1007,effects,"Effects",0,1
+1008,max_velocity,"Max Velocity",0,1
+1009,seq_run,"Sequencer",0,1
+1010,seq_hold,"Seq Hold",0,1
+1011,seq_record,"Seq Record",0,1
+1012,seq_rest,"Seq Record Rest",0,1
+1013,seq_edit_step,"Seq Edit Step",1,16
+1014,seq_edit_note,"Seq Edit Note",-25,25
+1015,seq_rate,"Seq Speed",0,7
+1016,seq_length,"Seq Length",1,16
+1017,seq_swing,"Seq Swing %",50,75
+1018,seq_gate,"Seq Gate %",5,100
+1019,seq_direction,"Seq Direction",0,3
+1020,seq_step1,"Seq Step 1",-25,25
+1021,seq_step2,"Seq Step 2",-25,25
+1022,seq_step3,"Seq Step 3",-25,25
+1023,seq_step4,"Seq Step 4",-25,25
+1024,seq_step5,"Seq Step 5",-25,25
+1025,seq_step6,"Seq Step 6",-25,25
+1026,seq_step7,"Seq Step 7",-25,25
+1027,seq_step8,"Seq Step 8",-25,25
+1028,seq_step9,"Seq Step 9",-25,25
+1029,seq_step10,"Seq Step 10",-25,25
+1030,seq_step11,"Seq Step 11",-25,25
+1031,seq_step12,"Seq Step 12",-25,25
+1032,seq_step13,"Seq Step 13",-25,25
+1033,seq_step14,"Seq Step 14",-25,25
+1034,seq_step15,"Seq Step 15",-25,25
+1035,seq_step16,"Seq Step 16",-25,25
+1036,motion,"Motion Sequence",0,24
+1037,motion_filter,"Add Filter Motion",0,1
+1038,motion_pitch,"Add Pitch Motion",0,1
+1039,motion_volume,"Add Volume Motion",0,1
+1040,motion_remove,"Remove Motion",0,1
+1041,motion_rate,"Motion Speed",0,8
+1042,motion_length,"Motion Length",1,16
+1043,motion_step1,"Motion Step 1",-1,1
+1044,motion_step2,"Motion Step 2",-1,1
+1045,motion_step3,"Motion Step 3",-1,1
+1046,motion_step4,"Motion Step 4",-1,1
+1047,motion_step5,"Motion Step 5",-1,1
+1048,motion_step6,"Motion Step 6",-1,1
+1049,motion_step7,"Motion Step 7",-1,1
+1050,motion_step8,"Motion Step 8",-1,1
+1051,motion_step9,"Motion Step 9",-1,1
+1052,motion_step10,"Motion Step 10",-1,1
+1053,motion_step11,"Motion Step 11",-1,1
+1054,motion_step12,"Motion Step 12",-1,1
+1055,motion_step13,"Motion Step 13",-1,1
+1056,motion_step14,"Motion Step 14",-1,1
+1057,motion_step15,"Motion Step 15",-1,1
+1058,motion_step16,"Motion Step 16",-1,1

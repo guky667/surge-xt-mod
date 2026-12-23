@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <sstream>
 using namespace r3;
 
 struct Host : SurgeSynthesizer::PluginLayer
@@ -31,6 +32,7 @@ int main(int, char **v)
     for (std::string l; std::getline(list, l);) patches.push_back(l);
     s->loadPatchByPath((dir + "/data/patches_factory/" + patches[0] + ".fxp").c_str(), -1, "Init");
 
+    std::ostringstream ownCsv;
     std::ofstream o(dir + "/surge-xt.ttl"), csv(dir + "/parameters.csv");
     csv << "nrpn,symbol,name,min,max\n";
     o << R"(@prefix atom:  <http://lv2plug.in/ns/ext/atom#> .
@@ -83,17 +85,34 @@ int main(int, char **v)
     };
 
     std::vector<std::pair<float, std::string>> pts;
-    for (size_t i = 0; i < patches.size(); ++i)
-        pts.push_back({(float)i, patches[i]});
-    port("panic", "PANIC", 0, 0, 1, "lv2:toggled , pprops:trigger", "Patch", {});
-    port("patch", "Patch", 0, 0, patches.size() - 1, "lv2:integer , lv2:enumeration", "Patch", pts);
-    // Ways to make a heavy patch lighter. They stay put when the patch changes.
-    port("layer", "Layers", 0, 0, 2, "lv2:integer , lv2:enumeration", "Lighten",
-         {{0.f, "As patch"}, {1.f, "A only"}, {2.f, "B only"}});
-    port("max_notes", "Max Notes (0 = patch)", 0, 0, 16, "lv2:integer", "Lighten", {});
-    port("max_unison", "Max Unison (0 = patch)", 0, 0, 16, "lv2:integer", "Lighten", {});
-    port("effects", "Effects", 1, 0, 1, "lv2:toggled", "Lighten", {});
-    port("max_velocity", "Max Velocity", 0, 0, 1, "lv2:toggled", "Playing", {});
+    auto note = [](int n) -> std::string {
+        if (n == Sequencer::kRest) return "Rest";
+        if (n == Sequencer::kTie) return "Tie";
+        return (n > 0 ? "+" : "") + std::to_string(n);
+    };
+    const auto own = ownControls(patches.size());
+    for (size_t i = 0; i < own.size(); ++i)
+    {
+        const auto &c = own[i];
+        const int id = kPanic + i;
+        const char *props[] = {"lv2:toggled , pprops:trigger", "lv2:toggled", "lv2:integer", "lv2:integer , lv2:enumeration", ""};
+        pts.clear();
+        for (int x = c.lo; c.kind == OwnControl::kChoice && x <= c.hi; ++x)
+        {
+            std::string l;
+            if (id == kPatch) l = patches[x];
+            else if (id == kLayer) l = std::array{"As patch", "A only", "B only"}[x];
+            else if (id == kSeqRate) l = kRates[x].name;
+            else if (id == kMotionRate) l = x ? kRates[x - 1].name : "As patch";
+            else if (id == kSeqDirection) l = std::array{"Forward", "Backward", "Ping-pong", "Random"}[x];
+            else if (id == kMotion)
+                l = !x ? "None" : std::string(x > n_lfos ? "B" : "A") + ((x - 1) % n_lfos < n_lfos_voice ? " LFO " : " S-LFO ") + std::to_string((x - 1) % n_lfos_voice + 1);
+            else l = note(x);
+            pts.push_back({(float)x, l});
+        }
+        port(c.symbol, c.name, c.def, c.lo, c.hi, props[c.kind], c.group, pts);
+        ownCsv << kOwnNrpn + i << ',' << c.symbol << ",\"" << c.name << "\"," << c.lo << ',' << c.hi << '\n';
+    }
 
     for (int i = 0; i < n_total_params; ++i)
     {
@@ -142,8 +161,12 @@ int main(int, char **v)
         port("macro" + n, "Macro " + n, s->getMacroParameterTarget01(i), 0, 1, "", "Macros", {});
         csv << n_total_params + i << ",macro" << n << ",\"Macro " << n << "\",0,1\n";
     }
-    o << "    lv2:port [ a lv2:OutputPort , lv2:ControlPort ; lv2:index " << idx++
-      << " ; lv2:symbol \"load\" ; lv2:name \"CPU Load\" ; lv2:default 0.0 ; lv2:minimum 0.0 ; lv2:maximum 200.0 ] ;\n";
+    csv << ownCsv.str();
+    const std::tuple<const char *, const char *, int> outs[] = {{"load", "CPU Load", 200}, {"seq_position", "Seq Position", 17},
+        {"motion_found", "Motion Sequences Found", (1 << 2 * n_lfos) - 1}, {"motion_moves", "Motion Moves", 3}};
+    for (auto &[sym, name, hi] : outs)
+        o << "    lv2:port [ a lv2:OutputPort , lv2:ControlPort ; lv2:index " << idx++ << " ; lv2:symbol \"" << sym
+          << "\" ; lv2:name \"" << name << "\" ; lv2:default 0.0 ; lv2:minimum 0.0 ; lv2:maximum " << hi << ".0 ] ;\n";
     o << "    rdfs:seeAlso <manifest.ttl> .\n\n";
     for (auto &[name, g] : groups)
         o << "<urn:guky667:surge-xt#" << g.second << "> a pg:InputGroup ; lv2:index " << g.first << " ; lv2:name \""

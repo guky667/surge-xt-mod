@@ -1,5 +1,6 @@
 // Loads the bundle the way mod-host does and checks the behaviour a player relies on.
 // host_test <surge-xt.so> <bundle dir>
+#include <bit>
 #include <dlfcn.h>
 #include <lv2/core/lv2.h>
 #include <lv2/atom/atom.h>
@@ -23,8 +24,8 @@ static LV2_URID mapUri(LV2_URID_Map_Handle, const char *u) { return urids.emplac
 static std::map<std::string, int> sym;
 static std::vector<float> defaults;
 static int fails = 0;
-static constexpr int kFirst = 12;    // the first parameter port, after audio, MIDI and the plugin's own controls
-static int kLoad = 0;                // the CPU meter, an output
+static int kFirst = 0;               // the first parameter port, after audio, MIDI and the plugin's own controls
+static std::map<std::string, int> outs;     // control outputs
 static void check(bool ok, const char *what) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what); fails += !ok; }
 
 struct Inst
@@ -54,6 +55,7 @@ struct Inst
     ~Inst() { d->deactivate(h); d->cleanup(h); }
     void midi(int a, int b, int c) { pending.push_back({(uint8_t)a, (uint8_t)b, (uint8_t)c}); }
     float &operator[](const char *s) { return ctl.at(sym.at(s)); }
+    float meter(const char *s) { return ctl.at(outs.at(s)); }
     double run(int blocks, bool realtime = false)
     {
         double e = 0; busiest = total = 0;
@@ -80,6 +82,20 @@ struct Inst
     }
 };
 
+using Store = std::map<LV2_URID, std::pair<std::vector<uint8_t>, LV2_URID>>;
+static const LV2_State_Interface *state(Inst &i) { return (const LV2_State_Interface *)i.d->extension_data(LV2_STATE__interface); }
+static void save(Inst &i, Store &store)
+{
+    state(i)->save(i.h, [](LV2_State_Handle h, uint32_t k, const void *p, size_t n, uint32_t ty, uint32_t) {
+        (*(Store *)h)[k] = {std::vector<uint8_t>((const uint8_t *)p, (const uint8_t *)p + n), ty}; return LV2_STATE_SUCCESS; }, &store, 0, nullptr);
+}
+static void load(Inst &i, Store &store)
+{
+    state(i)->restore(i.h, [](LV2_State_Handle h, uint32_t k, size_t *n, uint32_t *ty, uint32_t *fl) -> const void * {
+        auto &s = *(Store *)h; if (!s.count(k)) return nullptr;
+        *n = s[k].first.size(); *ty = s[k].second; *fl = 0; return s[k].first.data(); }, &store, 0, nullptr);
+}
+
 int main(int, char **v)
 {
     const std::string bundle = v[2];
@@ -88,10 +104,11 @@ int main(int, char **v)
     std::smatch m;
     for (std::string l; std::getline(f, l);)
         if (std::regex_search(l, m, re) && l.find("lv2:port") != std::string::npos)
-            (m[2] == "load" ? kLoad = std::stoi(m[1]) : sym[m[2]] = std::stoi(m[1])), defaults.push_back(m[3].matched ? std::stof(m[3]) : 0);
+            (l.find("lv2:OutputPort") == l.npos || l.find("AudioPort") != l.npos ? sym : outs)[m[2]] = std::stoi(m[1]), defaults.push_back(m[3].matched ? std::stof(m[3]) : 0);
     void *lib = dlopen(v[1], RTLD_NOW);
     if (!lib) { puts(dlerror()); return 1; }
     auto d = ((LV2_Descriptor_Function)dlsym(lib, "lv2_descriptor"))(0);
+    kFirst = sym.at("volume_FX1");
     printf("%zu ports\n", defaults.size());
 
     auto t = std::chrono::steady_clock::now();
@@ -139,19 +156,12 @@ int main(int, char **v)
     const int before = a.requests; a.run(100);
     check(a.requests == before, "ports settle after a patch change");
     a["a_osc1_pitch"] = 7; a["macro1"] = .25f; a.run(20);
-    using Store = std::map<LV2_URID, std::pair<std::vector<uint8_t>, LV2_URID>>;
-    Store store;
-    auto si = (const LV2_State_Interface *)d->extension_data(LV2_STATE__interface);
-    si->save(a.h, [](LV2_State_Handle h, uint32_t k, const void *p, size_t n, uint32_t ty, uint32_t) {
-        (*(Store *)h)[k] = {std::vector<uint8_t>((const uint8_t *)p, (const uint8_t *)p + n), ty}; return LV2_STATE_SUCCESS; }, &store, 0, nullptr);
-    auto get = [](LV2_State_Handle h, uint32_t k, size_t *n, uint32_t *ty, uint32_t *fl) -> const void * {
-        auto &s = *(Store *)h; if (!s.count(k)) return nullptr;
-        *n = s[k].first.size(); *ty = s[k].second; *fl = 0; return s[k].first.data(); };
+    Store store; save(a, store);
     for (int order = 0; order < 2; ++order)
     {
         Inst b(d, bundle);
         if (order) { for (size_t i = 5; i < a.ctl.size(); ++i) b.ctl[i] = a.ctl[i]; b.run(3); }
-        si->restore(b.h, get, &store, 0, nullptr);
+        load(b, store);
         if (!order) for (size_t i = 5; i < a.ctl.size(); ++i) b.ctl[i] = a.ctl[i];
         b.run(200, true);
         int diff = 0;
@@ -188,6 +198,83 @@ int main(int, char **v)
         printf("     velocity 20: %.4f, 127: %.4f, 20 with Max Velocity: %.4f\n", soft, hard, forced);
         check(soft < hard * .7 && fabs(forced / hard - 1) < .1, "Max Velocity plays soft notes at full level");
     }
+    // The sequencer in the plugin
+    {
+        Inst p(d, bundle); p["seq_run"] = 1; p["seq_rate"] = 7; p.run(10);
+        check(p.run(50) < 1e-6 && p.meter("seq_position") == 0, "the sequencer waits for a key");
+        p.midi(0x90, 48, 100); std::map<int, int> seen;
+        for (int i = 0; i < 400; ++i) { p.run(1); seen[p.meter("seq_position")]++; }
+        check(seen.size() == 16 && !seen.count(0), "it walks all 16 steps");
+        p.midi(0x80, 48, 0); p.run(500);
+        check(p.run(50) < 1e-5 && p.meter("seq_position") == 0, "and stops with the key");
+        p["seq_hold"] = 1; p.run(5); p.midi(0x90, 48, 100); p.midi(0x80, 48, 0); p.run(500);
+        check(p.run(100) > 1e-3, "Hold keeps it going");
+        p["patch"] = 60; p.run(400, true);
+        check(p.run(200) > 1e-3, "it goes on through a patch change");
+        p["panic"] = 1; p.run(1); p["panic"] = 0; p.run(20);
+        check(p.run(200) < 1e-6, "PANIC stops it");
+        p.midi(0x90, 48, 100); p.midi(0x80, 48, 0); p.run(100); p["seq_run"] = 0; p.run(3000);
+        check(p.run(50) < 1e-4, "so does switching it off");
+
+        // Recording: keys, the Rest control and the sustain pedal. The first key is the root.
+        p["seq_record"] = 1; p.run(5);
+        for (int n : {60, 63, -1, 72})
+        {
+            if (n < 0) { p["seq_rest"] = 1; p.run(1); p["seq_rest"] = 0; }
+            else p.midi(0x90, n, 100), p.midi(0x80, n, 0);
+            p.run(5);
+        }
+        p.midi(0xb0, 64, 127); p.midi(0xb0, 64, 0); p.run(5); p["seq_record"] = 0; p.run(8);
+        check(p["seq_step1"] == 0 && p["seq_step2"] == 3 && p["seq_step3"] == -25 && p["seq_step4"] == 12 &&
+              p["seq_step5"] == -25 && p["seq_length"] == 5, "recording a sequence from the keys");
+        p["seq_edit_step"] = 2; p.run(8); check(p["seq_edit_note"] == 3, "Edit Step shows the step's note");
+        p["seq_edit_note"] = 5; p.run(8); check(p["seq_step2"] == 5 && p["seq_step1"] == 0, "Edit Note changes that step");
+        p["seq_step2"] = 7; p.run(8); check(p["seq_edit_note"] == 7, "and follows it");
+
+        p["patch"] = 0; p.run(400, true);
+        p["patch_next"] = 1; p.run(1); p["patch_next"] = 0; p.run(400, true);
+        check(p["patch"] == 1, "next patch");
+        for (int k = 0; k < 2; ++k) { p["patch_prev"] = 1; p.run(1); p["patch_prev"] = 0; p.run(400, true); }
+        check(p["patch"] == 640, "previous patch wraps round");
+        const int n = 1000 + sym.at("seq_length") - sym.at("panic");
+        p.midi(0xb0, 99, n >> 7); p.midi(0xb0, 98, n & 127); p.midi(0xb0, 6, 127); p.run(8);
+        check(p["seq_length"] == 16, "NRPN moves the plugin's own controls");
+    }
+    // Motion: the patch's own sequences
+    {
+        Inst p(d, bundle); p.run(200);
+        check(p["motion"] == 0 && p.meter("motion_found") == 0, "Init Saw has no motion");
+        auto lanes = [](Inst &i) { return std::popcount((unsigned)i.meter("motion_found")); };
+        for (std::string kind : {"motion_filter", "motion_pitch", "motion_volume"})
+        {
+            p[kind.c_str()] = 1; p.run(1); p[kind.c_str()] = 0; p.run(200);
+            p.midi(0x90, 48, 100); p.run(47);
+            double l[4]; for (auto &x : l) x = p.run(47);
+            p.midi(0x80, 48, 0); p.run(1000);
+            printf("     %s: lane %g, moves %g, levels %.3f %.3f %.3f %.3f\n", kind.c_str(), p["motion"], p.meter("motion_moves"), l[0], l[1], l[2], l[3]);
+            check(p["motion"] > 0 && p["motion_rate"] == 6 && p["motion_step3"] != p["motion_step4"], (kind + " adds a sequence").c_str());
+        }
+        check(p.meter("motion_moves") == 3 && lanes(p) == 3, "three sequences, the last moves the volume");
+        p["motion_step5"] = 1; p.run(8); check(p["motion_step5"] == 0, "volume steps can't boost");
+        p["motion_step5"] = -.5f; p["motion_length"] = 7; p.run(8);
+        Store store; save(p, store);
+        Inst r(d, bundle); r.run(20); load(r, store); r.run(200);
+        check(r["motion"] > 0 && lanes(r) == 3, "motion comes back with the pedalboard");
+        r["motion"] = p["motion"]; r.run(50);
+        check(r["motion_step5"] == -.5f && r["motion_length"] == 7, "with its steps");
+        p["motion_remove"] = 1; p.run(1); p["motion_remove"] = 0; p.run(200);
+        check(lanes(p) == 2 && p["motion"] > 0 && p["motion_step5"] != -.5f, "removing one shows another");
+        std::ifstream list(bundle + "/patches.txt");
+        int n = 0, some = 0, all = 0;
+        for (std::string l; std::getline(list, l); ++n)
+            if (l.rfind("Sequences/", 0) == 0 && n % 5 == 0)
+            {
+                p["patch"] = n; p.run(30); p.run(60, true); p.run(200);
+                ++all; some += p["motion"] > 0;
+            }
+        printf("     motion found in %d of %d Sequences patches\n", some, all);
+        check(some > all / 2, "factory sequences show up");
+    }
     // The Lighten group, on a patch that plays both scenes at once.
     {
         const int dual = 63;            // Brass/JX-10 Double Brass
@@ -207,7 +294,7 @@ int main(int, char **v)
         p.run(300); p["layer"] = 2; check(p.run(200) > 1e-3, "dropping a layer under held notes");
         p.midi(0x80, 48, 0); p.midi(0x80, 52, 0); p.midi(0x80, 55, 0); p.run(4000);
         check(p.run(50) < 1e-4, "no note hangs after dropping a layer");
-        check(p.ctl[kLoad] > 0 && p.ctl[kLoad] < 100, "the load meter moves");
+        check(p.meter("load") > 0 && p.meter("load") < 100, "the load meter moves");
     }
     a.midi(0x90, 48, 100); a.midi(0x90, 55, 100); a.midi(0x90, 60, 100); a.midi(0x90, 64, 100);
     a.run(400);
