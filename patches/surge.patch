@@ -1,0 +1,180 @@
+diff --git a/src/common/Parameter.h b/src/common/Parameter.h
+index a5d0914..75e33f4 100644
+--- a/src/common/Parameter.h
++++ b/src/common/Parameter.h
+@@ -528,8 +528,6 @@ class Parameter
+     ParameterIDCounter::promise_ptr_t id_promise{};
+ 
+     int id{};
+-    char name[NAMECHARS]{}, dispname[NAMECHARS]{}, name_storage[NAMECHARS]{}, fullname[NAMECHARS]{};
+-    char ui_identifier[NAMECHARS]{};
+     bool modulateable{};
+     int valtype = 0;
+     int scene{}; // 0 = patch, 1 = scene A, 2 = scene B
+@@ -555,6 +553,11 @@ class Parameter
+     // convolution IR has to be rebuilt), so a UI can choose to send values less often
+     bool expensive_to_change{};
+ 
++    // The names come after the values above, which the audio thread reads all the time and
++    // which now share a cache line or two.
++    char name[NAMECHARS]{}, dispname[NAMECHARS]{}, name_storage[NAMECHARS]{}, fullname[NAMECHARS]{};
++    char ui_identifier[NAMECHARS]{};
++
+     enum ParamDisplayType
+     {
+         Custom,
+diff --git a/src/common/SurgePatch.cpp b/src/common/SurgePatch.cpp
+index c77b4ff..5918746 100644
+--- a/src/common/SurgePatch.cpp
++++ b/src/common/SurgePatch.cpp
+@@ -1037,19 +1037,30 @@ void SurgePatch::init_default_values()
+ 
+ SurgePatch::~SurgePatch() { free(patchptr); }
+ 
++void SurgePatch::refreshValues(pdata *values, int count, int firstParam, int &phase)
++{
++    int from = 0, to = count;
++    if (valueCopiesPending <= 0)
++    {
++        from = count * phase / 4;
++        to = count * (phase + 1) / 4;
++        phase = (phase + 1) & 3;
++    }
++    for (int i = from; i < to; i++)
++        values[i].i = param_ptr[i + firstParam]->val.i;
++}
++
+ void SurgePatch::copy_scenedata(pdata *d, pdata *dUnmod, int scene)
+ {
+ 
+     int s = scene_start[scene];
+-    for (int i = 0; i < n_scene_params; i++)
+-    {
+-        // if (param_ptr[i+s]->valtype == vt_float)
+-        // d[i].f = param_ptr[i+s]->val.f;
+-        d[i].i = param_ptr[i + s]->val.i;
++    refreshValues(sceneValues[scene], n_scene_params, s, sceneValuePhase[scene]);
++    memcpy(d, sceneValues[scene], sizeof(sceneValues[scene]));
+ 
+-        if (param_ptr[i + s]->ctrlgroup == cg_OSC)
+-            dUnmod[i].f = d[i].f;
+-    }
++    // only the oscillators read the unmodulated values
++    const int firstOsc = this->scene[scene].osc[0].type.param_id_in_scene;
++    const int lastOsc = this->scene[scene].osc[n_oscs - 1].retrigger.param_id_in_scene;
++    memcpy(dUnmod + firstOsc, d + firstOsc, (lastOsc - firstOsc + 1) * sizeof(pdata));
+ 
+     for (int i = 0; i < paramModulationCount; ++i)
+     {
+@@ -1081,11 +1092,8 @@ void SurgePatch::copy_scenedata(pdata *d, pdata *dUnmod, int scene)
+ 
+ void SurgePatch::copy_globaldata(pdata *d)
+ {
+-    for (int i = 0; i < n_global_params; i++)
+-    {
+-        // if (param_ptr[i]->valtype == vt_float)
+-        d[i].i = param_ptr[i]->val.i; // int is safer (no exceptions or anything)
+-    }
++    refreshValues(globalValues, n_global_params, 0, globalValuePhase);
++    memcpy(d, globalValues, sizeof(globalValues));
+ 
+     for (int i = 0; i < paramModulationCount; ++i)
+     {
+diff --git a/src/common/SurgeStorage.h b/src/common/SurgeStorage.h
+index bf46a11..bdcd9cf 100644
+--- a/src/common/SurgeStorage.h
++++ b/src/common/SurgeStorage.h
+@@ -1389,6 +1389,16 @@ class SurgePatch
+     pdata scenedata[n_scenes][n_scene_params];
+     pdata scenedataOrig[n_scenes][n_scene_params];
+     pdata globaldata[n_global_params];
++
++    // Reading every Parameter in every block costs a cache line each, more than a small CPU's
++    // whole L1. So keep packed copies and refresh a quarter of them per block, or all of them
++    // for a few blocks after a known change.
++    static constexpr int fullCopyBlocks = 8;
++    std::atomic<int> valueCopiesPending{fullCopyBlocks};
++    void valuesChanged() { valueCopiesPending = fullCopyBlocks; }
++    pdata sceneValues[n_scenes][n_scene_params]{}, globalValues[n_global_params]{};
++    int sceneValuePhase[n_scenes]{}, globalValuePhase{0};
++    void refreshValues(pdata *values, int count, int firstParam, int &phase);
+     void *patchptr;
+     SurgeStorage *storage;
+ 
+diff --git a/src/common/SurgeSynthesizer.cpp b/src/common/SurgeSynthesizer.cpp
+index fc14d5d..1906771 100644
+--- a/src/common/SurgeSynthesizer.cpp
++++ b/src/common/SurgeSynthesizer.cpp
+@@ -3029,6 +3029,7 @@ bool SurgeSynthesizer::setParameter01(long index, float value, bool external, bo
+         oldval.i = storage.getPatch().param_ptr[index]->val.i;
+ 
+         storage.getPatch().param_ptr[index]->set_value_f01(value, force_integer);
++        storage.getPatch().valuesChanged();
+ 
+         {
+             auto p = storage.getPatch().param_ptr[index];
+@@ -4744,6 +4745,7 @@ void SurgeSynthesizer::processControl()
+             bool cont = mc->process_block_until_close(0.001f);
+             int id = mc->id;
+             storage.getPatch().param_ptr[id]->set_value_f01(mc->get_output(0));
++            storage.getPatch().valuesChanged();
+             if (!cont)
+             {
+                 mControlInterpolatorUsed[i] = false;
+@@ -4751,6 +4753,9 @@ void SurgeSynthesizer::processControl()
+         }
+     }
+ 
++    if (storage.getPatch().valueCopiesPending > 0)
++        storage.getPatch().valueCopiesPending--;
++
+     // Update keys if we are bound
+     prepareModsourceDoProcess((playA ? 1 : 0) | (playB ? 2 : 0));
+ 
+diff --git a/src/common/dsp/SurgeVoice.cpp b/src/common/dsp/SurgeVoice.cpp
+index 9ed8e6c..abf28bf 100644
+--- a/src/common/dsp/SurgeVoice.cpp
++++ b/src/common/dsp/SurgeVoice.cpp
+@@ -245,7 +245,11 @@ SurgeVoice::SurgeVoice(SurgeStorage *storage, SurgeSceneStorage *oscene, pdata *
+         osctype[i] = -1;
+     }
+ 
+-    memset(&FBP, 0, sizeof(FBP));
++    const auto afterDelay = offsetof(decltype(FBP), Delay) + sizeof(FBP.Delay);
++    memset(&FBP, 0, offsetof(decltype(FBP), Delay));
++    memset((char *)&FBP + afterDelay, 0, sizeof(FBP) - afterDelay);
++    for (auto &c : combDelayCleared)
++        c = false;
+     sampleRateReset();
+ 
+     polyAftertouchSource = ControllerModulationSource(storage->smoothingMode);
+@@ -627,6 +631,17 @@ void SurgeVoice::switch_toggled()
+             }
+ 
+             CM[u].Reset();
++
++            const auto type = static_cast<sst::filters::FilterType>(FBP.FU[u].type);
++            if (type == sst::filters::fut_comb_pos || type == sst::filters::fut_comb_neg)
++            {
++                for (int unit : {u, u + 2})
++                {
++                    if (!combDelayCleared[unit])
++                        memset(FBP.Delay[unit], 0, sizeof(FBP.Delay[unit]));
++                    combDelayCleared[unit] = true;
++                }
++            }
+         }
+     }
+ }
+diff --git a/src/common/dsp/SurgeVoice.h b/src/common/dsp/SurgeVoice.h
+index 510e5e6..dff6f3e 100644
+--- a/src/common/dsp/SurgeVoice.h
++++ b/src/common/dsp/SurgeVoice.h
+@@ -273,6 +273,7 @@ class alignas(16) SurgeVoice
+             float R[sst::waveshapers::n_waveshaper_registers];
+         } WS[2];
+     } FBP;
++    bool combDelayCleared[4]; // clearing 64 KB for every note is only worth it for comb filters
+     sst::filters::FilterCoefficientMaker<SurgeStorage> CM[2];
+ 
+     // data

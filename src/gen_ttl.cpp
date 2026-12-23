@@ -40,6 +40,7 @@ int main(int, char **v)
 @prefix midi:  <http://lv2plug.in/ns/ext/midi#> .
 @prefix pg:    <http://lv2plug.in/ns/ext/port-groups#> .
 @prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .
 @prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix rsz:   <http://lv2plug.in/ns/ext/resize-port#> .
 @prefix state: <http://lv2plug.in/ns/ext/state#> .
@@ -84,6 +85,7 @@ int main(int, char **v)
     std::vector<std::pair<float, std::string>> pts;
     for (size_t i = 0; i < patches.size(); ++i)
         pts.push_back({(float)i, patches[i]});
+    port("panic", "PANIC", 0, 0, 1, "lv2:toggled , pprops:trigger", "Patch", {});
     port("patch", "Patch", 0, 0, patches.size() - 1, "lv2:integer , lv2:enumeration", "Patch", pts);
 
     for (int i = 0; i < n_total_params; ++i)

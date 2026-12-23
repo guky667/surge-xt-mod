@@ -20,6 +20,9 @@ if [ ! -e "$WORK/.surge-$SURGE_COMMIT" ]; then
     git -C "$S" fetch -q --depth 1 https://github.com/surge-synthesizer/surge.git $SURGE_COMMIT
     git -C "$S" checkout -q FETCH_HEAD
     git -C "$S" submodule update -q --init --recursive --depth 1 --jobs 4
+    # Memory layout changes that make the engine lighter on small CPUs. They don't change the sound.
+    git -C "$S" apply "$ROOT/patches/surge.patch"
+    git -C "$S/libs/sst/sst-effects" apply "$ROOT/patches/sst-effects.patch"
     touch "$WORK/.surge-$SURGE_COMMIT"
 fi
 

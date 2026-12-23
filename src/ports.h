@@ -3,7 +3,7 @@
 #include "SurgeSynthesizer.h"
 
 namespace r3 {
-enum { kInL, kInR, kOutL, kOutR, kEvents, kPatch, kFirstParam };   // parameters, then the 8 macros
+enum { kInL, kInR, kOutL, kOutR, kEvents, kPanic, kPatch, kFirstParam };   // parameters, then the 8 macros
 
 static constexpr int kMacros = n_customcontrollers;
 static constexpr int kControls = n_total_params + kMacros;

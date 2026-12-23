@@ -1,0 +1,59 @@
+diff --git a/include/sst/effects/Reverb1.h b/include/sst/effects/Reverb1.h
+index da14088..c2cf7aa 100644
+--- a/include/sst/effects/Reverb1.h
++++ b/include/sst/effects/Reverb1.h
+@@ -126,7 +126,10 @@ template <typename FXConfig> struct Reverb1 : core::EffectTemplateBase<FXConfig>
+ 
+     float delay_pan_L alignas(16)[rev_taps], delay_pan_R alignas(16)[rev_taps];
+     float delay_fb alignas(16)[rev_taps];
+-    float delay alignas(16)[rev_taps * max_rev_dly];
++    // One contiguous line per tap, so that neighbouring samples share cache lines. The extra
++    // 80 floats keep the lines from landing on the same cache sets.
++    static constexpr int tap_stride = max_rev_dly + 80;
++    float delay alignas(16)[rev_taps * tap_stride];
+     float out_tap alignas(16)[rev_taps];
+     float predelay alignas(16)[max_rev_dly];
+     int delay_time alignas(16)[rev_taps];
+@@ -137,7 +140,7 @@ template <typename FXConfig> struct Reverb1 : core::EffectTemplateBase<FXConfig>
+     void clear_buffers()
+     {
+         mech::clear_block<max_rev_dly>(predelay);
+-        mech::clear_block<rev_taps * max_rev_dly>(delay);
++        mech::clear_block<rev_taps * tap_stride>(delay);
+     }
+ 
+     void loadpreset(int id);
+@@ -257,17 +260,17 @@ inline void Reverb1<FXConfig>::processBlock(float *__restrict dataL, float *__re
+         {
+             int dp = (delay_pos - (delay_time[t] >> 8));
+             // float newa = delay[t + ((dp & (max_rev_dly-1))<<rev_tap_bits)];
+-            auto newa = SIMD_MM(load_ss)(&delay[t + ((dp & (max_rev_dly - 1)) << rev_tap_bits)]);
++            auto newa = SIMD_MM(load_ss)(&delay[t * tap_stride + (dp & (max_rev_dly - 1))]);
+             dp = (delay_pos - (delay_time[t + 1] >> 8));
+             auto newb =
+-                SIMD_MM(load_ss)(&delay[t + 1 + ((dp & (max_rev_dly - 1)) << rev_tap_bits)]);
++                SIMD_MM(load_ss)(&delay[(t + 1) * tap_stride + (dp & (max_rev_dly - 1))]);
+             dp = (delay_pos - (delay_time[t + 2] >> 8));
+             newa = SIMD_MM(unpacklo_ps)(newa, newb); // a,b,0,0
+             auto newc =
+-                SIMD_MM(load_ss)(&delay[t + 2 + ((dp & (max_rev_dly - 1)) << rev_tap_bits)]);
++                SIMD_MM(load_ss)(&delay[(t + 2) * tap_stride + (dp & (max_rev_dly - 1))]);
+             dp = (delay_pos - (delay_time[t + 3] >> 8));
+             auto newd =
+-                SIMD_MM(load_ss)(&delay[t + 3 + ((dp & (max_rev_dly - 1)) << rev_tap_bits)]);
++                SIMD_MM(load_ss)(&delay[(t + 3) * tap_stride + (dp & (max_rev_dly - 1))]);
+             newc = SIMD_MM(unpacklo_ps)(newc, newd);    // c,d,0,0
+             auto new4 = SIMD_MM(movelh_ps)(newa, newc); // a,b,c,d
+ 
+@@ -305,7 +308,10 @@ inline void Reverb1<FXConfig>::processBlock(float *__restrict dataL, float *__re
+             auto ot = SIMD_MM(load_ps)(&out_tap[t]);
+             auto dfb = SIMD_MM(load_ps)(&delay_fb[t]);
+             auto a = SIMD_MM(mul_ps)(dfb, SIMD_MM(add_ps)(fb4, ot));
+-            SIMD_MM(store_ps)(&delay[(delay_pos << rev_tap_bits) + t], a);
++            float a4 alignas(16)[4];
++            SIMD_MM(store_ps)(a4, a);
++            for (int i = 0; i < 4; i++)
++                delay[(t + i) * tap_stride + delay_pos] = a4[i];
+             L = SIMD_MM(add_ps)(L, SIMD_MM(mul_ps)(ot, SIMD_MM(load_ps)(&delay_pan_L[t])));
+             R = SIMD_MM(add_ps)(R, SIMD_MM(mul_ps)(ot, SIMD_MM(load_ps)(&delay_pan_R[t])));
+         }

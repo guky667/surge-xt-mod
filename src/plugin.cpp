@@ -16,6 +16,9 @@
 #include <lv2/urid/urid.h>
 #include "control-input-port-change-request.h"
 
+#include <link.h>
+#include <sys/mman.h>
+
 #include <chrono>
 #include <fstream>
 #include <thread>
@@ -33,14 +36,15 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     const float *audioIn[2]{};
     float *audioOut[2]{};
     const LV2_Atom_Sequence *events{};
-    const float *ctl[1 + kControls]{};          // patch, parameters, macros
+    const float *panic{}, *patch{};
+    const float *ctl[kControls]{};              // parameters, macros
 
     float lastPort[kControls]{};                // what the port held when last looked at
     float lastEngine[kControls]{};              // what the engine held when last looked at
     bool normalised[n_total_params]{};
     int fxDisable = -1;
-    int lastPatch = 0, scan = 0, pos = 0;
-    bool loading = false, first = true;
+    int lastPatch = 0, scanPorts = 0, scanEngine = 0, pos = 0;
+    bool loading = false, first = true, panicDown = false;
     struct { uint8_t lsb = 127, msb = 127, coarse = 0; bool active = false; } nrpn[16];
 
     const LV2_ControlInputPort_Change_Request *request{};
@@ -119,7 +123,11 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
 
     void syncPorts()
     {
-        const int want = (int)lrintf(*ctl[0]);
+        const int want = (int)lrintf(*patch);
+        const bool down = *panic > 0.5f;
+        if (down && !panicDown)
+            synth->allSoundOff();       // quick fade, then every voice, key and effect tail is cleared
+        panicDown = down;
         if (first)
         {
             // Ports a pedalboard has already set differ from the engine and are applied below.
@@ -136,9 +144,11 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             loading = false;
         }
 
-        for (int i = 0; i < kControls; ++i)
+        // Every port sits in its own cache line, so look at a quarter of them per call.
+        const int portsEnd = std::min(kControls, scanPorts + kControls / 4 + 1);
+        for (int i = scanPorts; i < portsEnd; ++i)
         {
-            const float v = *ctl[1 + i];
+            const float v = *ctl[i];
             if (fabsf(v - lastPort[i]) > 1e-5f)
             {
                 lastPort[i] = v;
@@ -146,12 +156,13 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
                 lastEngine[i] = engineValue(i);
             }
         }
+        scanPorts = portsEnd == kControls ? 0 : portsEnd;
         // The other direction: a patch, NRPN or Surge's own MIDI map moved a parameter.
-        // Spread over blocks so a patch change doesn't hit the host all at once.
-        for (int k = 0; k < 64; ++k)
+        // Spread over blocks so it stays cheap and a patch change doesn't hit the host at once.
+        for (int k = 0; k < 16; ++k)
         {
-            const int i = scan;
-            scan = (scan + 1) % kControls;
+            const int i = scanEngine;
+            scanEngine = (scanEngine + 1) % kControls;
             const float e = engineValue(i);
             if (fabsf(e - lastEngine[i]) <= 1e-6f)
                 continue;
@@ -159,7 +170,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             if (request)
             {
                 request->request_change(request->handle, kFirstParam + i, e);
-                lastPort[i] = *ctl[1 + i];
+                lastPort[i] = *ctl[i];
             }
         }
     }
@@ -297,6 +308,28 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     }
 };
 
+// Loads the plugin's own code into memory now, instead of from flash the first time a note
+// or a new patch needs it.
+int preloadCode(dl_phdr_info *info, size_t, void *)
+{
+    const auto here = (ElfW(Addr))&preloadCode;
+    auto each = [info](auto f) {
+        for (int i = 0; i < info->dlpi_phnum; ++i)
+            if (const auto &h = info->dlpi_phdr[i]; h.p_type == PT_LOAD && (h.p_flags & PF_R))
+                f(info->dlpi_addr + h.p_vaddr, info->dlpi_addr + h.p_vaddr + h.p_memsz);
+    };
+    bool ours = false;
+    each([&](auto from, auto to) { ours |= here >= from && here < to; });
+    if (ours)
+        each([](auto from, auto to) {
+            from &= ~(ElfW(Addr))4095;
+            mlock((const void *)from, to - from);
+            for (auto a = from; a < to; a += 4096)
+                (void)*(volatile const char *)a;
+        });
+    return 0;
+}
+
 LV2_Handle instantiate(const LV2_Descriptor *, double rate, const char *path,
                        const LV2_Feature *const *features)
 {
@@ -331,6 +364,7 @@ LV2_Handle instantiate(const LV2_Descriptor *, double rate, const char *path,
 
     try
     {
+        dl_iterate_phdr(preloadCode, nullptr);
         p->bundle = path;
         const std::string data = p->bundle + "/data";
         std::ifstream list(p->bundle + "/patches.txt");
@@ -365,8 +399,12 @@ void connect(LV2_Handle h, uint32_t port, void *data)
         p->audioOut[port - kOutL] = (float *)data;
     else if (port == kEvents)
         p->events = (const LV2_Atom_Sequence *)data;
+    else if (port == kPanic)
+        p->panic = (const float *)data;
+    else if (port == kPatch)
+        p->patch = (const float *)data;
     else if (port < (uint32_t)kPortCount)
-        p->ctl[port - kPatch] = (const float *)data;
+        p->ctl[port - kFirstParam] = (const float *)data;
 }
 
 void activate(LV2_Handle h) { ((Plugin *)h)->synth->audio_processing_active = true; }

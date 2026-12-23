@@ -23,6 +23,7 @@ static LV2_URID mapUri(LV2_URID_Map_Handle, const char *u) { return urids.emplac
 static std::map<std::string, int> sym;
 static std::vector<float> defaults;
 static int fails = 0;
+static constexpr int kFirst = 7;     // the first parameter port, after audio, MIDI, panic and patch
 static void check(bool ok, const char *what) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what); fails += !ok; }
 
 struct Inst
@@ -108,12 +109,12 @@ int main(int, char **v)
     printf("     rms %.4f -> %.4f\n", open, closed);
     check(closed < open * 0.8, "closing the filter from its port is audible");
 
-    // NRPN: parameter number = port index - 6
+    // NRPN: parameter number = port index - kFirst
     auto nrpn = [&](Inst &i, const char *s, int val) {
-        const int n = sym.at(s) - 6;
+        const int n = sym.at(s) - kFirst;
         i.midi(0xb0, 99, n >> 7); i.midi(0xb0, 98, n & 127); i.midi(0xb0, 6, val >> 7); i.midi(0xb0, 38, val & 127); };
     nrpn(a, "a_filter1_cutoff", 16383); nrpn(a, "macro3", 8192); nrpn(a, "volume", 0);
-    a.run(40);
+    a.run(60);
     check(a["a_filter1_cutoff"] == 70, "NRPN moves the cutoff port to its top");
     check(fabsf(a["macro3"] - .5f) < .01f, "NRPN moves a macro");
     check(a["volume"] == -48, "NRPN moves the volume port");
@@ -124,7 +125,7 @@ int main(int, char **v)
     {
         Inst s(d, bundle); s.run(10); s.midi(0x90, 48, 100); bool finite = true;
         for (auto &[n, i] : sym)
-            if (i > 5) for (float x : {0.f, 1.f, defaults[i]}) { s.ctl[i] = x; finite &= std::isfinite(s.run(1)); }
+            if (i >= kFirst) for (float x : {0.f, 1.f, defaults[i]}) { s.ctl[i] = x; finite &= std::isfinite(s.run(1)); }
         check(finite, "every parameter swept without NaN");
     }
 
@@ -153,7 +154,7 @@ int main(int, char **v)
         if (!order) for (size_t i = 5; i < a.ctl.size(); ++i) b.ctl[i] = a.ctl[i];
         b.run(200, true);
         int diff = 0;
-        for (auto &[n, i] : sym) if (i > 5 && fabsf(a.ctl[i] - b.ctl[i]) > 1e-3f) { if (diff++ < 5) printf("     %s %g vs %g\n", n.c_str(), a.ctl[i], b.ctl[i]); }
+        for (auto &[n, i] : sym) if (i >= kFirst && fabsf(a.ctl[i] - b.ctl[i]) > 1e-3f) { if (diff++ < 5) printf("     %s %g vs %g\n", n.c_str(), a.ctl[i], b.ctl[i]); }
         check(diff == 0 && b["patch"] == 60 && b["a_osc1_pitch"] == 7, order ? "pedalboard restore, ports first" : "pedalboard restore, state first");
     }
     if (getenv("PROFILE"))
@@ -166,6 +167,18 @@ int main(int, char **v)
             for (int n : {48, 55, 60, 64}) a.midi(0x80, n, 0);
             a.run(1500);
         }
+    }
+    // Notes that never get their note-off: panic silences them, and playing on still works.
+    {
+        Inst p(d, bundle); p.midi(0x90, 48, 100); p.midi(0x90, 52, 100); p.midi(0xb0, 64, 127);
+        check(p.run(100) > 1e-3, "stuck notes ring");
+        p["panic"] = 1; p.run(1); p["panic"] = 0; p.run(10);
+        check(p.run(50) < 1e-6, "panic silences them");
+        p.midi(0x90, 50, 100);
+        check(p.run(50) > 1e-3, "notes play after panic");
+        // released while a new patch loads
+        p["patch"] = 60; p.run(8, true); p.midi(0x80, 50, 0); p.run(300, true); p.run(6000);
+        check(p.run(50) < 1e-4, "a note released during a patch change ends");
     }
     a.midi(0x90, 48, 100); a.midi(0x90, 55, 100); a.midi(0x90, 60, 100); a.midi(0x90, 64, 100);
     a.run(400);

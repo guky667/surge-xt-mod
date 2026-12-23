@@ -13,6 +13,7 @@ It's an instrument: it plays from MIDI notes. The audio inputs feed Surge's "Aud
 
 ## Controls
 
+- **PANIC** is the first control. Put it on a footswitch: one press silences every stuck note.
 - **Every parameter is a control:** 766 Surge parameters, the 8 macros and the patch (641 factory patches). Assign them to the Dwarf's knobs and switches, or MIDI-learn them, as with any plugin.
 - **NRPN:** every parameter also answers to a fixed NRPN number, listed in [`parameters.csv`](surge-xt.lv2/parameters.csv). CC 99 and 98 pick the number (high and low 7 bits), then CC 6 sets the value over the full range. Add CC 38 for 14-bit steps.
 - **Oscillator and effect parameters** ("Osc 1 Param 1", "FX 1 Param 1") run from 0 to 1, because what they do depends on the oscillator or effect type.
@@ -29,6 +30,7 @@ Surge is C++20, and the MOD builder's compiler is older than that. So `surge-xt.
 | `surge-xt.lv2/` | the bundle that gets installed, with Surge's factory patches and wavetables |
 | `src/plugin.cpp` | the LV2 plugin around the engine |
 | `src/gen_ttl.cpp` | writes the plugin's TTL and `parameters.csv` from the engine |
+| `patches/` | changes to Surge's memory layout that make it lighter on the Dwarf without changing its sound |
 | `tests/host.cpp` | loads the bundle like MOD's host and checks it |
 
 ## Licence
