@@ -105,3 +105,6 @@
 .mod-pedal.surge-xt{{{cns}}} .sx-screen,.mod-pedal.surge-xt{{{cns}}} .sx-cats,.mod-pedal.surge-xt{{{cns}}} .sx-list,.mod-pedal.surge-xt{{{cns}}} .sx-search,.mod-pedal.surge-xt{{{cns}}} .sx-bars{background:#0b0c0f;border-color:rgba(125,107,255,.45)}
 .mod-pedal.surge-xt{{{cns}}} .sx-side{background:rgba(11,12,15,.35)}
 .mod-pedal.surge-xt{{{cns}}} .sx-knob{width:56px;height:56px;margin-bottom:2px;background-image:url(/resources/knob.svg{{{ns}}});background-size:auto 56px}
+.mod-pedal.surge-xt{{{cns}}} .sx-row>div.sx-part{flex:0 0 26px;font-size:11px}
+.mod-pedal.surge-xt{{{cns}}} .sx-row>div.sx-part.out{opacity:.5}
+.mod-pedal.surge-xt{{{cns}}} .sx-row>div.sx-part.at{border-color:#97ff38;box-shadow:0 0 6px rgba(151,255,56,.4);opacity:1}

@@ -204,7 +204,10 @@ int main(int, char **v)
         check(p.run(50) < 1e-6 && p.meter("seq_position") == 0, "the sequencer waits for a key");
         p.midi(0x90, 48, 100); std::map<int, int> seen;
         for (int i = 0; i < 400; ++i) { p.run(1); seen[p.meter("seq_position")]++; }
-        check(seen.size() == 16 && !seen.count(0), "it walks all 16 steps");
+        check(seen.size() == 16 && !seen.count(0), "it walks 16 steps by default");
+        p["seq_length"] = 64; seen.clear();
+        for (int i = 0; i < 1600; ++i) { p.run(1); seen[p.meter("seq_position")]++; }
+        check(seen.size() == 64 && !seen.count(0), "and 64 when asked");
         p.midi(0x80, 48, 0); p.run(500);
         check(p.run(50) < 1e-5 && p.meter("seq_position") == 0, "and stops with the key");
         p["seq_hold"] = 1; p.run(5); p.midi(0x90, 48, 100); p.midi(0x80, 48, 0); p.run(500);
@@ -227,6 +230,11 @@ int main(int, char **v)
         p.midi(0xb0, 64, 127); p.midi(0xb0, 64, 0); p.run(5); p["seq_record"] = 0; p.run(8);
         check(p["seq_step1"] == 0 && p["seq_step2"] == 3 && p["seq_step3"] == -25 && p["seq_step4"] == 12 &&
               p["seq_step5"] == -25 && p["seq_length"] == 5, "recording a sequence from the keys");
+        p["seq_record"] = 1; p.run(5);
+        for (int i = 0; i < 64; ++i) { p.midi(0x90, 48 + i % 13, 100); p.midi(0x80, 48 + i % 13, 0); p.run(2); }
+        p.run(8);
+        check(p["seq_record"] == 0 && p["seq_length"] == 64 && p["seq_step64"] == 63 % 13 && p["seq_step17"] == 3, "recording stops by itself after 64 steps");
+        p["seq_step2"] = 3; p["seq_edit_step"] = 64; p.run(8); check(p["seq_edit_note"] == 63 % 13, "Edit Step reaches the last one");
         p["seq_edit_step"] = 2; p.run(8); check(p["seq_edit_note"] == 3, "Edit Step shows the step's note");
         p["seq_edit_note"] = 5; p.run(8); check(p["seq_step2"] == 5 && p["seq_step1"] == 0, "Edit Note changes that step");
         p["seq_step2"] = 7; p.run(8); check(p["seq_edit_note"] == 7, "and follows it");
@@ -238,7 +246,7 @@ int main(int, char **v)
         check(p["patch"] == 640, "previous patch wraps round");
         const int n = 1000 + sym.at("seq_length") - sym.at("panic");
         p.midi(0xb0, 99, n >> 7); p.midi(0xb0, 98, n & 127); p.midi(0xb0, 6, 127); p.run(8);
-        check(p["seq_length"] == 16, "NRPN moves the plugin's own controls");
+        check(p["seq_length"] == 64, "NRPN moves the plugin's own controls");
     }
     // Motion: the patch's own sequences
     {

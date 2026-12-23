@@ -19,11 +19,11 @@ Browse or search the factory patches, step through them with the arrows, and wat
 
 **Sequencer** plays notes. It works with any patch and stays as it is when you change patches.
 
-- With Play on, the keys you hold run through up to 16 steps, transposed to each key. Chords work too. Hold, or the sustain pedal, keeps it going.
-- With Record on, each key you press fills the next step. The first key is the root. Rest, or the sustain pedal, leaves a step empty. Record switches off after 16 steps, or switch it off sooner to set the length.
+- With Play on, the keys you hold run through up to 64 steps, transposed to each key. Chords work too. Hold, or the sustain pedal, keeps it going. The face shows 16 steps at a time, on four pages. Seq Length sets how many play.
+- With Record on, each key you press fills the next step. The first key is the root. Rest, or the sustain pedal, leaves a step empty. Record switches off after 64 steps, or switch it off sooner to set the length.
 - On the Dwarf, a good page is Seq Edit Step, Seq Edit Note and Seq Speed on the knobs, with Sequencer and Seq Record on the footswitches.
 
-**Motion** edits the step sequences inside a patch, which move its parameters while a key is held. Most of the "Sequences" patches have one. The buttons add a new one that moves the filter, the pitch or the volume. Motion belongs to the patch: loading another patch replaces it, and the pedalboard saves it.
+**Motion** edits the step sequences inside a patch (up to 16 steps, Surge's own limit), which move its parameters while a key is held. Most of the "Sequences" patches have one. The buttons add a new one that moves the filter, the pitch or the volume. Motion belongs to the patch: loading another patch replaces it, and the pedalboard saves it.
 
 Both follow the pedalboard's tempo.
 

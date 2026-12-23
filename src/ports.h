@@ -10,7 +10,7 @@ enum {
     kPanic, kPatch, kPatchPrev, kPatchNext,
     kLayer, kMaxNotes, kMaxUnison, kEffects, kMaxVelocity,
     kSeqRun, kSeqHold, kSeqRecord, kSeqRest, kSeqEditStep, kSeqEditNote, kSeqRate, kSeqLength, kSeqSwing, kSeqGate,
-    kSeqDirection, kSeqStep1, kSeqStep16 = kSeqStep1 + 15,
+    kSeqDirection, kSeqStep1, kSeqStepLast = kSeqStep1 + Sequencer::kSteps - 1,
     kMotion, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kMotionRate, kMotionLength, kMotionStep1, kMotionStep16 = kMotionStep1 + 15,
     kFirstParam
 };
@@ -51,16 +51,16 @@ inline std::vector<OwnControl> ownControls(int patches)
         {O::kToggle, "seq_hold", "Seq Hold", 0, 0, 1, "Sequencer"},
         {O::kToggle, "seq_record", "Seq Record", 0, 0, 1, "Sequencer"},
         {O::kTrigger, "seq_rest", "Seq Record Rest", 0, 0, 1, "Sequencer"},
-        {O::kInteger, "seq_edit_step", "Seq Edit Step", 1, 1, 16, "Sequencer"},
+        {O::kInteger, "seq_edit_step", "Seq Edit Step", 1, 1, Sequencer::kSteps, "Sequencer"},
         {O::kChoice, "seq_edit_note", "Seq Edit Note", 0, rest, tie, "Sequencer"},
         {O::kChoice, "seq_rate", "Seq Speed", 5, 0, rates - 1, "Sequencer"},
-        {O::kInteger, "seq_length", "Seq Length", 16, 1, 16, "Sequencer"},
+        {O::kInteger, "seq_length", "Seq Length", 16, 1, Sequencer::kSteps, "Sequencer"},
         {O::kInteger, "seq_swing", "Seq Swing %", 50, 50, 75, "Sequencer"},
         {O::kInteger, "seq_gate", "Seq Gate %", 50, 5, 100, "Sequencer"},
         {O::kChoice, "seq_direction", "Seq Direction", 0, 0, 3, "Sequencer"}};
     const float riff[16] = {0, 0, 12, 0, rest, 7, 10, 0, 0, 12, 0, rest, 3, 5, 7, 10};
-    for (int i = 0; i < 16; ++i)
-        r.push_back({O::kChoice, "seq_step" + std::to_string(i + 1), "Seq Step " + std::to_string(i + 1), riff[i], rest, tie, "Sequencer"});
+    for (int i = 0; i < Sequencer::kSteps; ++i)
+        r.push_back({O::kInteger, "seq_step" + std::to_string(i + 1), "Seq Step " + std::to_string(i + 1), riff[i % 16], rest, tie, "Sequencer"});
     // The patch's own step sequences, which move its parameters
     r.push_back({O::kChoice, "motion", "Motion Sequence", 0, 0, 2 * n_lfos, "Motion"});
     r.push_back({O::kTrigger, "motion_filter", "Add Filter Motion", 0, 0, 1, "Motion"});

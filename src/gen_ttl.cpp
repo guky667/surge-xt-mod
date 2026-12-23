@@ -110,6 +110,8 @@ int main(int, char **v)
             else l = note(x);
             pts.push_back({(float)x, l});
         }
+        if (id >= kSeqStep1 && id <= kSeqStepLast)     // every note named, 64 times over, would be half the file
+            pts = {{Sequencer::kRest, "Rest"}, {Sequencer::kTie, "Tie"}};
         port(c.symbol, c.name, c.def, c.lo, c.hi, props[c.kind], c.group, pts);
         ownCsv << kOwnNrpn + i << ',' << c.symbol << ",\"" << c.name << "\"," << c.lo << ',' << c.hi << '\n';
     }
@@ -162,7 +164,7 @@ int main(int, char **v)
         csv << n_total_params + i << ",macro" << n << ",\"Macro " << n << "\",0,1\n";
     }
     csv << ownCsv.str();
-    const std::tuple<const char *, const char *, int> outs[] = {{"load", "CPU Load", 200}, {"seq_position", "Seq Position", 17},
+    const std::tuple<const char *, const char *, int> outs[] = {{"load", "CPU Load", 200}, {"seq_position", "Seq Position", Sequencer::kSteps + 1},
         {"motion_found", "Motion Sequences Found", (1 << 2 * n_lfos) - 1}, {"motion_moves", "Motion Moves", 3}};
     for (auto &[sym, name, hi] : outs)
         o << "    lv2:port [ a lv2:OutputPort , lv2:ControlPort ; lv2:index " << idx++ << " ; lv2:symbol \"" << sym

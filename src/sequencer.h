@@ -1,4 +1,4 @@
-// A 16-step note sequencer: held keys play the steps, transposed to each key.
+// A 64-step note sequencer: held keys play the steps, transposed to each key.
 #pragma once
 #include <algorithm>
 #include <cstdint>
@@ -7,7 +7,7 @@
 namespace r3 {
 struct Sequencer
 {
-    static constexpr int kSteps = 16, kRest = -25, kTie = 25, kMaxKeys = 16;
+    static constexpr int kSteps = 64, kRest = -25, kTie = 25, kMaxKeys = 16;
     enum Direction { kForward, kBackward, kPingPong, kRandom };
 
     // Settings

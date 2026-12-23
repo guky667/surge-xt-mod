@@ -197,15 +197,15 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
                 recorded = -1;
             }
             break;
-        case kSeqEditStep: ask(kSeqEditNote, seq.step[std::clamp(i, 1, 16) - 1]); break;
-        case kSeqEditNote: setStep(std::clamp((int)lrintf(get(kSeqEditStep)), 1, 16) - 1, i); break;
+        case kSeqEditStep: ask(kSeqEditNote, seq.step[std::clamp(i, 1, Sequencer::kSteps) - 1]); break;
+        case kSeqEditNote: setStep(std::clamp((int)lrintf(get(kSeqEditStep)), 1, Sequencer::kSteps) - 1, i); break;
         case kSeqLength: seq.length = i; break;
         case kSeqSwing: seq.swing = v / 100; break;
         case kSeqGate: seq.gate = v / 100; break;
         case kSeqDirection: seq.direction = i; break;
         case kMotion: motionStale = true; break;
         default:
-            if (port >= kSeqStep1 && port <= kSeqStep16)
+            if (port >= kSeqStep1 && port <= kSeqStepLast)
                 setStep(port - kSeqStep1, i);
             else if (port >= kMotionRate && lane)
             {
@@ -280,7 +280,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     {
         if (motionStale)
             refreshMotion();
-        for (int k = 0; k < 16; ++k)
+        // All of them every 4 blocks, so that a key pressed right after Record counts.
+        for (int k = 0; k < kOwn / 4 + 1; ++k)
         {
             const int p = kPanic + scanOwn;
             scanOwn = (scanOwn + 1) % kOwn;
