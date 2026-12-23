@@ -36,7 +36,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     const float *audioIn[2]{};
     float *audioOut[2]{};
     const LV2_Atom_Sequence *events{};
-    const float *panic{}, *patch{};
+    const float *panic{}, *patch{}, *layer{}, *maxNotes{}, *maxUnison{}, *effects{};
+    float *load{};
     const float *ctl[kControls]{};              // parameters, macros
 
     float lastPort[kControls]{};                // what the port held when last looked at
@@ -44,6 +45,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     bool normalised[n_total_params]{};
     int fxDisable = -1;
     int lastPatch = 0, scanPorts = 0, scanEngine = 0, pos = 0;
+    double busy = 0;                            // seconds spent in run() since the meter last moved
+    uint32_t metered = 0;                        // frames since the load meter last moved
     bool loading = false, first = true, panicDown = false;
     struct { uint8_t lsb = 127, msb = 127, coarse = 0; bool active = false; } nrpn[16];
 
@@ -128,6 +131,11 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         if (down && !panicDown)
             synth->allSoundOff();       // quick fade, then every voice, key and effect tail is cleared
         panicDown = down;
+        auto &lighter = synth->storage.lighter;
+        lighter.layer = (int)lrintf(*layer);
+        lighter.maxNotes = (int)lrintf(*maxNotes);
+        lighter.maxUnison = (int)lrintf(*maxUnison);
+        lighter.effects = *effects > 0.5f;
         if (first)
         {
             // Ports a pedalboard has already set differ from the engine and are applied below.
@@ -254,8 +262,22 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         synth->resetStateFromTimeData();
     }
 
+    // How much of the available time the plugin takes: the average over a third of a second.
+    void meter(uint32_t frames, std::chrono::steady_clock::time_point start)
+    {
+        busy += std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        metered += frames;
+        const float rate = synth->storage.samplerate;
+        if (metered < rate / 3)
+            return;
+        *load = roundf((float)(busy * rate / metered * 100));
+        busy = 0;
+        metered = 0;
+    }
+
     void run(uint32_t frames)
     {
+        const auto start = std::chrono::steady_clock::now();
         syncPorts();
 
         const LV2_Atom_Event *ev = lv2_atom_sequence_begin(&events->body);
@@ -285,6 +307,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         for (; !lv2_atom_sequence_is_end(&events->body, events->atom.size, ev);
              ev = lv2_atom_sequence_next(ev))
             event(ev);
+        meter(frames, start);
     }
 
     void event(const LV2_Atom_Event *ev)
@@ -403,7 +426,17 @@ void connect(LV2_Handle h, uint32_t port, void *data)
         p->panic = (const float *)data;
     else if (port == kPatch)
         p->patch = (const float *)data;
-    else if (port < (uint32_t)kPortCount)
+    else if (port == kLayer)
+        p->layer = (const float *)data;
+    else if (port == kMaxNotes)
+        p->maxNotes = (const float *)data;
+    else if (port == kMaxUnison)
+        p->maxUnison = (const float *)data;
+    else if (port == kEffects)
+        p->effects = (const float *)data;
+    else if (port == kLoad)
+        p->load = (float *)data;
+    else if (port < (uint32_t)kLoad)
         p->ctl[port - kFirstParam] = (const float *)data;
 }
 

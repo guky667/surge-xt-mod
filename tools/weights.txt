@@ -1,0 +1,641 @@
+3.52 Templates/Init Saw
+3.37 Basses/Attacky
+5.02 Basses/Bass 1
+7.89 Basses/Bass 2
+8.12 Basses/Bass 3
+4.47 Basses/Bass 4
+4.77 Basses/Bass 5
+4.52 Basses/Behemoth
+5.47 Basses/Crush Bass
+6.85 Basses/Deep End
+4.71 Basses/Digibass
+4.28 Basses/Dist Bass 1
+8.32 Basses/Dist Bass 2
+3.10 Basses/Distorted Bass
+6.71 Basses/Distorted FM
+8.33 Basses/Distorted MW
+6.17 Basses/Doomsday
+3.99 Basses/E-Bass
+3.47 Basses/Eighties Drone
+6.96 Basses/Evilous
+4.28 Basses/FM Bass 1
+3.20 Basses/FM Bass 2
+5.04 Basses/FM Bass 3
+6.91 Basses/FM Bass 4
+3.62 Basses/FM Bass 5
+5.91 Basses/FM Bass 6
+4.89 Basses/FM Combo
+6.07 Basses/FM Slap
+5.84 Basses/Fingered
+4.39 Basses/Helmeto
+3.56 Basses/Lord Sawtooth
+5.75 Basses/Mellow
+5.76 Basses/Metal Square
+4.12 Basses/Mmm... Pointy!
+7.85 Basses/Piano Bass
+4.69 Basses/Plain
+7.73 Basses/Ring Mayhem
+7.50 Basses/Rubber Bass
+7.64 Basses/Rumble
+24.63 Basses/Saw Lo-Fi
+6.97 Basses/Schnell
+5.10 Basses/Slow
+4.94 Basses/Smoothie
+5.51 Basses/Square Bass
+3.62 Basses/Squared
+5.69 Basses/Stable
+3.97 Basses/Static 1
+4.45 Basses/Static 2
+7.23 Basses/Stone
+5.13 Basses/Sub 1
+5.55 Basses/Sub 2
+7.12 Basses/Sub 3
+4.04 Basses/Sub 4
+6.80 Basses/Sub Square
+4.56 Basses/Tacky 1
+4.57 Basses/Tacky 2
+6.95 Basses/Theme
+5.04 Basses/WT Bass
+6.95 Basses/Wide Bassline
+7.65 Basses/Width
+16.51 Brass/Brassy
+9.75 Brass/Buggy Brass
+9.78 Brass/Crisp Noise Brass
+15.99 Brass/JX-10 Double Brass
+9.20 Brass/OB-8 Jump
+9.73 Brass/Plastic Brass
+9.25 Brass/Reso Brassy
+8.73 Brass/Synth Brass 1
+9.11 Brass/Synth Brass 2
+11.83 Brass/Synth Brass 3
+9.10 Brass/Toto Brass
+8.72 Chords/Inharmonic Stab
+6.48 Chords/Maj-Min Saw
+6.47 Chords/Maj-Min Stab
+6.48 Chords/Major 7 MkI
+6.90 Chords/Major 7 MkII
+6.48 Chords/Minor 7
+5.46 Chords/Minor Chord Retro Stab
+7.26 Chords/Tek Stab
+10.20 FX/Aggero
+6.96 FX/Alarm
+5.56 FX/Aliens
+6.39 FX/Bork
+5.70 FX/Busy
+9.18 FX/Chaotry
+29.40 FX/Crackling
+5.62 FX/DTMF
+6.97 FX/Damage Dealer
+3.81 FX/Die-ie-ie
+3.62 FX/Dishonest
+8.24 FX/Evil Sucker Seq
+8.38 FX/Fireworks
+4.33 FX/Fry's Holophoner
+3.89 FX/Geiger
+5.04 FX/Harm
+3.81 FX/Health Care
+5.81 FX/Metal Pluck
+3.22 FX/Radio Noise
+5.95 FX/Rather Low
+7.10 FX/Space Adventure 1
+13.37 FX/Space Adventure 2
+6.56 FX/Space Cadet
+5.36 FX/Spooky Fish
+5.00 FX/Unsettler
+3.69 FX/Vinyl
+5.59 FX/XG Stardust
+5.21 Keys/Artificial 1
+4.89 Keys/Artificial 2
+6.05 Keys/Church
+4.98 Keys/Circus 1
+4.37 Keys/Circus 2
+6.96 Keys/DX EP
+6.64 Keys/Digi Harpsi
+9.54 Keys/Dirt
+7.13 Keys/EP 1
+6.95 Keys/EP 2
+24.70 Keys/Experiment
+37.54 Keys/House Organ
+7.45 Keys/Organ 1
+5.57 Keys/Organ 2
+10.20 Keys/Organ 3
+7.40 Keys/Soft Suitcase
+6.74 Leads/Acidofil
+40.42 Leads/Agroculture
+5.05 Leads/Asymptote
+4.66 Leads/Bad Childhood
+5.46 Leads/Banjo Remains
+4.69 Leads/Banter
+4.36 Leads/Bee
+4.06 Leads/Bitten
+5.07 Leads/Boll
+3.69 Leads/Broken One
+4.45 Leads/Butter
+25.95 Leads/Caveman
+4.73 Leads/Cell
+4.95 Leads/Chatter
+3.32 Leads/Classic Lead 1
+4.16 Leads/Classic Lead 2
+5.25 Leads/Classical
+3.92 Leads/Clean Shit
+6.08 Leads/Condom
+5.46 Leads/Cottage
+8.04 Leads/Cray
+5.21 Leads/Crisp PWM
+26.62 Leads/DNA Sequencer
+5.05 Leads/Digi It
+3.43 Leads/Digi Portalead
+21.27 Leads/Distortionworks
+3.62 Leads/Dome
+8.07 Leads/Duck and Cover
+3.18 Leads/Eight
+4.89 Leads/Etwas
+5.47 Leads/FM Is Growing On Me
+9.65 Leads/FM Rock
+5.08 Leads/Fairy
+5.47 Leads/Flawed Science
+18.86 Leads/Fluff
+4.84 Leads/Formant Pulse
+5.15 Leads/Fuji
+4.44 Leads/Fundament
+7.82 Leads/Fyllo Dual
+24.20 Leads/Gallium Arsenic
+4.74 Leads/Generic
+3.92 Leads/Gliss Lead
+6.50 Leads/Harsh
+6.74 Leads/Harsher
+6.05 Leads/Hippo
+5.96 Leads/Hof
+4.47 Leads/In The Distance
+9.23 Leads/Kilkenny
+4.38 Leads/Koala 1
+4.35 Leads/Koala 2
+19.59 Leads/Kurasu
+5.12 Leads/Labcoat
+5.51 Leads/Later
+6.05 Leads/Legoland
+5.05 Leads/Lera
+4.78 Leads/Light
+4.88 Leads/Log Log
+4.21 Leads/Long Stocking
+4.78 Leads/Markov
+3.87 Leads/Moogy Saw
+5.35 Leads/Mosquito
+4.31 Leads/Motion
+3.72 Leads/Mundane
+4.91 Leads/Nastyfication
+5.24 Leads/Not Nearly As Harsh
+17.80 Leads/Octave Dodger
+3.49 Leads/Oldest Trick In The Book MW
+4.61 Leads/Organ Donor
+4.08 Leads/Owl
+5.00 Leads/Panda
+5.68 Leads/Pet
+5.00 Leads/Phase Pass
+16.15 Leads/Photon
+4.30 Leads/Play Nice
+3.28 Leads/Probability
+4.34 Leads/Qealchee
+5.46 Leads/Quick Basic
+3.10 Leads/Quirp
+3.21 Leads/Quiz
+5.37 Leads/Radon
+4.45 Leads/Resofest 1
+6.73 Leads/Resofest 2
+3.61 Leads/Resofest 3
+4.01 Leads/Resofest 4
+4.83 Leads/Riemann
+3.96 Leads/Rough
+24.13 Leads/Rundfunk Funk
+3.78 Leads/Saw Octaves
+25.73 Leads/Scooped
+26.15 Leads/Scream Lead
+4.88 Leads/Screamer
+4.23 Leads/Screamy Verby
+4.98 Leads/Semi-clip
+3.98 Leads/Serial
+3.59 Leads/Shanai
+4.24 Leads/Sharpish
+4.77 Leads/Sheep Clothing MW
+9.24 Leads/Simple ATC
+3.67 Leads/Simpler Times
+3.86 Leads/Sine Lead
+3.30 Leads/Sine-Saw Acidish
+3.79 Leads/Smoothness World Cup
+5.48 Leads/Smoothy Hollow
+5.52 Leads/Somewhere MW
+2.62 Leads/Square
+4.37 Leads/Squelch
+7.16 Leads/Squiggly
+5.50 Leads/Stepmother
+4.92 Leads/Sweepy
+4.43 Leads/Sync Harmonics
+5.33 Leads/Sync Lead
+5.86 Leads/Synth Guitar 1
+7.76 Leads/Synth Guitar 2
+4.06 Leads/Talky 1 MW
+7.82 Leads/Talky 2 MW
+6.32 Leads/Tank Top
+5.62 Leads/Tight Bassline
+9.06 Leads/Tok
+6.92 Leads/Tolk
+4.24 Leads/Triple
+4.94 Leads/Turbo
+4.60 Leads/Turbo Solo
+5.41 Leads/Untamed
+5.36 Leads/Up Down
+4.95 Leads/Very Chorus
+6.38 Leads/Violini Solo
+3.70 Leads/Vocal Lead
+5.06 Leads/WG 01
+25.98 Leads/Wombat
+3.84 Leads/Zero Zero One
+4.01 Leads/µcomputer
+8.66 MPE/Baritonosaurus Saxus
+38.15 MPE/Bloom
+16.61 MPE/Coteaux du Giennois
+12.24 MPE/Lead With A Bell Attack
+11.70 MPE/Moving Day In The Caves
+34.13 MPE/Pad Plink 'n' Move
+10.47 MPE/Sticky
+9.53 MPE/The Elephant Told You
+8.88 MPE/The Shoebox
+8.86 Pads/Alias Pornography
+11.93 Pads/Assymetry
+8.61 Pads/Bell Pad
+10.52 Pads/Bells and Sweep
+5.63 Pads/Bright
+8.89 Pads/Burden
+6.27 Pads/Canadians
+15.06 Pads/Choir Pad Thing
+7.45 Pads/Chowning
+10.62 Pads/Communication
+13.35 Pads/Computers In Space
+8.89 Pads/Death To Gator
+7.21 Pads/Distant
+6.63 Pads/Distorted Choir 1
+5.48 Pads/Distorted Choir 2
+7.27 Pads/Endgame
+6.82 Pads/FM Pad
+5.40 Pads/Flux Capacitor
+9.19 Pads/Formants MW
+9.91 Pads/Ghost Pad
+6.81 Pads/Gliss Movement
+7.67 Pads/Growth
+6.43 Pads/Harmonic Sweep
+6.77 Pads/Harsh Saw
+9.68 Pads/Hmm...
+6.34 Pads/Legacy
+4.86 Pads/Louder
+8.03 Pads/MKS-70 Warm Pad
+7.81 Pads/MW Pulsating
+11.78 Pads/Moody Statement
+5.78 Pads/Newton Was Evil
+10.41 Pads/Ooh
+10.10 Pads/Pad 1
+10.37 Pads/Pad 2 MW
+5.43 Pads/Pad 3
+7.65 Pads/Pad 4
+9.27 Pads/Pad 5
+14.66 Pads/Pad 6
+9.02 Pads/Pad 7
+12.91 Pads/Pad 8
+8.37 Pads/Primes
+5.81 Pads/Retro Choir
+11.62 Pads/Ringing
+6.45 Pads/Robochoir 1
+10.17 Pads/Robochoir 2
+6.18 Pads/Safety
+7.47 Pads/Sawteeth
+11.94 Pads/Semiconductor
+6.37 Pads/Semihaunt
+8.04 Pads/Smooth Dist
+9.26 Pads/Sparkly
+10.10 Pads/Sprinkly
+9.97 Pads/Still
+8.36 Pads/Stretch
+9.52 Pads/Subtle Comb Strings
+7.95 Pads/Sunday
+9.59 Pads/Super
+11.02 Pads/Synth Choir MW O-Ah
+8.12 Pads/Verb Pad
+14.13 Pads/Well
+21.92 Pads/Winter Warmer
+10.30 Pads/Worried
+7.74 Pads/Xbox 1
+9.83 Pads/Xbox 2
+7.57 Pads/Yeti Funeral
+8.57 Percussion/Drum One
+6.51 Percussion/Kick 909ish
+6.59 Percussion/Kick Tech 1
+9.03 Percussion/Kick Tech 2
+16.49 Percussion/Snare Tight
+4.57 Percussion/Synth Tom 1
+9.53 Percussion/Synth Tom 2
+9.53 Percussion/Synth Tom 3
+8.36 Percussion/Verber
+7.17 Plucks/80s Gliss
+13.05 Plucks/ACME
+13.38 Plucks/Agropop
+12.38 Plucks/Ambient E-Guitar
+8.05 Plucks/Artificial
+9.97 Plucks/Asymmetry
+7.46 Plucks/Battered Beauty
+7.06 Plucks/Bell 1
+12.99 Plucks/Bell 2
+9.43 Plucks/Belle
+7.22 Plucks/Bite
+9.44 Plucks/Blekinge
+5.71 Plucks/Brut de Bollebygd
+11.91 Plucks/CLRKSWRD
+12.69 Plucks/Clean
+6.87 Plucks/Comb Pluck
+9.57 Plucks/Convex
+7.84 Plucks/Cuto
+18.43 Plucks/Delay Dancer
+16.59 Plucks/Delay Pops 1
+14.23 Plucks/Delay Pops 2
+4.67 Plucks/Delay Pops 3
+6.55 Plucks/Delay Pops 4
+6.54 Plucks/Delay Pops 5
+6.03 Plucks/Diamonds
+5.69 Plucks/E-Guitar
+8.75 Plucks/East
+6.02 Plucks/Enhanced Forest
+7.47 Plucks/FM Pluck
+7.45 Plucks/FM Poops
+7.39 Plucks/Falling Down
+6.90 Plucks/Fantasy Bell
+9.16 Plucks/Fluortant
+7.80 Plucks/Fog
+4.51 Plucks/Forever
+6.55 Plucks/Freedom Fries
+7.75 Plucks/Friendly
+10.71 Plucks/Frog
+6.82 Plucks/Gliss Pluck
+9.42 Plucks/Gliss Pluck Distorted
+4.30 Plucks/Good Childhood
+5.03 Plucks/Guitar
+9.08 Plucks/Half FM
+5.66 Plucks/Happy
+5.72 Plucks/Harmonics 1
+9.96 Plucks/Harmonics 2
+7.48 Plucks/Hasselhoff
+7.51 Plucks/Hybrid 1
+13.13 Plucks/Hybrid 2
+7.24 Plucks/Icebreaker
+6.88 Plucks/Late Fall
+6.08 Plucks/Light 1
+8.89 Plucks/Light 2
+8.81 Plucks/Lighter
+6.19 Plucks/Lil' Exploders
+6.09 Plucks/Lo-Fi Pluck
+5.06 Plucks/MW Morph
+6.55 Plucks/Magic Music Box
+7.05 Plucks/Magical Guitar
+4.56 Plucks/Man Machine
+6.44 Plucks/Messy
+7.98 Plucks/Metallic
+7.57 Plucks/Mol
+7.98 Plucks/Mollusk
+4.44 Plucks/Mr. Sparkle
+9.80 Plucks/Mystic
+6.85 Plucks/Nice Pluck 1
+6.91 Plucks/Nice Pluck 2
+10.93 Plucks/Nice Pluck 3
+5.65 Plucks/Nice Pluck 4
+6.37 Plucks/Nice Pluck 5
+7.59 Plucks/Nolla
+8.63 Plucks/Norrland
+6.22 Plucks/Piano Remains 1
+7.26 Plucks/Piano Remains 2
+9.29 Plucks/Pie
+8.97 Plucks/Pinkerton Tinfurter
+10.61 Plucks/Pol Pot
+6.44 Plucks/Pulsar
+5.99 Plucks/Pulsii
+4.79 Plucks/Pure Square
+7.21 Plucks/Retrofit
+6.67 Plucks/Reverend B
+4.69 Plucks/Rutherford Menskin MW
+5.79 Plucks/Saw Pluck
+12.14 Plucks/Scrape Pluck
+6.05 Plucks/Sharpness
+3.91 Plucks/Simple PW
+4.08 Plucks/Simple Waveguide
+11.78 Plucks/Sinus Verby Pops
+33.31 Plucks/Snap
+13.71 Plucks/Soft Space Oboe Pops
+8.14 Plucks/Soft Sync Saw
+8.16 Plucks/Soift
+6.62 Plucks/Spell
+4.79 Plucks/Square Blinks
+5.39 Plucks/Square Pop
+10.04 Plucks/Sync Echo
+5.82 Plucks/Sync Pluck
+4.21 Plucks/Sync Square Pluck
+5.12 Plucks/That Comb Magic
+9.18 Plucks/The 1980s
+7.97 Plucks/Thingamajob
+7.80 Plucks/Tinker
+6.43 Plucks/Trancy
+13.43 Plucks/Ultra Violet
+7.48 Plucks/VHS Soundtrack
+5.60 Plucks/Wire
+5.07 Plucks/Wire MW
+5.88 Plucks/Woody
+8.27 Plucks/You Fairy
+6.17 Polysynths/1804
+7.04 Polysynths/Ahh Polly
+5.53 Polysynths/Analyse
+7.97 Polysynths/Anthemish 1
+8.24 Polysynths/Anthemish 2
+6.71 Polysynths/Anthemish 3
+8.15 Polysynths/Bolibompa
+8.67 Polysynths/Boss
+8.88 Polysynths/Call
+8.17 Polysynths/Concave
+5.47 Polysynths/Dirty Hole
+5.94 Polysynths/Disturbing Resonance
+10.37 Polysynths/Embarrass
+9.02 Polysynths/Eyan
+8.31 Polysynths/FM Poly
+6.19 Polysynths/Failure
+5.75 Polysynths/Fast Poly
+11.74 Polysynths/Fat Curtis
+5.59 Polysynths/Filter Mod
+6.87 Polysynths/Filter Sweep
+11.12 Polysynths/Fonk
+5.27 Polysynths/Formant Sweep
+4.41 Polysynths/Fun With Feedback
+6.48 Polysynths/Gentle
+5.79 Polysynths/Havoc
+10.11 Polysynths/Hombre
+8.38 Polysynths/Hugeness
+5.95 Polysynths/Instant Coffee PWM
+11.62 Polysynths/Japanese Space-ulation Wheel
+6.01 Polysynths/Japanese Unison
+7.79 Polysynths/Jim
+6.98 Polysynths/Juno-60 Strings
+6.83 Polysynths/Jupiter-8
+9.10 Polysynths/Keep 'em Coming
+28.13 Polysynths/Korg Triton
+5.04 Polysynths/Larger
+8.24 Polysynths/Licht
+6.61 Polysynths/MG
+5.70 Polysynths/MacLaurin
+7.17 Polysynths/Mega Mega
+6.51 Polysynths/Megasynth 1
+7.23 Polysynths/Megasynth 2
+6.71 Polysynths/Megasynth 3
+5.55 Polysynths/Megasynth 4
+6.57 Polysynths/Melon
+6.45 Polysynths/Messy
+7.80 Polysynths/Metal Chonk
+5.54 Polysynths/Noise Tone
+7.57 Polysynths/Notched Saws
+7.05 Polysynths/Oberheim Dreams
+5.90 Polysynths/Oiro
+6.18 Polysynths/Ol' Sampler
+10.45 Polysynths/Old Square
+4.14 Polysynths/Oldie
+6.03 Polysynths/PPG Choir
+23.37 Polysynths/PPG Dreams
+7.10 Polysynths/PWM Avenger
+8.95 Polysynths/Past Tense
+6.77 Polysynths/Phasey
+6.12 Polysynths/Play Louder
+6.12 Polysynths/Ploppy
+6.04 Polysynths/Poly Ahhs
+6.60 Polysynths/Poly Lala
+12.19 Polysynths/Polymoog
+6.99 Polysynths/Prophet VS
+12.17 Polysynths/Quantization Choice
+6.09 Polysynths/Quasi
+6.58 Polysynths/Quote
+7.73 Polysynths/Ralph
+5.48 Polysynths/Reset
+7.22 Polysynths/Retrofit
+6.83 Polysynths/Retrograde
+5.91 Polysynths/Rez
+4.79 Polysynths/Ring Sweep
+6.29 Polysynths/Ringo
+7.33 Polysynths/Ruler
+9.83 Polysynths/Rusty
+11.56 Polysynths/Separate Ways
+7.08 Polysynths/Serious Distortion
+7.33 Polysynths/Shenanigans
+4.61 Polysynths/Simplistic
+6.71 Polysynths/Sine Saw
+6.74 Polysynths/Sine Saw 7
+5.73 Polysynths/Sizzling Sweep
+6.01 Polysynths/Skatteverket
+8.91 Polysynths/Slow Poly MW
+6.01 Polysynths/Smooth Stabs
+7.04 Polysynths/Space FM
+5.26 Polysynths/Spacematron
+6.09 Polysynths/Spik
+9.53 Polysynths/Step Portamento
+11.61 Polysynths/Super Jupiter
+7.90 Polysynths/Taikonaut
+7.36 Polysynths/Tarnce
+7.34 Polysynths/Thynchronization
+8.34 Polysynths/Uni 1
+9.66 Polysynths/Uni 2
+6.42 Polysynths/Uni Saw FB
+5.34 Polysynths/Vel 2 Cutoff
+7.88 Polysynths/Violini Poly
+6.83 Polysynths/Waver
+7.35 Polysynths/Xpander 1
+6.86 Polysynths/Xpander 2
+13.31 Polysynths/Zizzly Saw
+4.84 Sequences/Acid Seq 1
+4.71 Sequences/Acid Seq 2
+5.18 Sequences/Acid Seq 3
+8.40 Sequences/Barrelish
+5.22 Sequences/Bell Seq
+4.95 Sequences/Bit Seq
+8.63 Sequences/Burial Ground
+6.29 Sequences/Calm
+6.99 Sequences/Comb Seq
+8.05 Sequences/Damn Aliens
+8.71 Sequences/Distorted Glassy Seq
+10.72 Sequences/Evilish
+6.70 Sequences/FB Seq
+9.79 Sequences/FM Motion Sweep
+8.00 Sequences/FM Seq
+10.12 Sequences/Fifth Seq
+5.74 Sequences/Filter Buildup
+4.94 Sequences/Fold Sseq
+3.50 Sequences/Game On 1
+4.94 Sequences/Game On 2
+5.04 Sequences/Game On 3
+5.30 Sequences/Gate Chord
+7.32 Sequences/Hovercar Championship
+4.18 Sequences/I Want To Get Well
+8.23 Sequences/Madness
+6.95 Sequences/Multi Seq
+3.86 Sequences/Noise Bass
+4.13 Sequences/Noise Seq
+3.82 Sequences/Octave Arp
+16.28 Sequences/One Key Wonder
+8.33 Sequences/Phase 1
+6.00 Sequences/Phase 2
+5.34 Sequences/Retrig Me
+25.98 Sequences/Ripping Sequence
+5.01 Sequences/S&H Classic
+9.06 Sequences/Seq 1234
+3.26 Sequences/Sine Sequencer 1
+4.86 Sequences/Step Phaser
+5.11 Sequences/Sync Accident
+6.34 Sequences/Sync Arp
+7.31 Sequences/Table Seq
+6.45 Sequences/Tyskland
+24.26 Sequences/Wabbit MW
+5.70 Sequences/Wavesequence 01
+5.63 Sequences/When Good Combs Go Bad
+5.58 Splits/Bass+Drums
+8.02 Splits/Future Split
+5.41 Splits/Game On 4 MW Split
+3.99 Splits/Sine Sequencer 2
+6.56 Splits/Split Personality
+2.43 Templates/Audio In Left Osc 1 + Right Osc 2
+3.13 Templates/Audio In Left Scene A + Right Scene B
+1.91 Templates/Audio In Mono Osc 1
+2.32 Templates/Audio In Stereo Osc 1
+8.29 Templates/Init Arpeggiator
+7.13 Templates/Init Duophonic
+14.54 Templates/Init Env Per Osc
+4.08 Templates/Init Experimental
+6.45 Templates/Init FM2
+5.03 Templates/Init Karplus-Strong
+4.59 Templates/Init Modern
+9.95 Templates/Init Paraphonic
+7.62 Templates/Init Sine
+3.55 Templates/Init Square
+8.05 Templates/Init Wavetable
+11.80 Tutorials/Formula Modulator/01 A Simple Formula
+7.34 Tutorials/Formula Modulator/02 Interacting With LFO Parameters
+13.74 Tutorials/Formula Modulator/03 The Init Function And State
+11.43 Tutorials/Formula Modulator/04 Vector Valued Formulae
+19.99 Tutorials/Formula Modulator/05 The Envelope And Its Parameters
+14.04 Tutorials/Formula Modulator/06 Macros And Voice Parameters
+29.27 Tutorials/Formula Modulator/07 The Prelude
+21.52 Tutorials/Formula Modulator/08 Quis Modulatiet Ipsos Modulates
+30.51 Tutorials/Formula Modulator/09 Example - Crossfading Oscillators
+71.11 Tutorials/Formula Modulator/10 Example - Both Time And Space
+53.63 Tutorials/Formula Modulator/11 Example - Reich - Piano Phase
+11.72 Tutorials/Formula Modulator/12 A Slew Limiter
+11.13 Tutorials/Formula Modulator/13 Duophony
+8.57 Tutorials/Formula Modulator/14 Portamento Using The Shared Table
+4.85 Vocoder/Noise
+6.96 Vocoder/Pop
+4.89 Vocoder/Solo
+5.50 Winds/Clarinet
+6.51 Winds/Cyber Flute
+4.51 Winds/Dreamy Flute
+4.02 Winds/Fake Ethno
+7.13 Winds/Flute 1
+5.89 Winds/Flute 2
+3.62 Winds/Low
+6.04 Winds/Tragic Winds

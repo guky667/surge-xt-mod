@@ -87,6 +87,12 @@ int main(int, char **v)
         pts.push_back({(float)i, patches[i]});
     port("panic", "PANIC", 0, 0, 1, "lv2:toggled , pprops:trigger", "Patch", {});
     port("patch", "Patch", 0, 0, patches.size() - 1, "lv2:integer , lv2:enumeration", "Patch", pts);
+    // Ways to make a heavy patch lighter. They stay put when the patch changes.
+    port("layer", "Layers", 0, 0, 2, "lv2:integer , lv2:enumeration", "Lighten",
+         {{0.f, "As patch"}, {1.f, "A only"}, {2.f, "B only"}});
+    port("max_notes", "Max Notes (0 = patch)", 0, 0, 16, "lv2:integer", "Lighten", {});
+    port("max_unison", "Max Unison (0 = patch)", 0, 0, 16, "lv2:integer", "Lighten", {});
+    port("effects", "Effects", 1, 0, 1, "lv2:toggled", "Lighten", {});
 
     for (int i = 0; i < n_total_params; ++i)
     {
@@ -135,6 +141,8 @@ int main(int, char **v)
         port("macro" + n, "Macro " + n, s->getMacroParameterTarget01(i), 0, 1, "", "Macros", {});
         csv << n_total_params + i << ",macro" << n << ",\"Macro " << n << "\",0,1\n";
     }
+    o << "    lv2:port [ a lv2:OutputPort , lv2:ControlPort ; lv2:index " << idx++
+      << " ; lv2:symbol \"load\" ; lv2:name \"CPU Load\" ; lv2:default 0.0 ; lv2:minimum 0.0 ; lv2:maximum 200.0 ] ;\n";
     o << "    rdfs:seeAlso <manifest.ttl> .\n\n";
     for (auto &[name, g] : groups)
         o << "<urn:guky667:surge-xt#" << g.second << "> a pg:InputGroup ; lv2:index " << g.first << " ; lv2:name \""

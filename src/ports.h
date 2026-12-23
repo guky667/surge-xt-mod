@@ -3,12 +3,14 @@
 #include "SurgeSynthesizer.h"
 
 namespace r3 {
-enum { kInL, kInR, kOutL, kOutR, kEvents, kPanic, kPatch, kFirstParam };   // parameters, then the 8 macros
+// Parameters start at kFirstParam, then come the 8 macros and the load meter.
+enum { kInL, kInR, kOutL, kOutR, kEvents, kPanic, kPatch, kLayer, kMaxNotes, kMaxUnison, kEffects, kFirstParam };
 
 static constexpr int kMacros = n_customcontrollers;
 static constexpr int kControls = n_total_params + kMacros;
 static constexpr int kFxMask = (1 << n_fx_slots) - 1;
-static constexpr int kPortCount = kFirstParam + kControls;
+static constexpr int kLoad = kFirstParam + kControls;
+static constexpr int kPortCount = kLoad + 1;
 
 // Oscillator and effect parameters change meaning, type and range with the
 // oscillator or effect type, so their ports are fixed at 0..1. The rest use

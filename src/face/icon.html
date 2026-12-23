@@ -1,0 +1,44 @@
+<div class="mod-pedal surge-xt{{{cns}}}">
+  <div mod-role="drag-handle" class="mod-drag-handle"></div>
+  <div class="sx-title">SURGE <b>XT</b></div>
+  <div class="sx-load" title="How much of the Dwarf's audio time Surge is using"><span>CPU</span><div class="sx-bar"><i></i></div><em>--</em></div>
+  <div class="sx-on" mod-role="bypass" title="On / off"></div>
+
+  <div class="sx-screen">
+    <div class="sx-arrow" sx-go="-1" title="Previous patch in the list">&#9664;</div>
+    <div class="sx-now"><small></small><strong></strong></div>
+    <div class="sx-arrow" sx-go="1" title="Next patch in the list">&#9654;</div>
+  </div>
+  <div class="sx-cats"></div>
+  <input class="sx-search" type="text" placeholder="Search all patches" autocomplete="off" spellcheck="false">
+  <div class="sx-list"></div>
+  <div class="sx-legend" title="A rough estimate of the CPU each patch needs with 3 held notes">Weight (estimated): <i class="w0"></i>light <i class="w1"></i>medium <i class="w2"></i>heavy <i class="w3"></i>too much</div>
+
+  <div class="sx-panic" sx-panic="panic" title="Silence every note">PANIC</div>
+  <div class="sx-side">
+    <h6>LIGHTEN</h6>
+    <p>Layers</p>
+    <div class="sx-row"><div sx-set="layer" sx-value="0">Patch</div><div sx-set="layer" sx-value="1">A only</div><div sx-set="layer" sx-value="2">B only</div></div>
+    <p>Oscillators</p>
+    <div class="sx-row sx-osc"><b>A</b><div mod-role="input-control-port" mod-widget="switch" mod-port-symbol="a_mute_o1">1</div><div mod-role="input-control-port" mod-widget="switch" mod-port-symbol="a_mute_o2">2</div><div mod-role="input-control-port" mod-widget="switch" mod-port-symbol="a_mute_o3">3</div></div>
+    <div class="sx-row sx-osc"><b>B</b><div mod-role="input-control-port" mod-widget="switch" mod-port-symbol="b_mute_o1">1</div><div mod-role="input-control-port" mod-widget="switch" mod-port-symbol="b_mute_o2">2</div><div mod-role="input-control-port" mod-widget="switch" mod-port-symbol="b_mute_o3">3</div></div>
+    <div class="sx-row sx-step"><p>Max notes</p><div sx-step="max_notes" sx-by="-1">&minus;</div><span sx-show="max_notes"></span><div sx-step="max_notes" sx-by="1">+</div></div>
+    <div class="sx-row sx-step"><p>Max unison</p><div sx-step="max_unison" sx-by="-1">&minus;</div><span sx-show="max_unison"></span><div sx-step="max_unison" sx-by="1">+</div></div>
+    <div class="sx-row sx-fx"><p>Effects</p><div mod-role="input-control-port" mod-widget="switch" mod-port-symbol="effects"></div></div>
+  </div>
+
+  <div class="sx-knobs">
+    <div><div class="sx-knob" mod-role="input-control-port" mod-port-symbol="macro1"></div>Macro 1</div>
+    <div><div class="sx-knob" mod-role="input-control-port" mod-port-symbol="macro2"></div>Macro 2</div>
+    <div><div class="sx-knob" mod-role="input-control-port" mod-port-symbol="macro3"></div>Macro 3</div>
+    <div><div class="sx-knob" mod-role="input-control-port" mod-port-symbol="macro4"></div>Macro 4</div>
+    <div><div class="sx-knob" mod-role="input-control-port" mod-port-symbol="macro5"></div>Macro 5</div>
+    <div><div class="sx-knob" mod-role="input-control-port" mod-port-symbol="macro6"></div>Macro 6</div>
+    <div><div class="sx-knob" mod-role="input-control-port" mod-port-symbol="macro7"></div>Macro 7</div>
+    <div><div class="sx-knob" mod-role="input-control-port" mod-port-symbol="macro8"></div>Macro 8</div>
+    <div><div class="sx-knob" mod-role="input-control-port" mod-port-symbol="volume"></div>Volume</div>
+  </div>
+
+  <div class="mod-pedal-input">{{#effect.ports.audio.input}}<div class="mod-input mod-input-disconnected" title="{{name}}" mod-role="input-audio-port" mod-port-symbol="{{symbol}}"><div class="mod-pedal-input-image"></div></div>{{/effect.ports.audio.input}}{{#effect.ports.midi.input}}<div class="mod-input mod-input-disconnected" title="{{name}}" mod-role="input-midi-port" mod-port-symbol="{{symbol}}"><div class="mod-pedal-input-image"></div></div>{{/effect.ports.midi.input}}</div>
+  <div class="mod-pedal-output">{{#effect.ports.audio.output}}<div class="mod-output mod-output-disconnected" title="{{name}}" mod-role="output-audio-port" mod-port-symbol="{{symbol}}"><div class="mod-pedal-output-image"></div></div>{{/effect.ports.audio.output}}</div>
+</div>

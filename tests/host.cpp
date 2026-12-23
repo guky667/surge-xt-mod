@@ -23,7 +23,8 @@ static LV2_URID mapUri(LV2_URID_Map_Handle, const char *u) { return urids.emplac
 static std::map<std::string, int> sym;
 static std::vector<float> defaults;
 static int fails = 0;
-static constexpr int kFirst = 7;     // the first parameter port, after audio, MIDI, panic and patch
+static constexpr int kFirst = 11;    // the first parameter port, after audio, MIDI, panic, patch and the Lighten group
+static int kLoad = 0;                // the CPU meter, an output
 static void check(bool ok, const char *what) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what); fails += !ok; }
 
 struct Inst
@@ -87,7 +88,7 @@ int main(int, char **v)
     std::smatch m;
     for (std::string l; std::getline(f, l);)
         if (std::regex_search(l, m, re) && l.find("lv2:port") != std::string::npos)
-            sym[m[2]] = std::stoi(m[1]), defaults.push_back(m[3].matched ? std::stof(m[3]) : 0);
+            (m[2] == "load" ? kLoad = std::stoi(m[1]) : sym[m[2]] = std::stoi(m[1])), defaults.push_back(m[3].matched ? std::stof(m[3]) : 0);
     void *lib = dlopen(v[1], RTLD_NOW);
     if (!lib) { puts(dlerror()); return 1; }
     auto d = ((LV2_Descriptor_Function)dlsym(lib, "lv2_descriptor"))(0);
@@ -179,6 +180,27 @@ int main(int, char **v)
         // released while a new patch loads
         p["patch"] = 60; p.run(8, true); p.midi(0x80, 50, 0); p.run(300, true); p.run(6000);
         check(p.run(50) < 1e-4, "a note released during a patch change ends");
+    }
+    // The Lighten group, on a patch that plays both scenes at once.
+    {
+        const int dual = 63;            // Brass/JX-10 Double Brass
+        auto play = [&](const char *s, float v) {
+            Inst p(d, bundle); p["patch"] = dual; p.run(400, true);
+            if (s) p[s] = v;
+            p.run(4);
+            for (int n : {48, 52, 55}) p.midi(0x90, n, 100);
+            p.run(300); const double rms = p.run(600);
+            if (s) check(p[s] == v && rms > 1e-3, (std::string(s) + " still sounds").c_str());
+            return p.total; };
+        const double all = play(nullptr, 0), layer = play("layer", 1), notes = play("max_notes", 1), dry = play("effects", 0);
+        printf("     time: all %.4f, one layer %.4f, one note %.4f, no effects %.4f\n", all, layer, notes, dry);
+        check(layer < all * .95 && notes < all * .95, "fewer voices save time");
+        Inst p(d, bundle); p["patch"] = dual; p.run(400, true);
+        for (int n : {48, 52, 55}) p.midi(0x90, n, 100);
+        p.run(300); p["layer"] = 2; check(p.run(200) > 1e-3, "dropping a layer under held notes");
+        p.midi(0x80, 48, 0); p.midi(0x80, 52, 0); p.midi(0x80, 55, 0); p.run(4000);
+        check(p.run(50) < 1e-4, "no note hangs after dropping a layer");
+        check(p.ctl[kLoad] > 0 && p.ctl[kLoad] < 100, "the load meter moves");
     }
     a.midi(0x90, 48, 100); a.midi(0x90, 55, 100); a.midi(0x90, 60, 100); a.midi(0x90, 64, 100);
     a.run(400);
