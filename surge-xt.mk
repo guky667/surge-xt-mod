@@ -11,7 +11,7 @@
 #
 ######################################
 
-SURGE_XT_VERSION = 18e4131e3721cfb10b72a5a8ef9d04ff026cb0f7
+SURGE_XT_VERSION = 0e3bd56be3459901791de2065546c77ad4dcc833
 SURGE_XT_SITE = https://github.com/guky667/surge-xt-mod.git
 SURGE_XT_SITE_METHOD = git
 SURGE_XT_BUNDLES = surge-xt.lv2
