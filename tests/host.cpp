@@ -23,7 +23,7 @@ static LV2_URID mapUri(LV2_URID_Map_Handle, const char *u) { return urids.emplac
 static std::map<std::string, int> sym;
 static std::vector<float> defaults;
 static int fails = 0;
-static constexpr int kFirst = 11;    // the first parameter port, after audio, MIDI, panic, patch and the Lighten group
+static constexpr int kFirst = 12;    // the first parameter port, after audio, MIDI and the plugin's own controls
 static int kLoad = 0;                // the CPU meter, an output
 static void check(bool ok, const char *what) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what); fails += !ok; }
 
@@ -180,6 +180,13 @@ int main(int, char **v)
         // released while a new patch loads
         p["patch"] = 60; p.run(8, true); p.midi(0x80, 50, 0); p.run(300, true); p.run(6000);
         check(p.run(50) < 1e-4, "a note released during a patch change ends");
+    }
+    {
+        auto level = [&](float on, int velocity) {
+            Inst p(d, bundle); p["a_vca_velsense"] = -30; p["max_velocity"] = on; p.run(10); p.midi(0x90, 48, velocity); return p.run(200); };
+        const double soft = level(0, 20), hard = level(0, 127), forced = level(1, 20);
+        printf("     velocity 20: %.4f, 127: %.4f, 20 with Max Velocity: %.4f\n", soft, hard, forced);
+        check(soft < hard * .7 && fabs(forced / hard - 1) < .1, "Max Velocity plays soft notes at full level");
     }
     // The Lighten group, on a patch that plays both scenes at once.
     {

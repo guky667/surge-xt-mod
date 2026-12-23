@@ -4,7 +4,8 @@
 
 namespace r3 {
 // Parameters start at kFirstParam, then come the 8 macros and the load meter.
-enum { kInL, kInR, kOutL, kOutR, kEvents, kPanic, kPatch, kLayer, kMaxNotes, kMaxUnison, kEffects, kFirstParam };
+enum { kInL, kInR, kOutL, kOutR, kEvents, kPanic, kPatch, kLayer, kMaxNotes, kMaxUnison, kEffects, kMaxVelocity,
+       kFirstParam };
 
 static constexpr int kMacros = n_customcontrollers;
 static constexpr int kControls = n_total_params + kMacros;

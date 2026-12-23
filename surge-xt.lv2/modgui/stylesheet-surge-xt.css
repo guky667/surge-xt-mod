@@ -52,3 +52,5 @@
 .mod-pedal.surge-xt{{{cns}}} .sx-knobs{position:absolute;z-index:2;left:20px;top:392px;width:720px;display:flex;justify-content:space-between;text-align:center;font-size:11px}
 .mod-pedal.surge-xt{{{cns}}} .sx-knobs>div{width:72px}
 .mod-pedal.surge-xt{{{cns}}} .sx-knob{width:52px;height:52px;margin:0 auto 4px;background:url(/resources/knob.png{{{ns}}}) 0 0 no-repeat;background-size:auto 52px;cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-vel{position:absolute;z-index:3;left:530px;top:14px;width:150px;height:24px;line-height:22px;text-align:center;border-radius:4px;background:#33363d;border:1px solid #14151a;color:#aeb2bc;cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-vel.on{background:#ff9300;color:#1a1b1f}

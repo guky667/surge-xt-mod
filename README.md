@@ -19,6 +19,7 @@ Browse or search the factory patches, step through them with the arrows, and wat
 
 - **PANIC** is the first control. Put it on a footswitch: one press silences every stuck note.
 - **Lighten** makes a heavy patch playable without changing how Surge sounds: play only layer A or B of a two-layer patch, limit the notes or the unison voices, or turn the effects off. These settings stay when you change the patch.
+- **Max Velocity** plays every note at full velocity, however softly you press.
 - **Every parameter is a control:** 766 Surge parameters, the 8 macros and the patch (641 factory patches). Assign them to the Dwarf's knobs and switches, or MIDI-learn them, as with any plugin.
 - **NRPN:** every parameter also answers to a fixed NRPN number, listed in [`parameters.csv`](surge-xt.lv2/parameters.csv). CC 99 and 98 pick the number (high and low 7 bits), then CC 6 sets the value over the full range. Add CC 38 for 14-bit steps.
 - **Oscillator and effect parameters** ("Osc 1 Param 1", "FX 1 Param 1") run from 0 to 1, because what they do depends on the oscillator or effect type.

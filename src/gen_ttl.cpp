@@ -93,6 +93,7 @@ int main(int, char **v)
     port("max_notes", "Max Notes (0 = patch)", 0, 0, 16, "lv2:integer", "Lighten", {});
     port("max_unison", "Max Unison (0 = patch)", 0, 0, 16, "lv2:integer", "Lighten", {});
     port("effects", "Effects", 1, 0, 1, "lv2:toggled", "Lighten", {});
+    port("max_velocity", "Max Velocity", 0, 0, 1, "lv2:toggled", "Playing", {});
 
     for (int i = 0; i < n_total_params; ++i)
     {

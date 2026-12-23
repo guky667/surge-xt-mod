@@ -36,7 +36,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     const float *audioIn[2]{};
     float *audioOut[2]{};
     const LV2_Atom_Sequence *events{};
-    const float *panic{}, *patch{}, *layer{}, *maxNotes{}, *maxUnison{}, *effects{};
+    const float *panic{}, *patch{}, *layer{}, *maxNotes{}, *maxUnison{}, *effects{}, *maxVelocity{};
     float *load{};
     const float *ctl[kControls]{};              // parameters, macros
 
@@ -217,7 +217,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         case 0x90:
             if (b)
             {
-                synth->playNote(ch, a, b, 0);
+                synth->playNote(ch, a, *maxVelocity > 0.5f ? 127 : b, 0);
                 break;
             }
             [[fallthrough]];
@@ -434,6 +434,8 @@ void connect(LV2_Handle h, uint32_t port, void *data)
         p->maxUnison = (const float *)data;
     else if (port == kEffects)
         p->effects = (const float *)data;
+    else if (port == kMaxVelocity)
+        p->maxVelocity = (const float *)data;
     else if (port == kLoad)
         p->load = (float *)data;
     else if (port < (uint32_t)kLoad)
