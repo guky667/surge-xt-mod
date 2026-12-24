@@ -1,5 +1,5 @@
-"""Writes the faces of both versions into the bundle from src/face, their patch lists and tools/weights.csv. Needs
-Pillow. Run it again after tools/face_test.js, to make the thumbnails."""
+"""Writes the face into the bundle from src/face, the patch list and tools/weights.csv. Needs
+Pillow. Run it again after tools/face_test.js, to make the thumbnail."""
 import json
 import re
 from pathlib import Path
@@ -36,14 +36,9 @@ def mute(symbol, label=""):
     return f'<div{cls} mod-role="input-control-port" mod-widget="switch" mod-port-symbol="{symbol}">{label}</div>'
 
 
-def mutes(rows):
-    return "".join(f'      <div class="sx-row sx-osc">{"<b>%s</b>" % name if name else ""}'
-                   + "".join(mute(s % i, i) for i in (1, 2, 3)) + "</div>\n" for name, s in rows)
-
-
-LAYERS = """      <p>Layers</p>
-      <div class="sx-row"><div sx-set="layer" sx-value="0">Patch</div><div sx-set="layer" sx-value="1">A only</div><div sx-set="layer" sx-value="2">B only</div></div>
-"""
+def mutes():
+    """Each layer's three oscillators"""
+    return "".join(f'      <div class="sx-row sx-osc"><b>{x.upper()}</b>' + "".join(mute(f"{x}_mute_o{i}", i) for i in (1, 2, 3)) + "</div>\n" for x in "ab")
 
 
 # The pages with the sound controls
@@ -92,7 +87,7 @@ def octave(symbol):
 
 
 def layer_page(x):
-    """Everything of layer a or b of the full version."""
+    """Everything of layer a or b."""
     p, left, right, half = [], (20, 960), (990, 710), [(20, 830), (870, 830)]
     s = lambda name: f"{x}_{name}"
     p.append(panel((20, 830), 0, head("Layers", pick("scenemode"), pick("scene_active")), count("splitkey", "Split key"), count("polylimit", "Voices"),
@@ -132,7 +127,7 @@ def layer_page(x):
 
 
 def effects_page():
-    """All 16 slots of the full version: the layers' own on the left, the ones they share on the right."""
+    """All 16 slots: the layers' own on the left, the ones they share on the right."""
     columns = [[("Layer A", (1, 2, 9, 10)), ("Layer B", (3, 4, 11, 12))], [("Send", (5, 6, 13, 14)), ("Global", (7, 8, 15, 16))]]
     slots = ""
     for column in columns:
@@ -146,35 +141,6 @@ def effects_page():
     returns = panel((20, 1680), 0, head("Effect chains", pick("fx_bypass")), *(knob(f"volume_FX{i}", f"Send {i} return") for i in range(1, 5)))
     return ('  <div class="sx-page tall" sx-page="effects">\n    <div class="sx-group" style="height:110px">\n' + returns
             + '    </div>\n    <div class="sx-slots">\n' + slots + '    </div>\n    <div class="sx-menu"></div>\n  </div>\n')
-
-
-def sound_pages():
-    osc, filters, env = (20, 910), (940, 424), (1374, 326)
-    lfo, fx, mix = (20, 630), (660, 590), (1260, 440)
-    a, b = [], []
-    for i in (1, 2, 3):
-        o = f"osc{i}_"
-        a.append(panel(osc, i - 1, head(f"Osc {i}", pick(o + "type"), octave(o + "octave")), corner(o + "mute"),
-                       knob(o + "pitch", "Pitch"), *(knob(f"{o}p{k}", "") for k in range(1, 8)), knob(o + "level", "Level")))
-        l = f"lfo{i}_"
-        b.append(panel(lfo, i - 1, head(f"LFO {i}", "<p>Shape</p>" + pick(l + "shape") + "<p>Trigger</p>" + pick(l + "trigger"), "<p>Moves</p>" + pick(l + "to"), wide=True),
-                       knob(l + "rate", "Rate"), knob(l + "amount", "Amount"), knob(l + "deform", "Deform"), knob(l + "fade", "Fade in")))
-        f = f"fx{i}_"
-        b.append(panel(fx, i - 1, head(f"Effect {i}", pick(f + "type")), knob(f + "amount", "Amount").replace('"sx-cell"', f'"sx-cell" sx-with="{f}type"'), *(knob(f"{f}knob{k}", "") for k in range(1, 5))))
-    for i in (1, 2):
-        f = f"filter{i}_"
-        a.append(panel(filters, i - 1, head(f"Filter {i}", pick(f + "type")), knob(f + "cutoff", "Cutoff"), knob(f + "resonance", "Resonance"),
-                       knob(f + "envmod", "Env"), knob(f + "keytrack", "Key track")))
-        e = "amp_" if i == 1 else "fenv_"
-        a.append(panel(env, i - 1, f'<h6 class="sx-up">{"Amp" if i == 1 else "Filter"} env</h6>',
-                       *(knob(e + s, s.capitalize()) for s in ("attack", "decay", "sustain", "release"))))
-    a.append(panel(filters, 2, head("Routing + shaper", pick("filter_routing"), pick("shaper_type")), knob("filter_balance", "Balance"), knob("shaper_drive", "Drive"), knob("velocity", "Velocity")))
-    a.append(panel(env, 2, '<h6 class="sx-up">Voice</h6>', knob("glide", "Glide"), knob("drift", "Drift"), knob("width", "Width")))
-    b.append(panel(mix, 0, f'<div class="sx-ons"><h6>Noise</h6>{mute("noise_mute")}</div>', knob("noise_level", "Level"), knob("noise_color", "Color"),
-                   f'<div class="sx-ons"><h6>Ring 1x2</h6>{mute("ring_mute")}</div>', knob("ring_level", "Level")))
-    b.append(panel(mix, 1, head("FM routing", pick("fm_mode")), knob("fm_depth", "Depth")))
-    b.append(panel(mix, 2, head("Keys", pick("play_mode")), count("octave", "Octave"), count("bend_up", "Bend up"), count("bend_down", "Bend down")))
-    return page("sound", *a) + page("lfo", *b)
 
 
 UNITS = [(r"octave$", "plus"), (r"splitkey|ktrkroot", "note"), (r"^bend|pbrange|polylimit|subtype", "whole"), (r"_pitch$", "pitch"), (r"envmod", "semitones"),
@@ -205,15 +171,10 @@ def sound_data(ttl, used):
             port["unit"] = next((u for pattern, u in UNITS if re.search(pattern, symbol)), "decibels" if hi > 1 or lo < -1 else "percent")
         if re.search(r"(osc|fx)\d+_type$", symbol):
             port["type"] = 1
-        # Knobs that follow the type: a place in its parameters, or one of the four that Surge XT-S picks
-        if m := re.fullmatch(r"((?:._)?(osc|fx)\d+_)(p|param|knob|amount)(\d*)", symbol):
+        # Knobs that follow the type: a place in its parameters
+        if m := re.fullmatch(r"((?:._)?(osc|fx)\d+_)(p|param)(\d*)", symbol):
             port.update({"of": m[1] + "type", "fx": 1} if m[2] == "fx" else {"of": m[1] + "type"})
-            if m[3] == "amount":
-                del port["of"]
-            elif m[3] == "knob":
-                port["knob"] = int(m[4]) - 1
-            else:
-                port["at"] = int(m[4]) - (m[2] == "osc" and m[3] == "p")
+            port["at"] = int(m[4])
     names = json.loads(read("names.json"))
     for row in names["osc"]:
         if row[0] == "Twist":   # the engine names only its first model's knobs; these are the hardware's
@@ -221,57 +182,50 @@ def sound_data(ttl, used):
     return json.dumps({"ports": ports, "lists": lists, **names}, separators=(",", ":"))
 
 
-def write(uri, file, folder, title, patches, fill):
-    out = BUNDLE / folder
-    out.mkdir(exist_ok=True)
-    icon = read("icon.html").replace("@@TITLE@@", title)
-    for key, text in fill.items():
-        icon = icon.replace(f"@@{key}@@", text)
-    ttl = (BUNDLE / f"{file}.ttl").read_text()
-    used = set(re.findall(r'(?:sx-say|mod-port-symbol)="([^"]+)"', fill["PAGES"]))
+def write():
+    out = BUNDLE / "modgui"
+    pages = layer_page("a") + layer_page("b") + effects_page()
+    icon = read("icon.html").replace("@@PAGES@@", pages).replace("@@MUTES@@", mutes())
+    ttl = (BUNDLE / "surge-xt.ttl").read_text()
+    used = set(re.findall(r'(?:sx-say|mod-port-symbol)="([^"]+)"', pages))
     # Every sound control is on the pages, but for the macros and the volume, which have their knobs below.
-    csv = (BUNDLE / ("parameters-s.csv" if file.endswith("-s") else "parameters.csv")).read_text()
+    csv = (BUNDLE / "parameters.csv").read_text()
     sounds = {s for s in re.findall(r"^\d{1,3},(\w+),", csv, re.M) if not s.startswith("macro") and s not in ("volume", "fx_disable")}
     assert used == sounds, used ^ sounds
-    (out / f"script-{file}.js").write_text(read("script.js").replace("/*PATCHES*/[]", bank(patches)).replace("/*SOUND*/{ ports: {} }", sound_data(ttl, used)))
-    (out / f"icon-{file}.html").write_text(icon)
-    (out / f"stylesheet-{file}.css").write_text(read("style.css"))
+    (out / "script-surge-xt.js").write_text(read("script.js").replace("/*PATCHES*/[]", bank(everything)).replace("/*SOUND*/{ ports: {} }", sound_data(ttl, used)))
+    (out / "icon-surge-xt.html").write_text(icon)
+    (out / "stylesheet-surge-xt.css").write_text(read("style.css"))
     # The knob, 65 frames of 128 px, is the one RicocheT3K uses.
     (out / "knob.svg").write_text(read("knob.svg"))
     face = ["macro%d" % (i + 1) for i in range(8)] + ["volume"]
     ports = " ,\n".join(
         '        [ lv2:index %d ; lv2:symbol "%s" ; lv2:name "%s" ]'
         % (i, s, re.search(r'lv2:symbol "%s" ; lv2:name "([^"]*)"' % s, ttl)[1]) for i, s in enumerate(face))
-    (BUNDLE / f"{folder}.ttl").write_text(f"""@prefix lv2:    <http://lv2plug.in/ns/lv2core#> .
+    (BUNDLE / "modgui.ttl").write_text(f"""@prefix lv2:    <http://lv2plug.in/ns/lv2core#> .
 @prefix modgui: <http://moddevices.com/ns/modgui#> .
 
-<{uri}>
+<urn:guky667:surge-xt>
     modgui:gui [
-        modgui:resourcesDirectory <{folder}> ;
-        modgui:iconTemplate <{folder}/icon-{file}.html> ;
-        modgui:stylesheet <{folder}/stylesheet-{file}.css> ;
-        modgui:javascript <{folder}/script-{file}.js> ;
-        modgui:screenshot <{folder}/screenshot-{file}.png> ;
-        modgui:thumbnail <{folder}/thumbnail-{file}.png> ;
-        modgui:documentation <{folder}/manual.pdf> ;
+        modgui:resourcesDirectory <modgui> ;
+        modgui:iconTemplate <modgui/icon-surge-xt.html> ;
+        modgui:stylesheet <modgui/stylesheet-surge-xt.css> ;
+        modgui:javascript <modgui/script-surge-xt.js> ;
+        modgui:screenshot <modgui/screenshot-surge-xt.png> ;
+        modgui:thumbnail <modgui/thumbnail-surge-xt.png> ;
+        modgui:documentation <modgui/manual.pdf> ;
         modgui:brand "guky667" ;
-        modgui:label "Surge {title}" ;
+        modgui:label "Surge XT" ;
         modgui:monitoredOutputs [ lv2:symbol "load" ] , [ lv2:symbol "seq_position" ] , [ lv2:symbol "motion_found" ] , [ lv2:symbol "motion_moves" ] , [ lv2:symbol "tempo" ] , [ lv2:symbol "patch_has" ] ;
         modgui:port
 {ports} ;
     ] .
 """)
-    shot = out / f"screenshot-{file}.png"      # from tools/face_test.js
+    shot = out / "screenshot-surge-xt.png"      # from tools/face_test.js
     if shot.exists():
         im = Image.open(shot).convert("RGBA")
         im.quantize(256, method=Image.Quantize.FASTOCTREE).save(shot)
         im.thumbnail((256, 64), Image.LANCZOS)
-        im.save(out / f"thumbnail-{file}.png")
+        im.save(out / "thumbnail-surge-xt.png")
 
 
-write("urn:guky667:surge-xt", "surge-xt", "modgui", "XT", everything,
-      {"TABS": '<div sx-tab="layer-a">Layer A</div><div sx-tab="layer-b">Layer B</div><div sx-tab="effects">Effects</div>',
-       "PAGES": layer_page("a") + layer_page("b") + effects_page(), "LAYERS": LAYERS, "MUTES": mutes([("A", "a_mute_o%d"), ("B", "b_mute_o%d")])})
-write("urn:guky667:surge-xt-s", "surge-xt-s", "modgui-s", "XT-S", (BUNDLE / "patches-s.txt").read_text().splitlines(),
-      {"TABS": '<div sx-tab="sound">Oscillators + filters</div><div sx-tab="lfo">LFOs + effects</div>',
-       "PAGES": sound_pages(), "LAYERS": "", "MUTES": mutes([("", "osc%d_mute")])})
+write()

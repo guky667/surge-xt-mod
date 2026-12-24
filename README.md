@@ -13,13 +13,6 @@ It's an instrument: it plays from MIDI notes. The audio inputs feed Surge's "Aud
 
 The [manual](surge-xt.lv2/modgui/manual.pdf) explains every control, the sequencer and a good layout for the Dwarf.
 
-## Two versions
-
-The recipe installs both, and they work side by side with the same engine and sound.
-
-- **Surge XT** has everything: two layers and all 766 of Surge's parameters.
-- **Surge XT-S** has 121 sound controls, the main ones as knobs on its face: one layer with 3 oscillators, 2 filters, 3 LFOs and 3 effects, and the same sequencer. 560 of the 641 factory patches fit it. It has its own [manual](surge-xt.lv2/modgui-s/manual.pdf) and [NRPN list](surge-xt.lv2/parameters-s.csv).
-
 ## The face
 
 Browse or search the factory patches, step through them with the arrows, and watch the CPU meter. The coloured dots are a rough estimate of how heavy each patch is with 4 held notes, at 48 kHz on one processor core.
@@ -60,14 +53,13 @@ Surge is C++20, and the MOD builder's compiler is older than that. So `surge-xt.
 | `src/plugin.cpp` | the LV2 plugin around the engine |
 | `src/patchnotes.h` | finds the notes a patch plays by itself, and moves or strips them |
 | `src/targets.h` | the choice of what each LFO moves |
-| `src/small.h` | the controls of Surge XT-S, and how its LFOs and effects find the ones a patch uses |
-| `src/gen_ttl.cpp` | writes the TTL and NRPN list of both versions from the engine, and picks the patches that fit the S |
+| `src/gen_ttl.cpp` | writes the TTL and NRPN list from the engine |
 | `patches/` | changes to Surge: a memory layout that suits the Dwarf (same sound), leaner oscillator and filter loops (same sound), notes shared between processor cores, running without oversampling, the Lighten settings, and step sequences that are up to 64 steps long and follow the note sequencer |
 | `src/face/`, `tools/face.py` | the pedal face, and the script that puts it in the bundle |
 | `src/manual/`, `tools/manual.js` | the manual, and the script that prints it to PDF |
 | `tools/weigh.py`, `tools/weights.csv` | plays a chord in every factory patch and estimates its CPU on a Dwarf, and the resulting table. GitHub runs it when the plugin changes. `--dwarf` measures on a real Dwarf |
 | `src/sequencer.h`, `src/motion.h` | the note sequencer, and the editing of a patch's own sequences |
-| `tests/host.cpp`, `tests/small.cpp` | load each version like MOD's host and check it |
+| `tests/host.cpp` | loads the plugin like MOD's host and checks it |
 
 ## Licence
 

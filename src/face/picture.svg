@@ -4,7 +4,7 @@
 <linearGradient id="r" x2="0" y2="1"><stop offset="0" stop-color="#ee4b3e"/><stop offset="1" stop-color="#b3241b"/></linearGradient></defs>
 <rect x="3" y="3" width="634" height="250" rx="16" fill="url(#g)" stroke="#7d6bff" stroke-width="5"/>
 <circle cx="42" cy="44" r="17" fill="#97ff38"/>
-<text x="74" y="63" font-weight="700" font-size="54" letter-spacing="2" fill="#7d6bff">Surge <tspan fill="#97ff38">@@TITLE@@</tspan></text>
+<text x="74" y="63" font-weight="700" font-size="54" letter-spacing="2" fill="#7d6bff">Surge <tspan fill="#97ff38">XT</tspan></text>
 <rect x="452" y="17" width="166" height="56" rx="8" fill="url(#r)"/>
 <text x="535" y="58" font-weight="700" font-size="37" letter-spacing="2" text-anchor="middle" fill="#fff">PANIC</text>
 <rect x="22" y="87" width="596" height="60" rx="8" fill="#0b0c0f" stroke="#7d6bff" stroke-width="3"/>

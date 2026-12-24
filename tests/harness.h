@@ -101,9 +101,9 @@ static void load(Inst &i, Store &store)
         *n = s[k].first.size(); *ty = s[k].second; *fl = 0; return s[k].first.data(); }, &store, 0, nullptr);
 }
 
-static const LV2_Descriptor *openPlugin(const char *so, const std::string &bundle, int number)
+static const LV2_Descriptor *openPlugin(const char *so, const std::string &bundle)
 {
-    std::ifstream f(bundle + (number ? "/surge-xt-s.ttl" : "/surge-xt.ttl"));
+    std::ifstream f(bundle + "/surge-xt.ttl");
     std::regex re("lv2:index (\\d+) ; lv2:symbol \"([^\"]+)\"(?:.*lv2:default ([-0-9.]+))?");
     std::smatch m;
     for (std::string l; std::getline(f, l);)
@@ -111,5 +111,5 @@ static const LV2_Descriptor *openPlugin(const char *so, const std::string &bundl
             (l.find("lv2:OutputPort") == l.npos || l.find("AudioPort") != l.npos ? sym : outs)[m[2]] = std::stoi(m[1]), defaults.push_back(m[3].matched ? std::stof(m[3]) : 0);
     void *lib = dlopen(so, RTLD_NOW);
     if (!lib) { puts(dlerror()); exit(1); }
-    return ((LV2_Descriptor_Function)dlsym(lib, "lv2_descriptor"))(number);
+    return ((LV2_Descriptor_Function)dlsym(lib, "lv2_descriptor"))(0);
 }

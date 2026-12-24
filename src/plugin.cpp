@@ -4,7 +4,7 @@
 // Every engine parameter is an LV2 control port, so it can be assigned to the
 // Dwarf's controls or MIDI-learned. The same parameters answer to NRPN: the
 // NRPN number is the parameter number, the 14-bit value covers its range.
-#include "small.h"
+#include "targets.h"
 #include "patchnotes.h"
 #include "filesystem/import.h"
 
@@ -74,43 +74,12 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
 
     const LV2_ControlInputPort_Change_Request *request{};
     LV2_URID uMidi{}, uObject{}, uBlank{}, uPosition{}, uBpm{}, uSpeed{}, uBeat{}, uBar{}, uBpb{},
-        uFloat{}, uDouble{}, uLong{}, uInt{}, uState{}, uPatch{}, uSlots{}, uChunk{};
+        uFloat{}, uDouble{}, uLong{}, uInt{}, uState{}, uPatch{}, uChunk{};
 
     void surgeParameterUpdated(const SurgeSynthesizer::ID &, float) override {}
     void surgeMacroUpdated(long, float) override {}
 
     Parameter *param(int i) const { return synth->storage.getPatch().param_ptr[i]; }
-
-    // Surge XT-S shows a choice of the controls. Inside the plugin both versions number their ports
-    // the same, except that S has only `count` sound controls. The host's numbers have no gaps.
-    std::unique_ptr<Small> small;
-    int count = kControls;
-
-    int hostPort(int port) const
-    {
-        if (!small) return port;
-        return port >= kLoad ? port - kControls + count - 1 : port > kLayer ? port - 1 : port;
-    }
-
-    // The value of sound control i, as its port shows it.
-    float controlValue(int i) const
-    {
-        if (!small) return engineValue(i);
-        const int id = small->resolve(i);
-        return id == Small::kNone ? lastEngine[i] : engineValue(id);
-    }
-
-    void setControl(int i, float v)
-    {
-        const int id = small ? small->resolve(i) : i;
-        if (id != Small::kNone) setFromPort(id, v);
-    }
-
-    void setControl01(int i, float v)
-    {
-        const int id = small ? small->resolve(i) : i;
-        if (id != Small::kNone) setNormalised(id, v);
-    }
 
     float engineValue(int i) const
     {
@@ -192,7 +161,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     void ask(int port, float v)
     {
         if (request && get(port) != v)
-            request->request_change(request->handle, hostPort(port), v);
+            request->request_change(request->handle, port, v);
         lastOwn[port - kPanic] = get(port);
     }
 
@@ -398,7 +367,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             return;
         const auto &p = synth->storage.getPatch();
         const int scene = p.scenemode.val.i == sm_single ? p.scene_active.val.i : get(kLayer) > 1.5f;
-        if (const int n = motion->add(what, scene, small ? small->reserved() : 0, [this](int id, float v) { setFromPort(id, v); }))
+        if (const int n = motion->add(what, scene, [this](int id, float v) { setFromPort(id, v); }))
         {
             ask(kMotion, n);
             motionStale = true;
@@ -465,8 +434,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         {
             // Ports a pedalboard has already set differ from the engine and are applied below.
             first = false;
-            for (int i = 0; i < count; ++i)
-                lastPort[i] = lastEngine[i] = controlValue(i);
+            for (int i = 0; i < kControls; ++i)
+                lastPort[i] = lastEngine[i] = engineValue(i);
             for (int p = kPanic; p < kMotion; ++p)
                 if (p != kSeqEditStep && p != kSeqEditNote && p != kSeqEditNote2)
                     ownChanged(p, lastOwn[p - kPanic] = get(p));
@@ -481,7 +450,6 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
                 return;
             loading = false;
             motionStale = true;
-            if (small) small->newPatch();
         }
         syncOwn();
 
@@ -492,30 +460,30 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             if (fabsf(v - lastPort[i]) <= 1e-5f)
                 return false;
             lastPort[i] = v;
-            setControl(i, v);
-            lastEngine[i] = controlValue(i);
+            setFromPort(i, v);
+            lastEngine[i] = engineValue(i);
             return true;
         };
         for (int i : turning)
             if (i >= 0) look(i);
-        const int portsEnd = std::min<int>(count, scanPorts + count * frames / 1024 + 1);
+        const int portsEnd = std::min<int>(kControls, scanPorts + kControls * frames / 1024 + 1);
         for (int i = scanPorts; i < portsEnd; ++i)
             if (look(i) && std::find(turning.begin(), turning.end(), i) == turning.end())
                 turning[turned++ % turning.size()] = i;
-        scanPorts = portsEnd == count ? 0 : portsEnd;
+        scanPorts = portsEnd == kControls ? 0 : portsEnd;
         // The other direction: a patch, NRPN or Surge's own MIDI map moved a parameter.
         // Spread over blocks so it stays cheap and a patch change doesn't hit the host at once.
         for (int k = 0; k < 16; ++k)
         {
             const int i = scanEngine;
-            scanEngine = (scanEngine + 1) % count;
-            const float e = controlValue(i);
+            scanEngine = (scanEngine + 1) % kControls;
+            const float e = engineValue(i);
             if (fabsf(e - lastEngine[i]) <= 1e-6f)
                 continue;
             lastEngine[i] = e;
             if (request)
             {
-                request->request_change(request->handle, hostPort(kFirstParam + i), e);
+                request->request_change(request->handle, kFirstParam + i, e);
                 lastPort[i] = *ctl[i];
             }
         }
@@ -548,8 +516,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             else if (v)
                 trigger(kPanic + id - kOwnNrpn);
         }
-        else if (id < count && !loading)
-            setControl01(id, val);
+        else if (id < kControls && !loading)
+            setNormalised(id, val);
         return true;
     }
 
@@ -792,15 +760,13 @@ LV2_Handle instantiate(const LV2_Descriptor *descriptor, double rate, const char
     p->uChunk = id(LV2_ATOM__Chunk);
     p->uState = id("urn:guky667:surge-xt#state");
     p->uPatch = id("urn:guky667:surge-xt#patchIndex");
-    p->uSlots = id("urn:guky667:surge-xt#slots");
 
     try
     {
         dl_iterate_phdr(preloadCode, nullptr);
         p->bundle = path;
         const std::string data = p->bundle + "/data";
-        const bool s = descriptor == &descriptors[1];
-        std::ifstream list(p->bundle + (s ? "/patches-s.txt" : "/patches.txt"));
+        std::ifstream list(p->bundle + "/patches.txt");
         for (std::string l; std::getline(list, l);)
             p->patches.push_back(data + "/patches_factory/" + l + ".fxp");
 
@@ -820,13 +786,6 @@ LV2_Handle instantiate(const LV2_Descriptor *descriptor, double rate, const char
         p->fxDisable = p->synth->storage.getPatch().fx_disable.id;
         for (int i = 0; i < n_total_params; ++i)
             p->normalised[i] = isNormalised(p->param(i));
-        if (s)
-        {
-            static const float asPatch = 0;
-            p->own[kLayer - kPanic] = &asPatch;
-            p->small = std::make_unique<Small>(p->synth.get());
-            p->count = p->small->controls.size();
-        }
     }
     catch (const std::exception &e)
     {
@@ -839,12 +798,6 @@ LV2_Handle instantiate(const LV2_Descriptor *descriptor, double rate, const char
 void connect(LV2_Handle h, uint32_t port, void *data)
 {
     auto *p = (Plugin *)h;
-    if (p->small && port >= kLayer)
-    {
-        ++port;
-        if (port >= (uint32_t)(kFirstParam + p->count))
-            port += kControls - p->count;
-    }
     if (port <= kInR)
         p->audioIn[port] = (const float *)data;
     else if (port <= kOutR)
@@ -882,8 +835,6 @@ LV2_State_Status save(LV2_Handle h, LV2_State_Store_Function store, LV2_State_Ha
     const int32_t patch = p->lastPatch;
     const uint32_t flags = LV2_STATE_IS_POD | LV2_STATE_IS_PORTABLE;
     store(sh, p->uPatch, &patch, sizeof patch, p->uInt, flags);
-    if (p->small)
-        store(sh, p->uSlots, &p->small->slots, sizeof p->small->slots, p->uChunk, flags);
     return store(sh, p->uState, data, size, p->uChunk, flags);
 }
 
@@ -904,14 +855,6 @@ LV2_State_Status restore(LV2_Handle h, LV2_State_Retrieve_Function get, LV2_Stat
     p->synth->loadRaw(data, (int)size, false);
     p->synth->loadFromDawExtraState();
     p->motionStale = true;
-    if (p->small)
-    {
-        p->small->choose();
-        const auto *s = (const Small::Slots *)get(sh, p->uSlots, &size, &type, &flags);
-        auto within = [](const std::array<int32_t, 3> &a, int n) { return std::all_of(a.begin(), a.end(), [n](int x) { return x >= 0 && x < n; }); };
-        if (s && size == sizeof *s && within(s->lfo, n_lfos) && within(s->fx, n_fx_slots))
-            p->small->slots = *s;
-    }
     return LV2_STATE_SUCCESS;
 }
 
@@ -922,9 +865,7 @@ const void *extensionData(const char *uri)
     return strcmp(uri, LV2_STATE__interface) ? nullptr : &stateInterface;
 }
 
-extern const LV2_Descriptor descriptors[2]{
-    {"urn:guky667:surge-xt", instantiate, connect, activate, run, deactivate, cleanup, extensionData},
-    {"urn:guky667:surge-xt-s", instantiate, connect, activate, run, deactivate, cleanup, extensionData}};
+const LV2_Descriptor plugin{"urn:guky667:surge-xt", instantiate, connect, activate, run, deactivate, cleanup, extensionData};
 }
 
-LV2_SYMBOL_EXPORT const LV2_Descriptor *lv2_descriptor(uint32_t i) { return i < 2 ? &descriptors[i] : nullptr; }
+LV2_SYMBOL_EXPORT const LV2_Descriptor *lv2_descriptor(uint32_t i) { return i ? nullptr : &plugin; }

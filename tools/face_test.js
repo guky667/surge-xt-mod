@@ -1,4 +1,4 @@
-// Drives both faces like a user in Chromium, then takes their pictures (tools/face.py makes the thumbnails).
+// Drives the face like a user in Chromium, then takes its pictures (tools/face.py makes the thumbnail).
 // Usage: node face_test.js <mod-ui checkout>. Needs playwright.
 const fs = require('fs'), path = require('path'), url = require('url');
 const { chromium } = require('playwright');
@@ -6,18 +6,18 @@ const { chromium } = require('playwright');
 const root = path.dirname(__dirname), bundle = root + '/surge-xt.lv2', gui = bundle + '/modgui';
 const uri = p => url.pathToFileURL(path.resolve(p)).href, read = p => fs.readFileSync(p, 'utf8');
 const ui = uri(process.argv[2]) + '/html';
-/* One version's face as a web page, with a stand-in for mod-ui. */
-const makePage = (file, gui) => {
-    const ports = [...read(`${bundle}/${file}.ttl`).matchAll(/lv2:symbol "([^"]+)" ;.*?lv2:default ([-0-9.]+) ; lv2:minimum ([-0-9.]+) ; lv2:maximum ([-0-9.]+)/g)]
-        .map(m => ({ symbol: m[1], value: +m[2], min: +m[3], max: +m[4] }));
-    const html = read(gui + '/icon-' + file + '.html').replace(/\{\{#.*?\}\}.*?\{\{\/.*?\}\}/gs, '').replace('{{{cns}}}', '_test');   // MOD renames the face like this
-    const css = read(gui + '/stylesheet-' + file + '.css').replaceAll('{{{cns}}}', '_test').replaceAll('{{{ns}}}', '').replaceAll('/resources/', uri(gui) + '/');
+/* The face as a web page, with a stand-in for mod-ui. */
+const ports = [...read(`${bundle}/surge-xt.ttl`).matchAll(/lv2:symbol "([^"]+)" ;.*?lv2:default ([-0-9.]+) ; lv2:minimum ([-0-9.]+) ; lv2:maximum ([-0-9.]+)/g)]
+    .map(m => ({ symbol: m[1], value: +m[2], min: +m[3], max: +m[4] }));
+const makePage = () => {
+    const html = read(gui + '/icon-surge-xt.html').replace(/\{\{#.*?\}\}.*?\{\{\/.*?\}\}/gs, '').replace('{{{cns}}}', '_test');   // MOD renames the face like this
+    const css = read(gui + '/stylesheet-surge-xt.css').replaceAll('{{{cns}}}', '_test').replaceAll('{{{ns}}}', '').replaceAll('/resources/', uri(gui) + '/');
     const page = `<meta charset=utf-8><link rel=stylesheet href="${ui}/fonts/cooper/stylesheet.css">
 <style>* {font-family:'cooper hewitt',sans-serif!important} body{margin:20px;background:transparent} ${css}</style>${html}
 <script src="${ui}/js/lib/jquery-1.9.1.min.js"></script><script>
 var log = [], data = {}, icon = jQuery('.mod-pedal'), ports = ${JSON.stringify(ports)};
 var funcs = {set_port_value: function (s, v) { log.push(s + '=' + v); }};
-var face = ${read(gui + '/script-' + file + '.js')};
+var face = ${read(gui + '/script-surge-xt.js')};
 var send = function (e) { e.icon = icon; e.data = data; face(e, funcs); };
 send({type: 'start', ports: ports});
 ports.forEach(function (p) {
@@ -27,11 +27,11 @@ ports.forEach(function (p) {
 });
 icon.find('[mod-role=bypass]').addClass('off');
 </script>`;
-    const tmp = `${root}/work/face-${file}.html`;
+    const tmp = `${root}/work/face.html`;
     fs.writeFileSync(tmp, page);
     return { html, address: uri(tmp) };
 };
-const { html, address } = makePage('surge-xt', gui);
+const { html, address } = makePage();
 
 let fails = 0;
 const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', what); };
@@ -175,6 +175,14 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(/modulation steps/.test(await offer()) && !/Edit/.test(await offer()), 'steps without notes can only go');
     await change([['patch_has', 0]]); await p.click('[sx-tab=patches]');
     // The sound pages, which make the face taller
+    const known = new Set([...read(bundle + '/surge-xt.ttl').matchAll(/lv2:symbol "([^"]+)"/g)].map(m => m[1]));
+    const used = await p.evaluate(() => ['mod-port-symbol', 'sx-say', 'sx-step', 'sx-pick', 'sx-show', 'sx-toggle', 'sx-fire'].flatMap(a => [...document.querySelectorAll(`[${a}]`)].map(e => e.getAttribute(a))));
+    check(used.length > 500 && used.every(u => known.has(u)), 'every control on it exists ' + used.filter(u => !known.has(u)));
+    const said = { a_filter1_cutoff: 12, a_env1_attack: -3, a_osc1_pitch: -1.5, a_filter2_envmod: 24, a_ws_drive: 6, a_level_o1: .8 };
+    await change(Object.entries(said));
+    const words = (await p.evaluate(l => l.map(s => document.querySelector(`[sx-say=${s}]`).textContent), Object.keys(said))).join('|');
+    check(words === '880 Hz|125 ms|-1.50 st|+24 st|6.0 dB|80%', 'values read in real units ' + words);
+    await change(Object.keys(said).map(s => [s, ports.find(q => q.symbol === s).value]));
     const tall = () => p.evaluate(() => document.querySelector('.mod-pedal').offsetHeight);
     const inside = () => p.evaluate(() => [...document.querySelectorAll('.sx-page.sel .sx-panel, .sx-page.sel .sx-cell:not(.none), .sx-page.sel .sx-cell:not(.none) span, .sx-page.sel .sx-panel .sx-row>*, .sx-page.sel .sx-panel h6')]
         .filter(e => { const r = e.getBoundingClientRect(), q = e.closest('.sx-panel').getBoundingClientRect(), t = document.createRange(); if (!r.width) return false; t.selectNodeContents(e); const w = t.getBoundingClientRect(); return r.right > q.right + 1 || r.bottom > q.bottom + 1 || (!e.matches('.sx-pick, .sx-panel, .sx-head2') && w.width > r.width + 5); }).map(e => (e.className || e.tagName) + ':' + e.innerText));
@@ -192,6 +200,8 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
         await change([['layer', 0], ['scenemode', 0]]);
         const over = await inside(); check(!over.length, 'nothing spills out ' + over);
     }
+    await p.click('[sx-pick=b_filter1_type]'); await p.mouse.click(5, 5);
+    check(!await count('.sx-menu.open') && await sent([]), 'pressing elsewhere closes the list');
     await p.click('[sx-pick=b_lfo9_to]'); await p.click(".sx-page.sel .sx-menu div:text-is('Pan')");
     check(await sent(['b_lfo9_to=13']) && await text('.sx-page.sel [sx-say=b_lfo9_to]') === 'Pan', 'the last LFOs get a target, from a list that fits');
     await p.click('[sx-pick=b_osc2_type]'); await p.click(".sx-page.sel .sx-menu div:text-is('String')");
@@ -222,66 +232,10 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     await p.evaluate(i => { jQuery('.mod-pedal-performance').remove(); send({ type: 'change', symbol: 'patch', value: i }); }, i);
     await p.mouse.move(0, 0);
     await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-patches.png', omitBackground: true });
-    // Surge XT-S: its sound pages
-    const small = makePage('surge-xt-s', bundle + '/modgui-s');
-    await p.goto(small.address);
-    const fit = read(bundle + '/patches-s.txt').trim().split('\n');
-    await p.click(".sx-cats div:text-is('Pads')");
-    check(await count('.sx-list div') === fit.filter(n => n.startsWith('Pads/')).length && await text('.sx-title') === 'Surge XT-S', 'XT-S lists the patches that fit');
-    check(!await count('[sx-set=layer]') && !await count('[mod-port-symbol^=a_], [mod-port-symbol^=b_]'), 'and has nothing of the second layer');
-    const known = new Set([...read(bundle + '/surge-xt-s.ttl').matchAll(/lv2:symbol "([^"]+)"/g)].map(m => m[1]));
-    const used = await p.evaluate(() => ['mod-port-symbol', 'sx-say', 'sx-step', 'sx-pick', 'sx-show', 'sx-toggle', 'sx-fire'].flatMap(a => [...document.querySelectorAll(`[${a}]`)].map(e => e.getAttribute(a))));
-    check(used.every(u => known.has(u)), 'every control on it exists ' + used.filter(u => !known.has(u)));
-    await p.click('[sx-tab=sound]');
-    const say = s => text(`[sx-page].sel [sx-say=${s}]`), name = s => p.evaluate(s => { const e = document.querySelector(`[sx-name=${s}]`); return e.parentNode.classList.contains('none') ? '' : e.innerText; }, s);
-    check(await name('osc1_p4') === 'Sub Mix' && await say('osc1_type') === 'Classic' && await say('osc1_p7') === '1', "knobs are named after the oscillator's type");
-    await p.click('[sx-pick=osc1_type]'); await p.click(".sx-menu.open div:text-is('Wavetable')");
-    check(await sent(['osc1_type=2']) && await name('osc1_p1') === 'Morph' && await name('osc2_p1') === 'Shape' && !await count('.sx-menu.open'), 'choosing another type renames them');
-    await p.click('[sx-pick=filter1_type]'); await p.mouse.click(5, 5);
-    check(!await count('.sx-menu.open') && await sent([]), 'pressing elsewhere closes the list');
-    await change([['filter1_cutoff', 12], ['amp_attack', -3], ['osc1_pitch', -1.5], ['filter2_envmod', 24], ['shaper_drive', 6], ['osc1_level', .8]]);
-    const words = await Promise.all(['filter1_cutoff', 'amp_attack', 'osc1_pitch', 'filter2_envmod', 'shaper_drive', 'osc1_level'].map(say));
-    check(words.join('|') === '880 Hz|125 ms|-1.50 st|+24 st|6.0 dB|80%', 'values read in real units ' + words.join('|'));
-    await p.click("[sx-step=osc2_octave][sx-by='1']");
-    check(await sent(['osc2_octave=1']) && await say('osc2_octave') === '+1', 'octave buttons');
-    const spills = () => p.evaluate(() => [...document.querySelectorAll('.sx-page.sel .sx-panel, .sx-page.sel .sx-cell:not(.none), .sx-page.sel .sx-cell:not(.none) span, .sx-page.sel .sx-panel .sx-row>*, .sx-page.sel .sx-panel h6')]
-        .filter(e => { const r = e.getBoundingClientRect(), q = e.closest('.sx-panel').getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(e); const w = t.getBoundingClientRect(); return r.right > q.right + 1 || r.bottom > q.bottom + 1 || (!e.matches('.sx-pick, .sx-panel, .sx-head2') && w.width > r.width + 5); }).map(e => (e.className || e.tagName) + ':' + e.innerText));
-    await change([['filter1_type', 2], ['filter1_resonance', .35], ['fenv_sustain', .4], ['osc2_type', 1], ['osc3_type', 9]]);
-    let over = await spills(); check(!over.length, 'nothing spills out ' + over);
-    await p.mouse.move(0, 0);
-    const setKnobs = () => p.evaluate(() => ports.forEach(q => { const v = data.values[q.symbol], el = jQuery('.sx-knob[mod-port-symbol=' + q.symbol + ']'); if (el.length) el.css('background-position', Math.round((v - q.min) / (q.max - q.min) * -64) * el.height() + 'px 0'); }));
-    await setKnobs(); await change([['load', 18]]);
-    await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-s-sound.png', omitBackground: true });
-    await p.click('[sx-tab=lfo]');
-    check(await name('fx1_amount') === '' && await name('fx1_knob1') === '', "an empty effect slot shows no knobs");
-    await p.click('[sx-pick=fx1_type]'); await p.click(".sx-menu.open div:text-is('Delay')");
-    check(await sent(['fx1_type=1']) && await name('fx1_knob3') === 'Feedback' && await name('fx1_amount') === 'Amount', 'choosing an effect brings its knobs');
-    await p.click('[sx-pick=lfo2_to]');
-    check(!await count(".sx-menu.open div:text-is('As patch')"), '"As patch" can\'t be chosen');
-    await p.click(".sx-menu.open div:text-is('Filter 1')");
-    check(await sent(['lfo2_to=9']) && await say('lfo2_to') === 'Filter 1', 'an LFO gets a target');
-    await change([['lfo1_to', 0], ['lfo1_rate', 2], ['lfo2_rate', -3], ['fx2_type', 11], ['fx2_amount', .3], ['fx2_knob2', .6], ['fx1_amount', .25], ['fx1_knob1', .5], ['fx1_knob3', .4], ['play_mode', 4]]);
-    check(await say('lfo1_to') === 'As patch' && await say('lfo1_rate') === '4.00 Hz', 'and shows when the patch has its own routing');
-    over = await spills(); check(!over.length, 'nothing spills out ' + over);
-    await p.mouse.move(0, 0); await setKnobs();
-    await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-s-lfo.png', omitBackground: true });
-    await p.click('[sx-tab=seq]'); await p.click(cell('seq2_step', 64));
-    check(/^seq2_step64=-?\d+$/.test(await p.evaluate("log.splice(0).filter(l => !/audition/.test(l)).join()")) && await count('[sx-kinds]>div') === 128, 'the sequencer has two voices of 64 steps');
-    // Pictures for the manual, with the same steps as above
-    await change([12, 0, 3, 7, -12, 5, 10, 7, 0, 3, 12, 10, 25, 0, -5, 7].flatMap((v, i) => [['seq_step' + (i + 1), v], ['seq2_step' + (i + 1), i % 3 ? -25 : v === 25 ? 25 : v + 7]]).concat([['seq2_step64', -25], ['seq_run', 1], ['seq_rate', 5], ['seq_length', 16], ['patch', 1]]));
-    await p.mouse.move(0, 0);
-    const shoot = async (tab, name) => { await p.click(`[sx-tab=${tab}]`); await p.mouse.move(0, 0); await p.locator('.mod-pedal').screenshot({ path: `${root}/work/face-s-${name}.png`, omitBackground: true }); };
-    await shoot('seq', 'seq');
-    await change([['motion_found', 1 << 5], ['motion', 6], ['motion_moves', 1], ...Array.from({ length: 64 }, (_, i) => ['motion_step' + (i + 1), [1, -.25, .25, -.5, 1, 0, .5, -.5][i % 8]])]);
-    await shoot('motion', 'motion');
-    await shoot('patches', 'patches');
-    check(await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1)), 'nothing spills out of the face');
     check(!errors.length, 'no script errors ' + errors);
     // The Store and the pedalboard's plugin bar show a simple picture
-    for (const [file, folder, title] of [['surge-xt', 'modgui', 'XT'], ['surge-xt-s', 'modgui-s', 'XT-S']]) {
-        await p.setContent('<body style="margin:0;background:transparent">' + read(root + '/src/face/picture.svg').replace('@@TITLE@@', title));
-        await p.locator('svg').screenshot({ path: `${bundle}/${folder}/screenshot-${file}.png`, omitBackground: true });
-    }
+    await p.setContent('<body style="margin:0;background:transparent">' + read(root + '/src/face/picture.svg'));
+    await p.locator('svg').screenshot({ path: gui + '/screenshot-surge-xt.png', omitBackground: true });
     await b.close();
     console.log(fails, 'failed');
     process.exit(fails ? 1 : 0);

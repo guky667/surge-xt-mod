@@ -1,6 +1,5 @@
-// Writes the TTL of both versions from the engine itself, the list of patches that fit Surge XT-S, and the
-// names that its face shows: gen_ttl <bundle dir> <names.json> (needs data/ and patches.txt in the bundle).
-#include "small.h"
+// Writes the TTL and the NRPN list from the engine itself, and the names that its face shows: gen_ttl <bundle dir> <names.json> (needs data/ and patches.txt in the bundle).
+#include "targets.h"
 #include <set>
 #include "dsp/Oscillator.h"
 #include "dsp/Effect.h"
@@ -43,11 +42,11 @@ static std::string groupOf(const Parameter *p)
     return layer + "Voice + Env";
 }
 
-static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<std::string> &patches, bool isSmall)
+static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<std::string> &patches)
 {
-    const std::string file = isSmall ? "surge-xt-s" : "surge-xt", uri = "urn:guky667:" + file;
+    const std::string file = "surge-xt", uri = "urn:guky667:" + file;
     std::ostringstream ownCsv;
-    std::ofstream o(dir + "/" + file + ".ttl"), csv(dir + (isSmall ? "/parameters-s.csv" : "/parameters.csv"));
+    std::ofstream o(dir + "/" + file + ".ttl"), csv(dir + "/parameters.csv");
     csv << "nrpn,symbol,name,min,max\n";
     o << R"(@prefix atom:  <http://lv2plug.in/ns/ext/atom#> .
 @prefix doap:  <http://usefulinc.com/ns/doap#> .
@@ -66,14 +65,13 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
 
 )" << "<" << uri << ">" << R"(
     a lv2:Plugin , lv2:InstrumentPlugin , doap:Project ;
-    doap:name "Surge XT)" << (isSmall ? "-S" : "") << R"(" ;
+    doap:name "Surge XT" ;
     doap:license <https://spdx.org/licenses/GPL-3.0-or-later> ;
     doap:maintainer [ foaf:name "guky667" ] ;
-    rdfs:comment ")" << (isSmall ? "The smaller Surge XT for MOD: one layer with 3 oscillators, 2 filters, 3 LFOs and 3 effects, and the same step sequencer."
-                                 : "Surge XT, the open source hybrid synthesizer by the Surge Synth Team, on MOD. Every parameter is a control here and an NRPN (see parameters.csv).") << R"(" ;
+    rdfs:comment "Surge XT, the open source hybrid synthesizer by the Surge Synth Team, on MOD. Every parameter is a control here and an NRPN (see parameters.csv)." ;
     lv2:minorVersion 0 ; lv2:microVersion 1 ;
     # Raise this in every build: browsers keep a plugin's face and pictures for a year, by version.
-    mod:releaseNumber 16 ;
+    mod:releaseNumber 17 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
     lv2:extensionData state:interface ;
@@ -89,9 +87,8 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
          " atom:supports midi:MidiEvent , time:Position ; rsz:minimumSize 8192 ] ;\n";
 
     // The settings list the controls by group, in this order, whatever the order of the ports.
-    std::vector<std::string> groups{"Play", "Lighten", "Sequencer", "Modulation"};
-    if (isSmall) groups.insert(groups.end(), {"Oscillators", "Filters", "Voice + Env", "LFOs", "Effects"});
-    else groups.insert(groups.end(), {"Layers", "A Oscillators", "A Filters", "A Voice + Env", "A LFOs", "B Oscillators", "B Filters", "B Voice + Env", "B LFOs", "Effects"});
+    std::vector<std::string> groups{"Play", "Lighten", "Sequencer", "Modulation",
+        "Layers", "A Oscillators", "A Filters", "A Voice + Env", "A LFOs", "B Oscillators", "B Filters", "B Voice + Env", "B LFOs", "Effects"};
     auto port = [&](const std::string &sym, const std::string &name, float def, float lo, float hi,
                     const std::string &props, const std::string &group, const std::vector<std::pair<float, std::string>> &pts) {
         const auto g = std::find(groups.begin(), groups.end(), group) - groups.begin();
@@ -116,7 +113,6 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
     {
         const auto &c = own[i];
         const int id = kPanic + i;
-        if (isSmall && id == kLayer) continue;
         const char *props[] = {"lv2:toggled , pprops:trigger", "lv2:toggled", "lv2:integer", "lv2:integer , lv2:enumeration", ""};
         pts.clear();
         for (int x = c.lo; c.kind == OwnControl::kChoice && x <= c.hi; ++x)
@@ -173,7 +169,7 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
         port(sym, "Macro " + n, s->getMacroParameterTarget01(i), 0, 1, "", "Play", {});
         csv << nrpn << ',' << sym << ",\"Macro " << n << "\",0,1\n";
     };
-    for (int i = 0; i < n_total_params && !isSmall; ++i)
+    for (int i = 0; i < n_total_params; ++i)
     {
         Parameter *p = s->storage.getPatch().param_ptr[i];
         const bool norm = isNormalised(p);
@@ -189,7 +185,7 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
             name = (p->scene == 1 ? "A " : "B ") + name;
         engine(i, sym, name, groupOf(p), i);
     }
-    for (int i = 0; i < kMacros && !isSmall; ++i)
+    for (int i = 0; i < kMacros; ++i)
         macro(i, "macro" + std::to_string(i + 1), n_total_params + i);
     Motion motion(s);
     const LfoTargets targets(s, &motion);
@@ -199,7 +195,7 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
         port(sym, name, targets.get(n), 0, LfoTargets::kTop, "lv2:integer , lv2:enumeration", group, pts);
         csv << nrpn << ',' << sym << ",\"" << name << "\",0," << LfoTargets::kTop << '\n';
     };
-    for (int n = 0; n < kTargets && !isSmall; ++n)
+    for (int n = 0; n < kTargets; ++n)
     {
         // Next to that LFO's other controls, and named like them
         Parameter &shape = s->storage.getPatch().scene[n / n_lfos].lfo[n % n_lfos].shape;
@@ -207,23 +203,6 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
         const std::string scene = n < n_lfos ? "A" : "B";
         name = scene + " " + name.substr(0, name.rfind(' ')) + " Moves";
         target(n, sym.substr(0, sym.rfind('_')) + "_to", name, scene + " LFOs", kFirstTarget + n);
-    }
-    if (isSmall)
-    {
-        const Small small(s);
-        for (size_t i = 0; i < small.controls.size(); ++i)
-        {
-            const auto &c = small.controls[i];
-            const int id = small.resolve(i);
-            if (id >= kFirstTarget) target(id - kFirstTarget, c.symbol, c.name, c.group, i);
-            else if (id >= n_total_params) macro(id - n_total_params, c.symbol, i);
-            else if (id >= 0 && !(c.kind == SmallControl::kFxAmount)) engine(id, c.symbol, c.name, c.group, i);
-            else
-            {
-                port(c.symbol, c.name, 0, 0, 1, "", c.group, {});
-                csv << i << ',' << c.symbol << ",\"" << c.name << "\",0,1\n";
-            }
-        }
     }
     csv << ownCsv.str();
     const std::tuple<const char *, const char *, int> outs[] = {{"load", "CPU Load", 200}, {"seq_position", "Seq Position", Sequencer::kSteps + 1},
@@ -236,9 +215,8 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
     for (size_t g = 0; g < groups.size(); ++g)
         o << "<" << uri << "#g" << g << "> a pg:InputGroup ; lv2:index " << g << " ; lv2:name \""
           << groups[g] << "\" ; lv2:symbol \"g" << g << "\" .\n";
-    const int expected = isSmall ? kPortCount - kControls - 1 + (int)smallControls().size() : kPortCount;
-    std::cout << file << ": " << idx << " ports, expected " << expected << '\n';
-    return idx != expected;
+    std::cout << file << ": " << idx << " ports, expected " << kPortCount << '\n';
+    return idx != kPortCount;
 }
 
 // What the parameters of each oscillator and effect type are called, as JSON.
@@ -273,11 +251,7 @@ static void writeNames(SurgeSynthesizer *s, const std::string &path)
         fx.type.val.i = t;
         if (std::unique_ptr<Effect> e{spawn_effect(t, &s->storage, &fx, patch.globaldata)}) e->init_ctrltypes();
     });
-    o << ",\"knobs\":[";
-    for (int t = 0; t < n_fx_types; ++t)
-        for (int k = 0; k < 5; ++k)
-            o << (k ? "," : t ? ",[" : "[") << (int)kFxKnobs[t][k] << (k == 4 ? "]" : "");
-    o << "]}\n";
+    o << "}\n";
 }
 
 int main(int, char **v)
@@ -287,18 +261,12 @@ int main(int, char **v)
     auto s = std::make_unique<SurgeSynthesizer>(&h, dir + "/data");
     s->setSamplerate(48000);
     auto load = [&](const std::string &p) { s->loadPatchByPath((dir + "/data/patches_factory/" + p + ".fxp").c_str(), -1, "Init"); };
-    std::vector<std::string> patches, fitting;
+    std::vector<std::string> patches;
     std::ifstream list(dir + "/patches.txt");
-    std::ofstream small(dir + "/patches-s.txt");
     for (std::string l; std::getline(list, l);)
-    {
         patches.push_back(l);
-        load(l);
-        if (Small::fits(s->storage.getPatch())) fitting.push_back(l), small << l << '\n';
-    }
-    std::cout << fitting.size() << " of " << patches.size() << " patches fit Surge XT-S\n";
     load(patches[0]);
-    const int bad = write(s.get(), dir, patches, false) + write(s.get(), dir, fitting, true);
+    const int bad = write(s.get(), dir, patches);
     writeNames(s.get(), v[2]);
     return bad;
 }

@@ -2,7 +2,7 @@
 #
 # surge-xt
 #
-# Surge XT and the smaller Surge XT-S for the MOD Dwarf. Upload this file at
+# Surge XT for the MOD Dwarf. Upload this file at
 # https://builder.mod.audio/buildroot with the unit connected over USB.
 #
 # The plugin is ready-built in the repo, because Surge needs a newer compiler

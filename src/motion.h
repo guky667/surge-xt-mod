@@ -106,9 +106,9 @@ class Motion
     }
 
     // Turns an unused LFO into a sequence that moves the filter, pitch or volume. Returns its lane, or 0.
-    template <typename SetParam> int add(Moves what, int scene, int reserved, SetParam setParam)
+    template <typename SetParam> int add(Moves what, int scene, SetParam setParam)
     {
-        int used = reserved;            // one bit per LFO
+        int used = 0;                   // one bit per LFO
         routings(scene, [&](int l, const SurgeSceneStorage *, const ModulationRouting &) { if (l >= 0 && l < n_lfos) used |= 1 << l; });
         int n = n_lfos_voice - 1;
         while (n >= 0 && (used & 1 << n)) --n;

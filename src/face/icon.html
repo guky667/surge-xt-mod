@@ -1,6 +1,6 @@
 <div class="mod-pedal surge-xt{{{cns}}}">
   <div mod-role="drag-handle" class="mod-drag-handle"></div>
-  <div class="sx-title">Surge <b>@@TITLE@@</b></div>
+  <div class="sx-title">Surge <b>XT</b></div>
   <div class="sx-brand">guky667</div>
   <div class="sx-load" title="How much of the Dwarf's audio time Surge is using"><span>CPU</span><div class="sx-bar"><i></i></div><em>--</em></div>
   <div class="sx-vel" title="How hard every note plays. All the way down follows your keys."><span>Velocity</span><div class="sx-slide" sx-slide="fixed_velocity"><i></i></div><em sx-show="fixed_velocity"></em></div>
@@ -12,7 +12,7 @@
     <div class="sx-arrow" sx-go="1" title="Next patch in the list">&#9654;</div>
   </div>
   <div class="sx-panic" sx-fire="panic" title="Silence every note">PANIC</div>
-  <div class="sx-tabs"><div sx-tab="patches">Patches</div>@@TABS@@<div sx-tab="seq">Sequencer</div><div sx-tab="motion">Modulation</div></div>
+  <div class="sx-tabs"><div sx-tab="patches">Patches</div><div sx-tab="layer-a">Layer A</div><div sx-tab="layer-b">Layer B</div><div sx-tab="effects">Effects</div><div sx-tab="seq">Sequencer</div><div sx-tab="motion">Modulation</div></div>
   <div class="sx-silent"></div>
   <div class="sx-own"><span></span><div sx-fire="seq_from_patch" title="Moves the patch's own notes into the sequencer, in place of what's there">Edit them here</div><div sx-fire="patch_strip" title="Takes away every step sequence of this patch and keeps the sound. Loading the patch again brings them back.">Strip</div></div>
   <div class="sx-page" sx-page="patches">
@@ -53,7 +53,9 @@
   <div class="sx-side">
     <h6>LIGHTEN</h6>
     <div>
-@@LAYERS@@      <div class="sx-row sx-fx"><div sx-label="Effects" mod-role="input-control-port" mod-widget="switch" mod-port-symbol="effects"></div><div sx-label="96 kHz" title="Oversampling: the engine runs at 96 instead of 48 kHz. Cleaner highs, for almost twice the CPU." mod-role="input-control-port" mod-widget="switch" mod-port-symbol="oversample"></div></div>
+      <p>Layers</p>
+      <div class="sx-row"><div sx-set="layer" sx-value="0">Patch</div><div sx-set="layer" sx-value="1">A only</div><div sx-set="layer" sx-value="2">B only</div></div>
+      <div class="sx-row sx-fx"><div sx-label="Effects" mod-role="input-control-port" mod-widget="switch" mod-port-symbol="effects"></div><div sx-label="96 kHz" title="Oversampling: the engine runs at 96 instead of 48 kHz. Cleaner highs, for almost twice the CPU." mod-role="input-control-port" mod-widget="switch" mod-port-symbol="oversample"></div></div>
     </div>
     <div>
       <p>Oscillators</p>

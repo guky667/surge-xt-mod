@@ -1,7 +1,7 @@
 function (event, funcs) {
     /* Factory patches by category: name, then one digit for its estimated weight. */
     var bank = /*PATCHES*/[];
-    /* Surge XT-S has its sound controls on the face: their ranges and choices, and what the engine calls
+    /* The sound controls on the face: their ranges and choices, and what the engine calls
        the parameters of each oscillator and effect type. */
     var sound = /*SOUND*/{ ports: {} };
     var icon = event.icon, d = event.data;
@@ -86,9 +86,7 @@ function (event, funcs) {
     /* What a knob does depends on the type of its oscillator or effect. */
     var short = { 'Unison Detune': 'Uni detune', 'Unison Voices': 'Uni voices', 'Skew Horizontal': 'Skew H', 'Skew Vertical': 'Skew V', 'String 1 Decay': 'Decay 1', 'String 2 Decay': 'Decay 2', 'String 2 Detune': 'Detune 2', 'String Balance': 'Balance' };
     var labelOf = function (s) {
-        var p = sound.ports[s], type = d.values[p.of] || 0, at = p.at;
-        if (p.knob !== undefined) at = sound.knobs[type][p.knob];
-        var name = at < 0 ? '' : sound[p.fx ? 'fx' : 'osc'][type][at + 1];
+        var p = sound.ports[s], type = d.values[p.of] || 0, name = sound[p.fx ? 'fx' : 'osc'][type][p.at + 1];
         return short[name] || name;
     };
     var drawSound = function (s) {

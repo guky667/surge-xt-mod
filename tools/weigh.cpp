@@ -87,7 +87,7 @@ int main(int argc, char **v)
     std::ifstream list(bundle + "/patches.txt");
     for (std::string l; std::getline(list, l);) patches.push_back(l);
 
-    Inst p(openPlugin(so.c_str(), bundle, 0), bundle);
+    Inst p(openPlugin(so.c_str(), bundle), bundle);
     // The emulator counts one thread, so all the work has to be in it.
     if (argc > 2) p["cores"] = 1;
     p.run(100);

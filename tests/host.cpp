@@ -1,10 +1,23 @@
 // Checks the behaviour a player relies on. host_test <surge-xt.so> <bundle dir>
 #include "harness.h"
+#include <atomic>
+#include <ctime>
+
+// The engine's sources of chance, replaced by fixed ones so that two takes can be compared sample by
+// sample. The program is linked with -rdynamic, which puts these ahead of the C++ library's. A plugin
+// with its own copy of that library, like the Dwarf's, keeps its own chance.
+static std::atomic<unsigned> chance{1};
+extern "C" {
+long _ZNSt6chrono3_V212system_clock3nowEv() { return 123456789; }
+unsigned _ZNSt13random_device9_M_getvalEv(void *) { return chance = chance * 1664525 + 1013904223; }
+time_t time(time_t *p) { if (p) *p = 1000; return 1000; }
+}
+static void sameChance() { chance = 1; srand(1); }
 
 int main(int, char **v)
 {
     const std::string bundle = v[2];
-    auto d = openPlugin(v[1], bundle, 0);
+    auto d = openPlugin(v[1], bundle);
     kFirst = sym.at("volume_FX1");
     printf("%zu ports\n", defaults.size());
 
@@ -383,6 +396,30 @@ int main(int, char **v)
         const int n = sym.at("a_lfo5_to") - kFirst;
         r.midi(0xb0, 99, n >> 7); r.midi(0xb0, 98, n & 127); r.midi(0xb0, 6, 127); r.midi(0xb0, 38, 127); r.run(60);
         check(r["a_lfo5_to"] == 14, "NRPN reaches the targets");
+
+        // An LFO on each target: the note has to move, and the control has to say so.
+        auto render = [&](int target) {
+            sameChance();
+            Inst p(d, bundle); p.run(10);
+            for (auto [s, x] : std::map<const char *, float>{{"a_filter1_type", 1}, {"a_filter2_type", 1}, {"a_filter1_cutoff", 0}, {"a_filter2_cutoff", 0}, {"a_filter1_resonance", .5f},
+                     {"a_f_balance", 0}, {"a_mute_o2", 0}, {"a_mute_o3", 0}, {"a_fm_switch", 1}, {"a_fm_depth", 0}, {"a_osc2_pitch", 3}, {"a_osc3_pitch", 5}, {"volume", -12},
+                     {"a_lfo0_rate", 2}, {"a_lfo0_magnitude", .5f}}) p[s] = x;
+            p.run(50); p["a_lfo0_to"] = target; p.run(50);
+            check(p["a_lfo0_to"] == target, "  target stays");
+            std::vector<float> r; p.midi(0x90, 48, 100);
+            for (int k = 0; k < 200; ++k) { p.run(1); for (auto &c : p.out) r.insert(r.end(), c, c + Inst::N); }
+            return r; };
+        const auto off = render(1);
+        const bool comparable = off == render(1);
+        printf("     two takes are %s\n", comparable ? "identical" : "different, so not compared");
+        for (int t = 2; t <= 14; ++t)
+        {
+            const auto on = render(t);
+            double diff = 0, sum = 0;
+            for (size_t i = 0; i < on.size(); ++i) diff += pow(on[i] - off[i], 2), sum += off[i] * off[i];
+            printf("     target %d changes the sound by %.2f\n", t, sqrt(diff / sum));
+            check(std::isfinite(diff) && (!comparable || diff > sum * 1e-3), "an LFO moves its target");
+        }
     }
     // The Lighten group, on a patch that plays both scenes at once.
     {
