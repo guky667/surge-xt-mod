@@ -13,7 +13,7 @@ enum {
     kSeqRun, kSeqHold, kSeqRecord, kSeqRest, kSeqClear, kSeqClear2, kSeqEditStep, kSeqEditNote, kSeqEditNote2, kSeqRate, kSeqBpm, kSeqLength, kSeqSwing, kSeqGate,
     kSeqDirection, kSeqStep1, kSeqStepLast = kSeqStep1 + Sequencer::kVoices * Sequencer::kSteps - 1,
     kMotion, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kMotionRate, kMotionLength, kMotionStep1, kMotionStepLast = kMotionStep1 + n_stepseqsteps - 1,
-    kPatchNotes, kPatchStrip, kSeqGlue,
+    kPatchNotes, kPatchStrip, kSeqGlue, kOversample, kCores, kSeqDown, kSeqUp, kSeqAudition,
     kFirstParam
 };
 static_assert(n_stepseqsteps == Sequencer::kSteps);
@@ -39,16 +39,16 @@ inline std::vector<OwnControl> ownControls(int patches)
     using O = OwnControl;
     const float rates = std::size(kRates), rest = Sequencer::kRest, tie = Sequencer::kTie;
     std::vector<O> r{
-        {O::kTrigger, "panic", "PANIC", 0, 0, 1, "Patch"},
-        {O::kChoice, "patch", "Patch", 0, 0, patches - 1.f, "Patch"},
-        {O::kTrigger, "patch_prev", "Previous Patch", 0, 0, 1, "Patch"},
-        {O::kTrigger, "patch_next", "Next Patch", 0, 0, 1, "Patch"},
+        {O::kTrigger, "panic", "PANIC", 0, 0, 1, "Play"},
+        {O::kChoice, "patch", "Patch", 0, 0, patches - 1.f, "Play"},
+        {O::kTrigger, "patch_prev", "Previous Patch", 0, 0, 1, "Play"},
+        {O::kTrigger, "patch_next", "Next Patch", 0, 0, 1, "Play"},
         // Ways to make a heavy patch lighter
         {O::kChoice, "layer", "Layers", 0, 0, 2, "Lighten"},
         {O::kInteger, "max_notes", "Max Notes (0 = patch)", 0, 0, 16, "Lighten"},
         {O::kInteger, "max_unison", "Max Unison (0 = patch)", 0, 0, 16, "Lighten"},
         {O::kToggle, "effects", "Effects", 1, 0, 1, "Lighten"},
-        {O::kInteger, "fixed_velocity", "Fixed Velocity (0 = dynamic)", 0, 0, 127, "Playing"},
+        {O::kInteger, "fixed_velocity", "Fixed Velocity (0 = dynamic)", 0, 0, 127, "Play"},
         // The note sequencer
         {O::kToggle, "seq_run", "Sequencer", 0, 0, 1, "Sequencer"},
         {O::kToggle, "seq_hold", "Seq Hold", 0, 0, 1, "Sequencer"},
@@ -84,6 +84,12 @@ inline std::vector<OwnControl> ownControls(int patches)
     r.push_back({O::kTrigger, "seq_from_patch", "Seq From Patch", 0, 0, 1, "Sequencer"});
     r.push_back({O::kTrigger, "patch_strip", "Strip Patch Sequences", 0, 0, 1, "Sequencer"});
     r.push_back({O::kToggle, "seq_glue", "Seq Glue", 0, 0, 1, "Sequencer"});
+    r.push_back({O::kToggle, "oversample", "96 kHz Oversampling", 0, 0, 1, "Lighten"});
+    r.push_back({O::kInteger, "cores", "Cores", 2, 1, 1 + VoiceCrew::maxHelpers, "Lighten"});
+    r.push_back({O::kTrigger, "seq_down", "Seq Semitone Down", 0, 0, 1, "Sequencer"});
+    r.push_back({O::kTrigger, "seq_up", "Seq Semitone Up", 0, 0, 1, "Sequencer"});
+    // The face plays a step through this while it is being drawn. Rest is silence.
+    r.push_back({O::kInteger, "seq_audition", "Seq Audition", rest, rest, tie, "Sequencer"});
     return r;
 }
 

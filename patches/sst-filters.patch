@@ -1,0 +1,232 @@
+diff --git a/include/sst/filters/BiquadFilter.h b/include/sst/filters/BiquadFilter.h
+index 64794a7..e99c3dc 100644
+--- a/include/sst/filters/BiquadFilter.h
++++ b/include/sst/filters/BiquadFilter.h
+@@ -61,6 +61,13 @@ struct alignas(16) BiquadFilter
+         }
+ 
+         inline void process() { v.d[0] = v.d[0] * d_lpinv + target_v.d[0] * d_lp; }
++        // process(), telling whether that still moved the value
++        inline bool glide()
++        {
++            const double before = v.d[0];
++            process();
++            return v.d[0] != before;
++        }
+         inline void newValue(double f) { target_v.d[0] = f; }
+         inline void instantize() { v = target_v; }
+         inline void startValue(double f)
+@@ -73,6 +80,48 @@ struct alignas(16) BiquadFilter
+     vlag a1 alignas(16), a2 alignas(16), b0 alignas(16), b1 alignas(16), b2 alignas(16);
+     vdouble reg0 alignas(16), reg1 alignas(16);
+ 
++    // Moves the coefficients one sample on. Once that changes nothing they have arrived, and stay
++    // there until the next set_coef.
++    inline bool glide()
++    {
++        bool moved = a1.glide();
++        moved |= a2.glide();
++        moved |= b0.glide();
++        moved |= b1.glide();
++        moved |= b2.glide();
++        return moved;
++    }
++
++    // left and right in one register; the same sums as one after the other
++    typedef double pair_t __attribute__((vector_size(16)));
++
++    template <bool lag>
++    inline void process_pairs(const float *inL, const float *inR, float *outL, float *outR)
++    {
++        pair_t r0{reg0.d[0], reg0.d[1]}, r1{reg1.d[0], reg1.d[1]};
++        bool moving = lag;
++        for (size_t k = 0; k < BLOCK_SIZE; k++)
++        {
++            if (moving)
++                moving = glide();
++
++            const pair_t input{inL[k], inR[k]};
++            const pair_t op = input * b0.v.d[0] + r0;
++            r0 = input * b1.v.d[0] - a1.v.d[0] * op + r1;
++            r1 = input * b2.v.d[0] - a2.v.d[0] * op;
++
++            outL[k] = op[0];
++            outR[k] = op[1];
++        }
++        for (int c = 0; c < 2; ++c)
++        {
++            reg0.d[c] = r0[c];
++            reg1.d[c] = r1[c];
++            flush_denormal(reg0.d[c]);
++            flush_denormal(reg1.d[c]);
++        }
++    }
++
+     inline void flush_denormal(double &d)
+     {
+         if (fabs(d) < 1E-30)
+@@ -507,13 +556,11 @@ inline void BiquadFilter<D, BLOCK_SIZE, Adapter>::process_block(float *data)
+ {
+     {
+         int k;
++        bool moving = true;
+         for (k = 0; k < BLOCK_SIZE; k++)
+         {
+-            a1.process();
+-            a2.process();
+-            b0.process();
+-            b1.process();
+-            b2.process();
++            if (moving)
++                moving = glide();
+ 
+             double input = data[k];
+             double op;
+@@ -536,13 +583,11 @@ BiquadFilter<D, BLOCK_SIZE, Adapter>::process_block_to(const float *__restrict c
+ {
+     {
+         int k;
++        bool moving = true;
+         for (k = 0; k < BLOCK_SIZE; k++)
+         {
+-            a1.process();
+-            a2.process();
+-            b0.process();
+-            b1.process();
+-            b2.process();
++            if (moving)
++                moving = glide();
+ 
+             double input = data[k];
+             double op;
+@@ -562,73 +607,14 @@ template <typename D, size_t BLOCK_SIZE, typename Adapter>
+ inline void BiquadFilter<D, BLOCK_SIZE, Adapter>::process_block_slowlag(float *__restrict dataL,
+                                                                         float *__restrict dataR)
+ {
+-    {
+-        a1.process();
+-        a2.process();
+-        b0.process();
+-        b1.process();
+-        b2.process();
+-
+-        int k;
+-        for (k = 0; k < BLOCK_SIZE; k++)
+-        {
+-            double input = dataL[k];
+-            double op;
+-
+-            op = input * b0.v.d[0] + reg0.d[0];
+-            reg0.d[0] = input * b1.v.d[0] - a1.v.d[0] * op + reg1.d[0];
+-            reg1.d[0] = input * b2.v.d[0] - a2.v.d[0] * op;
+-
+-            dataL[k] = op;
+-
+-            input = dataR[k];
+-            op = input * b0.v.d[0] + reg0.d[1];
+-            reg0.d[1] = input * b1.v.d[0] - a1.v.d[0] * op + reg1.d[1];
+-            reg1.d[1] = input * b2.v.d[0] - a2.v.d[0] * op;
+-
+-            dataR[k] = op;
+-        }
+-        flush_denormal(reg0.d[0]);
+-        flush_denormal(reg1.d[0]);
+-        flush_denormal(reg0.d[1]);
+-        flush_denormal(reg1.d[1]);
+-    }
++    glide();
++    process_pairs<false>(dataL, dataR, dataL, dataR);
+ }
+ 
+ template <typename D, size_t BLOCK_SIZE, typename Adapter>
+ inline void BiquadFilter<D, BLOCK_SIZE, Adapter>::process_block(float *dataL, float *dataR)
+ {
+-    {
+-        int k;
+-        for (k = 0; k < BLOCK_SIZE; k++)
+-        {
+-            a1.process();
+-            a2.process();
+-            b0.process();
+-            b1.process();
+-            b2.process();
+-
+-            double input = dataL[k];
+-            double op;
+-
+-            op = input * b0.v.d[0] + reg0.d[0];
+-            reg0.d[0] = input * b1.v.d[0] - a1.v.d[0] * op + reg1.d[0];
+-            reg1.d[0] = input * b2.v.d[0] - a2.v.d[0] * op;
+-
+-            dataL[k] = op;
+-
+-            input = dataR[k];
+-            op = input * b0.v.d[0] + reg0.d[1];
+-            reg0.d[1] = input * b1.v.d[0] - a1.v.d[0] * op + reg1.d[1];
+-            reg1.d[1] = input * b2.v.d[0] - a2.v.d[0] * op;
+-
+-            dataR[k] = op;
+-        }
+-        flush_denormal(reg0.d[0]);
+-        flush_denormal(reg1.d[0]);
+-        flush_denormal(reg0.d[1]);
+-        flush_denormal(reg1.d[1]);
+-    }
++    process_pairs<true>(dataL, dataR, dataL, dataR);
+ }
+ 
+ template <typename D, size_t BLOCK_SIZE, typename Adapter>
+@@ -636,37 +622,7 @@ inline void BiquadFilter<D, BLOCK_SIZE, Adapter>::process_block_to(const float *
+                                                                    const float *const dataR,
+                                                                    float *dstL, float *dstR)
+ {
+-    {
+-        int k;
+-        for (k = 0; k < BLOCK_SIZE; k++)
+-        {
+-            a1.process();
+-            a2.process();
+-            b0.process();
+-            b1.process();
+-            b2.process();
+-
+-            double input = dataL[k];
+-            double op;
+-
+-            op = input * b0.v.d[0] + reg0.d[0];
+-            reg0.d[0] = input * b1.v.d[0] - a1.v.d[0] * op + reg1.d[0];
+-            reg1.d[0] = input * b2.v.d[0] - a2.v.d[0] * op;
+-
+-            dstL[k] = op;
+-
+-            input = dataR[k];
+-            op = input * b0.v.d[0] + reg0.d[1];
+-            reg0.d[1] = input * b1.v.d[0] - a1.v.d[0] * op + reg1.d[1];
+-            reg1.d[1] = input * b2.v.d[0] - a2.v.d[0] * op;
+-
+-            dstR[k] = op;
+-        }
+-        flush_denormal(reg0.d[0]);
+-        flush_denormal(reg1.d[0]);
+-        flush_denormal(reg0.d[1]);
+-        flush_denormal(reg1.d[1]);
+-    }
++    process_pairs<true>(dataL, dataR, dstL, dstR);
+ }
+ 
+ template <typename D, size_t BLOCK_SIZE, typename Adapter>
+diff --git a/include/sst/filters/FilterCoefficientMaker_Impl.h b/include/sst/filters/FilterCoefficientMaker_Impl.h
+index 9b61345..d517bc2 100644
+--- a/include/sst/filters/FilterCoefficientMaker_Impl.h
++++ b/include/sst/filters/FilterCoefficientMaker_Impl.h
+@@ -212,6 +212,10 @@ void FilterCoefficientMaker<TuningProvider>::MakeCoeffs(float Freq, float Reso,
+         }
+     }
+ 
++    // Without oversampling the top of the cutoff range (33 kHz) is out of reach
++    if (Type != fut_comb_pos && Type != fut_comb_neg && 0.45f * sampleRate < 33500.f)
++        Freq = std::min(Freq, 12.f * std::log2(0.45f * sampleRate / 440.f));
++
+     switch (Type)
+     {
+     case fut_lp12:

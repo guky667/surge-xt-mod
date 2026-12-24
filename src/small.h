@@ -22,21 +22,21 @@ inline std::vector<SmallControl> smallControls()
     for (int i = 1; i <= 3; ++i)
     {
         const auto n = std::to_string(i), osc = "osc" + n, name = "Osc " + n, in = "a_osc" + n;
-        fixed(osc + "_type", name + " Type", name, in + "_type");
-        fixed(osc + "_octave", name + " Octave", name, in + "_octave");
-        fixed(osc + "_pitch", name + " Pitch", name, in + "_pitch");
+        fixed(osc + "_type", name + " Type", "Oscillators", in + "_type");
+        fixed(osc + "_octave", name + " Octave", "Oscillators", in + "_octave");
+        fixed(osc + "_pitch", name + " Pitch", "Oscillators", in + "_pitch");
         for (int k = 0; k < n_osc_params; ++k)
-            fixed(osc + "_p" + std::to_string(k + 1), name + " Param " + std::to_string(k + 1), name, in + "_param" + std::to_string(k));
-        fixed(osc + "_level", name + " Level", name, "a_level_o" + n);
-        fixed(osc + "_mute", name + " Mute", name, "a_mute_o" + n);
+            fixed(osc + "_p" + std::to_string(k + 1), name + " Param " + std::to_string(k + 1), "Oscillators", in + "_param" + std::to_string(k));
+        fixed(osc + "_level", name + " Level", "Oscillators", "a_level_o" + n);
+        fixed(osc + "_mute", name + " Mute", "Oscillators", "a_mute_o" + n);
     }
-    fixed("noise_level", "Noise Level", "Mixer", "a_level_noise");
-    fixed("noise_mute", "Noise Mute", "Mixer", "a_mute_noise");
-    fixed("noise_color", "Noise Color", "Mixer", "a_noisecol");
-    fixed("ring_level", "Ring Mod Level", "Mixer", "a_level_ring12");
-    fixed("ring_mute", "Ring Mod Mute", "Mixer", "a_mute_ring12");
-    fixed("fm_mode", "FM Routing", "Mixer", "a_fm_switch");
-    fixed("fm_depth", "FM Depth", "Mixer", "a_fm_depth");
+    fixed("noise_level", "Noise Level", "Oscillators", "a_level_noise");
+    fixed("noise_mute", "Noise Mute", "Oscillators", "a_mute_noise");
+    fixed("noise_color", "Noise Color", "Oscillators", "a_noisecol");
+    fixed("ring_level", "Ring Mod Level", "Oscillators", "a_level_ring12");
+    fixed("ring_mute", "Ring Mod Mute", "Oscillators", "a_mute_ring12");
+    fixed("fm_mode", "FM Routing", "Oscillators", "a_fm_switch");
+    fixed("fm_depth", "FM Depth", "Oscillators", "a_fm_depth");
     for (int i = 1; i <= 2; ++i)
     {
         const auto n = std::to_string(i);
@@ -49,16 +49,16 @@ inline std::vector<SmallControl> smallControls()
     fixed("shaper_drive", "Shaper Drive", "Filters", "a_ws_drive");
     for (int i = 1; i <= 2; ++i)
         for (auto [s, name] : {std::pair{"attack", "Attack"}, {"decay", "Decay"}, {"sustain", "Sustain"}, {"release", "Release"}})
-            fixed((i == 1 ? "amp_" : "fenv_") + std::string(s), (i == 1 ? "Amp " : "Filter Env ") + std::string(name), "Envelopes",
+            fixed((i == 1 ? "amp_" : "fenv_") + std::string(s), (i == 1 ? "Amp " : "Filter Env ") + std::string(name), "Voice + Env",
                   "a_env" + std::to_string(i) + "_" + s);
-    fixed("velocity", "Velocity Sense", "Envelopes", "a_vca_velsense");
-    fixed("octave", "Octave", "Voice", "a_octave");
-    fixed("glide", "Glide", "Voice", "a_portamento");
-    fixed("play_mode", "Play Mode", "Voice", "a_polymode");
-    fixed("drift", "Drift", "Voice", "a_drift");
-    fixed("bend_up", "Bend Up", "Voice", "a_pbrange_up");
-    fixed("bend_down", "Bend Down", "Voice", "a_pbrange_dn");
-    fixed("width", "Width", "Voice", "a_pan2");
+    fixed("velocity", "Velocity Sense", "Voice + Env", "a_vca_velsense");
+    fixed("octave", "Octave", "Voice + Env", "a_octave");
+    fixed("glide", "Glide", "Voice + Env", "a_portamento");
+    fixed("play_mode", "Play Mode", "Voice + Env", "a_polymode");
+    fixed("drift", "Drift", "Voice + Env", "a_drift");
+    fixed("bend_up", "Bend Up", "Voice + Env", "a_pbrange_up");
+    fixed("bend_down", "Bend Down", "Voice + Env", "a_pbrange_dn");
+    fixed("width", "Width", "Voice + Env", "a_pan2");
     for (int u = 0; u < 3; ++u)
     {
         const auto n = std::to_string(u + 1), name = "LFO " + n;
@@ -75,9 +75,9 @@ inline std::vector<SmallControl> smallControls()
         for (int k = 0; k < 4; ++k)
             r.push_back({C::kFxKnob, "fx" + n + "_knob" + std::to_string(k + 1), name + " Knob " + std::to_string(k + 1), "Effects", "", u, k});
     }
-    fixed("volume", "Volume", "Output", "volume");
+    fixed("volume", "Volume", "Play", "volume");
     for (int i = 0; i < n_customcontrollers; ++i)
-        fixed("macro" + std::to_string(i + 1), "Macro " + std::to_string(i + 1), "Macros", std::to_string(n_total_params + i));
+        fixed("macro" + std::to_string(i + 1), "Macro " + std::to_string(i + 1), "Play", std::to_string(n_total_params + i));
     return r;
 }
 
@@ -129,6 +129,7 @@ class Small
         const unsigned used = lfosUsed(patch());
         for (int i : slots.lfo)
             if (!(used >> i & 1)) patch().scene[0].lfo[i].magnitude.set_value_f01(.25f);
+        patch().valuesChanged();
     }
 
     // The LFOs and effects that the patch uses, then free ones.

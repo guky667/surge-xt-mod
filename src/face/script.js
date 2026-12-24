@@ -388,9 +388,22 @@ function (event, funcs) {
             var o = e.originalEvent, p = o.touches && o.touches[0] || o, r = box[0].getBoundingClientRect();
             return { step: Math.floor((p.clientX - r.left) / r.width * 64), up: Math.max(-1, Math.min(1, 1 - 2 * (p.clientY - r.top) / r.height)) };
         };
-        var drag = function (draw) {
+        var drag = function (draw, done) {
             draw(pressed);
-            jQuery(document).on('mousemove.sx touchmove.sx', draw).one('mouseup.sx touchend.sx touchcancel.sx', function () { jQuery(document).off('.sx'); });
+            jQuery(document).on('mousemove.sx touchmove.sx', draw).one('mouseup.sx touchend.sx touchcancel.sx', function () { jQuery(document).off('.sx'); if (done) done(); });
+        };
+        /* The step being drawn sounds until you let go, and long enough for the plugin to see it. */
+        var hear = function (v) {
+            clearTimeout(d.hush);
+            if (v === d.heard) return;
+            if (d.heard === undefined) d.hearing = Date.now();
+            d.heard = v;
+            funcs.set_port_value('seq_audition', v === TIE ? REST : v);
+        };
+        var hush = function () {
+            clearTimeout(d.hush);
+            if (d.heard === undefined) return;
+            d.hush = setTimeout(function () { d.heard = undefined; funcs.set_port_value('seq_audition', REST); }, Math.max(0, 150 - (Date.now() - d.hearing)));
         };
         /* Note, tie, rest. A new note in the second voice starts a fifth above the first voice. */
         press('[sx-kinds]', function (box) {
@@ -403,7 +416,8 @@ function (event, funcs) {
                 if (was === REST) v = prefix === 'seq_step' || below === REST || below === TIE ? 0 : Math.min(24, below + 7);
                 else if (was !== TIE) v = TIE;
                 if (v !== d.values[prefix + (i + 1)]) set(prefix + (i + 1), v);
-            });
+                hear(v);
+            }, hush);
         });
         /* Draw the steps: drag up and down, or across several. */
         press('[sx-bars]', function (box) {
@@ -419,7 +433,8 @@ function (event, funcs) {
                     v = Math.round((d.values.motion_moves === 3 ? Math.min(at.up, 0) : at.up) * fine) / fine;
                 }
                 if (v !== d.values[prefix + (i + 1)]) set(prefix + (i + 1), v);
-            });
+                if (prefix !== 'motion_step') hear(v);
+            }, hush);
         });
         /* Lists use click, so that a finger can scroll them. */
         icon.on('mousedown touchstart', '.sx-cats, .sx-list, .sx-search', function (e) { e.stopPropagation(); });

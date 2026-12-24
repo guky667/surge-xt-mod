@@ -18,7 +18,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 BLOCKS = 16  # in each count, as in weigh.cpp
-# The highest that the meter on the face showed for this chord on a real Dwarf, in % of its audio time
+# What the Dwarf's meter goes up by, in % of its audio time: per million instructions, per thousand memory accesses,
+# and a fixed cost. These fit what it showed for this chord on a real Dwarf with build 15 best:
+COST = 82.9, 10.0, 2.2
 KNOWN = {"Leads/Quiz": 18.5, "Templates/Init Saw": 24.5, "Basses/Schnell": 37.5, "Splits/Split Personality": 47,
          "Pads/Formants MW": 48, "Keys/Organ 3": 58, "Polysynths/Keep 'em Coming": 81, "Brass/JX-10 Double Brass": 120}
 
@@ -45,28 +47,12 @@ def emulate(qemu, header):
     return counts
 
 
-def solve(rows, values):
-    """The least squares answer c for rows * c = values"""
-    n = len(rows[0])
-    m = [[sum(r[i] * r[j] for r in rows) for j in range(n)] + [sum(r[i] * v for r, v in zip(rows, values))] for i in range(n)]
-    for i in range(n):
-        m[i] = [x / m[i][i] for x in m[i]]
-        for j in range(n):
-            if j != i:
-                m[j] = [a - b * m[j][i] for a, b in zip(m[j], m[i])]
-    return [r[n] for r in m]
-
-
 def estimate(counts):
-    """% of a Dwarf's audio time: a cost per instruction, a cost per memory access and a fixed one, that fit KNOWN best"""
-    row = lambda c: (c[0] / 1e6, c[1] / 1e3, 1)
-    # The meter shows the heaviest moment
-    heaviest = {name: max(counts[name]) for name in KNOWN}
-    cost = solve([row(heaviest[n]) for n in KNOWN], list(KNOWN.values()))
-    load = lambda c: sum(a * b for a, b in zip(row(c), cost))
-    print(f"{cost[0]:.1f}% per million instructions, {cost[1]:.1f}% per thousand memory accesses, {cost[2]:.1f}% fixed")
+    """% of a Dwarf's audio time, with everything on one processor core"""
+    load = lambda c: COST[0] * c[0] / 1e6 + COST[1] * c[1] / 1e3 + COST[2]
     for name, y in KNOWN.items():
-        print(f"{name}: a Dwarf showed {y}%, the estimate is {load(heaviest[name]):.1f}%")
+        # The meter shows the heaviest moment
+        print(f"{name}: a Dwarf showed {y}% with build 15, the estimate is now {max(map(load, counts[name])):.1f}%")
     return [f"{sum(map(load, c)) / 3:.1f},{max(map(load, c)):.1f},{name}" for name, c in counts.items()]
 
 

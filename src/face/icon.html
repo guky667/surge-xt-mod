@@ -32,6 +32,8 @@
       <div>Direction<p><b sx-step="seq_direction" sx-by="-1">&minus;</b><span sx-show="seq_direction"></span><b sx-step="seq_direction" sx-by="1">+</b></p></div>
     </div>
     <div class="sx-bars sx-notes" sx-bars="seq_step"></div>
+    <div class="sx-shift" sx-fire="seq_up" title="The whole sequence, both voices, a semitone up"><b>&#9650;</b>+1</div>
+    <div class="sx-shift" sx-fire="seq_down" title="The whole sequence, both voices, a semitone down">&minus;1<b>&#9660;</b></div>
     <div class="sx-voice" sx-voice="1" title="Draw voice 1">1</div>
     <div class="sx-voice" sx-voice="2" title="Draw voice 2">2</div>
     <div class="sx-kinds" sx-kinds="seq_step" title="Click to change a step: note, tie to the step before, or rest. Drag to do the same to others."></div>
@@ -51,7 +53,7 @@
   <div class="sx-side">
     <h6>LIGHTEN</h6>
     <div>
-@@LAYERS@@      <div class="sx-row sx-fx"><p>Effects</p><div mod-role="input-control-port" mod-widget="switch" mod-port-symbol="effects"></div></div>
+@@LAYERS@@      <div class="sx-row sx-fx"><div sx-label="Effects" mod-role="input-control-port" mod-widget="switch" mod-port-symbol="effects"></div><div sx-label="96 kHz" title="Oversampling: the engine runs at 96 instead of 48 kHz. Cleaner highs, for almost twice the CPU." mod-role="input-control-port" mod-widget="switch" mod-port-symbol="oversample"></div></div>
     </div>
     <div>
       <p>Oscillators</p>

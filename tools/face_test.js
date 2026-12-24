@@ -43,7 +43,8 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     const errors = [];
     p.on('pageerror', e => errors.push(String(e)));
     await p.goto(address);
-    const sent = async want => (await p.evaluate('log.splice(0).join()')) === want.join();
+    // What the face sent since the last look, without the notes it lets you hear
+    const sent = async want => (await p.evaluate("log.splice(0).filter(l => !/audition/.test(l)).join()")) === want.join();
     const text = s => p.innerText(s), count = s => p.locator(s).count();
     const names = read(root + '/surge-xt.lv2/patches.txt').trim().split('\n');
 
@@ -86,6 +87,15 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     const semis = n => n / 24 * .94;
     await p.mouse.move(...await bar('seq_step', 1, semis(12))); await p.mouse.down(); await p.mouse.move(...await bar('seq_step', 2, semis(-12))); await p.mouse.up(); await p.mouse.move(...await bar('seq_step', 4, 1));
     check(await sent(['seq_step1=12', 'seq_step2=-12']), 'dragging across the bars draws notes, and stops on release');
+    // Hearing the steps: on press, along a drag, off on release; ties and rests are silent
+    const heard = async () => { await p.waitForTimeout(250); return p.evaluate("log.splice(0).filter(l => /audition/.test(l)).map(l => l.split('=')[1]).join()"); };
+    await heard();
+    await p.mouse.move(...await bar('seq_step', 1, semis(12))); await p.mouse.down(); await p.waitForTimeout(400);
+    const holding = await heard();
+    await p.mouse.move(...await bar('seq_step', 2, semis(-12))); await p.mouse.up();
+    check(holding === '12' && await heard() === '-12,-25', 'a step sounds while you hold it');
+    await p.click('[sx-fire=seq_up]'); await p.waitForTimeout(250); await p.click('[sx-fire=seq_down]'); await p.waitForTimeout(250);
+    check(await sent(['seq_up=1', 'seq_up=0', 'seq_down=1', 'seq_down=0']), 'the sequence moves up and down');
     const cell = (v, n) => `[sx-kinds=${v}]>div:nth-child(${n})`;
     for (let n = 0; n < 3; ++n) await p.click(cell('seq_step', 1));
     check(await sent(['seq_step1=25', 'seq_step1=-25', 'seq_step1=0']), 'note, tie, rest');
@@ -256,7 +266,7 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     await p.mouse.move(0, 0); await setKnobs();
     await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-s-lfo.png', omitBackground: true });
     await p.click('[sx-tab=seq]'); await p.click(cell('seq2_step', 64));
-    check(/^seq2_step64=-?\d+$/.test(await p.evaluate('log.splice(0).join()')) && await count('[sx-kinds]>div') === 128, 'the sequencer has two voices of 64 steps');
+    check(/^seq2_step64=-?\d+$/.test(await p.evaluate("log.splice(0).filter(l => !/audition/.test(l)).join()")) && await count('[sx-kinds]>div') === 128, 'the sequencer has two voices of 64 steps');
     // Pictures for the manual, with the same steps as above
     await change([12, 0, 3, 7, -12, 5, 10, 7, 0, 3, 12, 10, 25, 0, -5, 7].flatMap((v, i) => [['seq_step' + (i + 1), v], ['seq2_step' + (i + 1), i % 3 ? -25 : v === 25 ? 25 : v + 7]]).concat([['seq2_step64', -25], ['seq_run', 1], ['seq_rate', 5], ['seq_length', 16], ['patch', 1]]));
     await p.mouse.move(0, 0);

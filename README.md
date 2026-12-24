@@ -22,11 +22,11 @@ The recipe installs both, and they work side by side with the same engine and so
 
 ## The face
 
-Browse or search the factory patches, step through them with the arrows, and watch the CPU meter. The coloured dots are a rough estimate of how heavy each patch is with 3 held notes.
+Browse or search the factory patches, step through them with the arrows, and watch the CPU meter. The coloured dots are a rough estimate of how heavy each patch is with 4 held notes, at 48 kHz on one processor core.
 
 ## Sequencers
 
-**Sequencer** plays notes: the keys you hold run through up to 64 steps, transposed to each key. Two voices make harmonies. Draw the steps on the face, or press Record and play them in. It works with any patch and stays as it is when you change patches.
+**Sequencer** plays notes: the keys you hold run through up to 64 steps, transposed to each key. Two voices make harmonies. Draw the steps on the face, or press Record and play them in. Every step sounds while you click it, and two buttons move the whole sequence by a semitone. It works with any patch and stays as it is when you change patches.
 
 **Modulation** moves the filter, pitch or volume step by step along with the notes. It edits the step sequences inside a patch, which most of the "Sequences" patches have, and adds new ones. It belongs to the patch: loading another patch replaces it, and the pedalboard saves it.
 
@@ -39,6 +39,8 @@ Both follow the pedalboard's tempo, or a BPM of Surge's own.
 - **Previous Patch** and **Next Patch** step through the patches from a footswitch.
 - **PANIC** is the first control. Put it on a footswitch: one press silences every stuck note.
 - **Lighten** makes a heavy patch playable without changing how Surge sounds: play only layer A or B of a two-layer patch, limit the notes or the unison voices, or turn the effects off. These settings stay when you change the patch.
+- **96 kHz** is oversampling, as Surge does on a computer. It is off to begin with: the engine then runs at 48 kHz, which nearly halves the CPU and mostly changes what is above 10 kHz.
+- **Cores** shares the notes of a chord between 1 to 3 of the Dwarf's processor cores, without changing the sound.
 - **Glue** lets the sequencer's notes, or whole chords, flow into each other without a new attack.
 - **Fixed Velocity** plays every note at one velocity, however hard you press. 0 follows your keys.
 - **Every parameter is a control:** 766 Surge parameters, what each of the 24 LFOs moves, the 8 macros and the patch (641 factory patches). Assign them to the Dwarf's knobs and switches, or MIDI-learn them, as with any plugin. Only the sequencer and modulation steps are left out of the settings, because you draw them on the face.
@@ -60,7 +62,7 @@ Surge is C++20, and the MOD builder's compiler is older than that. So `surge-xt.
 | `src/targets.h` | the choice of what each LFO moves |
 | `src/small.h` | the controls of Surge XT-S, and how its LFOs and effects find the ones a patch uses |
 | `src/gen_ttl.cpp` | writes the TTL and NRPN list of both versions from the engine, and picks the patches that fit the S |
-| `patches/` | changes to Surge: a memory layout that suits the Dwarf (same sound), the Lighten settings, and step sequences that are up to 64 steps long and follow the note sequencer |
+| `patches/` | changes to Surge: a memory layout that suits the Dwarf (same sound), leaner oscillator and filter loops (same sound), notes shared between processor cores, running without oversampling, the Lighten settings, and step sequences that are up to 64 steps long and follow the note sequencer |
 | `src/face/`, `tools/face.py` | the pedal face, and the script that puts it in the bundle |
 | `src/manual/`, `tools/manual.js` | the manual, and the script that prints it to PDF |
 | `tools/weigh.py`, `tools/weights.csv` | plays a chord in every factory patch and estimates its CPU on a Dwarf, and the resulting table. GitHub runs it when the plugin changes. `--dwarf` measures on a real Dwarf |

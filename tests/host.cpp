@@ -292,6 +292,77 @@ int main(int, char **v)
             check(level(1, mode, false) > 3 * level(0, mode, false), "glued notes swell as one");
         check(level(1, 0, true) > 3 * level(0, 0, true), "and so do chords");
     }
+    // Moving the whole sequence, and hearing one step of it
+    {
+        auto press = [](Inst &p, const char *s) { p[s] = 1; p.run(2); p[s] = 0; p.run(100, true); };
+        Inst p(d, bundle);
+        p["seq_step1"] = 22; p["seq_step2"] = 25; p["seq_step3"] = -25; p["seq2_step1"] = -4; p.run(20);
+        press(p, "seq_up"); press(p, "seq_up"); press(p, "seq_up");
+        check(p["seq_step1"] == 24 && p["seq2_step1"] == -2 && p["seq_step2"] == 25 && p["seq_step3"] == -25, "the sequence moves up, and stops at the end of the range");
+        press(p, "seq_down");
+        check(p["seq_step1"] == 23 && p["seq2_step1"] == -3 && p["seq2_step2"] == -25, "and down, while ties and rests stay");
+        p["seq_audition"] = 7; p.run(100);
+        const double on = p.run(100);
+        p["seq_audition"] = -25; p.run(1000);
+        check(on > 1e-3 && p.run(50) < 1e-5, "a step sounds while it is held");
+        p["seq_audition"] = 7; p.run(4600);
+        check(p.run(50) < 1e-5, "but not forever");
+        p["seq_run"] = 1; p.run(20); p.midi(0x90, 48, 100); p.run(20); p["seq_audition"] = 3; p.run(20); p["seq_audition"] = -25; p.run(20);
+        p.midi(0x80, 48, 0); p.run(1000);
+        check(p.run(50) < 1e-5, "nothing hangs when the sequence is playing");
+    }
+    // The engine's rate, and how many cores it plays on
+    for (int patch : {0, 63, 120})
+    {
+        auto play = [&](float oversample, float cores) {
+            Inst p(d, bundle); p["oversample"] = oversample; p["cores"] = cores; p["patch"] = patch; p.run(400, true);
+            for (int n : {48, 52, 55, 60}) p.midi(0x90, n, 100);
+            p.run(100);
+            return p.run(800); };
+        const double half = play(0, 1), full = play(1, 1), shared = play(1, 2), three = play(0, 3);
+        printf("     patch %d: %.4f at 48 kHz, %.4f at 96, %.4f and %.4f on more cores\n", patch, half, full, shared, three);
+        const auto near = [](double a, double b) { return a > b / 1.26 && a < b * 1.26; };      // 2 dB
+        check(near(half, full) && near(shared, full) && near(three, half), "as loud at either rate, on one core or more");
+    }
+    {
+        Inst p(d, bundle); p["patch"] = 63; p.run(400, true);
+        for (int n : {48, 52, 55, 60}) p.midi(0x90, n, 100);
+        p.run(200);
+        const double level = p.run(200);
+        bool fine = true;
+        for (int i = 0; i < 12; ++i)
+        {
+            p["oversample"] = i % 2 == 0; p["cores"] = i % 3 + 1; p.run(3 + i);
+            const double x = p.run(60);
+            fine &= std::isfinite(x) && x < level * 3;
+            for (int n : {48, 52, 55, 60}) p.midi(0x90, n, 100);
+            p.run(40);
+        }
+        check(fine && p.run(200) > level / 4, "both can change under held notes");
+        for (int n : {48, 52, 55, 60}) for (int i = 0; i < 13; ++i) p.midi(0x80, n, 0);
+        p.run(5000);
+        check(p.run(50) < 1e-4, "and no note hangs");
+    }
+    // The audio inputs, through the template Audio In Mono Osc 1
+    {
+        std::ifstream list(bundle + "/patches.txt");
+        int patch = 0;
+        for (std::string l; std::getline(list, l) && l != "Templates/Audio In Mono Osc 1";) ++patch;
+        auto play = [&](float oversample) {
+            Inst p(d, bundle); p["oversample"] = oversample; p["patch"] = patch; p.run(400, true);
+            const double silent = p.run(20);
+            p.midi(0x90, 60, 100);
+            double sum = 0;
+            for (int b = 0; b < 400; ++b)
+            {
+                for (int k = 0; k < Inst::N; ++k) p.in[0][k] = p.in[1][k] = .3f * sinf((b * Inst::N + k) * .0576f);
+                const double x = p.run(1);
+                if (b >= 200) sum += x / 200;
+            }
+            return silent < 1e-6 ? sum : 0; };
+        const double half = play(0), full = play(1);
+        check(full > .01 && fabs(half / full - 1) < .05, "the audio inputs are as loud at either rate");
+    }
     // What each LFO moves, also in layer B, and through a pedalboard
     {
         Inst p(d, bundle); p.run(200);
@@ -317,7 +388,7 @@ int main(int, char **v)
     {
         const int dual = 63;            // Brass/JX-10 Double Brass
         auto play = [&](const char *s, float v) {
-            Inst p(d, bundle); p["patch"] = dual; p.run(400, true);
+            Inst p(d, bundle); p["cores"] = 1; p["patch"] = dual; p.run(400, true);
             if (s) p[s] = v;
             p.run(4);
             for (int n : {48, 52, 55}) p.midi(0x90, n, 100);

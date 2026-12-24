@@ -24,7 +24,7 @@ index a5d0914..75e33f4 100644
      {
          Custom,
 diff --git a/src/common/SurgePatch.cpp b/src/common/SurgePatch.cpp
-index c77b4ff..938261f 100644
+index c77b4ff..2bb606d 100644
 --- a/src/common/SurgePatch.cpp
 +++ b/src/common/SurgePatch.cpp
 @@ -1018,6 +1018,7 @@ void SurgePatch::init_default_values()
@@ -44,9 +44,9 @@ index c77b4ff..938261f 100644
 +    int from = 0, to = count;
 +    if (valueCopiesPending <= 0)
 +    {
-+        from = count * phase / 4;
-+        to = count * (phase + 1) / 4;
-+        phase = (phase + 1) & 3;
++        from = count * phase / restSlices;
++        to = count * (phase + 1) / restSlices;
++        phase = (phase + 1) % restSlices;
 +    }
 +    for (int i = from; i < to; i++)
 +        values[i].i = param_ptr[i + firstParam]->val.i;
@@ -113,11 +113,191 @@ index c77b4ff..938261f 100644
      // the editor and the loop length arithmetic assume these index a step
      if (p->QueryIntAttribute("loop_start", &j) == TIXML_SUCCESS)
          ss->loop_start = std::clamp(j, 0, n_stepseqsteps - 1);
+diff --git a/src/common/SurgeStorage.cpp b/src/common/SurgeStorage.cpp
+index 37bf4b8..bde23da 100644
+--- a/src/common/SurgeStorage.cpp
++++ b/src/common/SurgeStorage.cpp
+@@ -121,6 +121,8 @@ SurgeStorage::SurgeStorage(const SurgeStorage::SurgeStorageConfig &config) : oth
+     sinctable = sincTableProvider->sinctable;
+     sinctable1X = sincTableProvider->sinctable1X;
+     sinctableI16 = sincTableProvider->sinctableI16;
++    initLiteTable();
++    useRate(0);
+ 
+     for (int s = 0; s < n_scenes; s++)
+         for (int m = 0; m < n_modsources; ++m)
+@@ -3069,6 +3071,24 @@ void SurgeStorage::write_midi_controllers_to_user_default()
+     }
+ }
+ 
++void SurgeStorage::initLiteTable()
++{
++    constexpr float cutoff = 0.75f; // keeps the level of Init Saw within 1 dB up to 16 kHz
++    constexpr int row = FIRipol_N * 2;
++    for (int j = 0; j <= FIRipol_M; j++)
++        for (int i = 0; i < FIRipol_N; i++)
++        {
++            const double t = FIRipol_N / 2 - 1.0 - i + j / double(FIRipol_M);
++            sinctableLite[j * row + i] =
++                (float)(sst::basic_blocks::dsp::symmetric_blackman(t, FIRipol_N) * cutoff *
++                        sst::basic_blocks::dsp::sincf(cutoff * t));
++        }
++    for (int j = 0; j < FIRipol_M; j++)
++        for (int i = 0; i < FIRipol_N; i++)
++            sinctableLite[j * row + FIRipol_N + i] =
++                (sinctableLite[(j + 1) * row + i] - sinctableLite[j * row + i]) / 65536.f;
++}
++
+ void SurgeStorage::setSamplerate(float sr)
+ {
+     // Hosts can hand us a nonsensical rate, for instance while an audio device is being
+@@ -3084,13 +3104,11 @@ void SurgeStorage::setSamplerate(float sr)
+     auto s = currentScale;
+     bool wasST = isStandardTuning;
+ 
+-    samplerate = sr;
+-    dsamplerate = sr;
+-    samplerate_inv = 1.0 / sr;
+-    dsamplerate_inv = 1.0 / sr;
+-    dsamplerate_os = dsamplerate * OSC_OVERSAMPLING;
+-    dsamplerate_os_inv = 1.0 / dsamplerate_os;
++    rateTables[0].dsamplerate = sr;
++    rateTables[1].dsamplerate = sr / 2;
++    useRate(0);
+     init_tables();
++    useRate(0);
+ 
+     if (!wasST)
+     {
+@@ -3215,15 +3233,16 @@ void SurgeStorage::init_tables()
+         table_pitch_ignoring_tuning[i] = table_pitch[i];
+         table_pitch_inv[i] = 1.f / table_pitch[i];
+         table_pitch_inv_ignoring_tuning[i] = table_pitch_inv[i];
+-        table_note_omega[0][i] =
+-            (float)sin(2 * M_PI * min(0.5, 440 * table_pitch[i] * dsamplerate_os_inv));
+-        table_note_omega[1][i] =
+-            (float)cos(2 * M_PI * min(0.5, 440 * table_pitch[i] * dsamplerate_os_inv));
+-        table_note_omega_ignoring_tuning[0][i] = table_note_omega[0][i];
+-        table_note_omega_ignoring_tuning[1][i] = table_note_omega[1][i];
+-        double k = dsamplerate_os * pow(2.0, (((double)i - 256.0) / 16.0)) / (double)BLOCK_SIZE_OS;
+-        table_envrate_linear[i] = (float)(1.f / k);
+-        table_envrate_lpf[i] = (float)(1.f - exp(log(db60) / k));
++        for (auto &r : rateTables)
++        {
++            r.set_note_omega(i, table_pitch[i]);
++            for (int c = 0; c < 2; ++c)
++                r.note_omega_ignoring_tuning[c][i] = r.note_omega[c][i];
++            double k = r.dsamplerate * OSC_OVERSAMPLING *
++                       pow(2.0, (((double)i - 256.0) / 16.0)) / (double)BLOCK_SIZE_OS;
++            r.envrate_linear[i] = (float)(1.f / k);
++            r.envrate_lpf[i] = (float)(1.f - exp(log(db60) / k));
++        }
+         table_glide_log[i] = log2(1.0 + (i * _512th * 10.f)) / log2(1.f + 10.f);
+         table_glide_exp[511 - i] = 1.0 - table_glide_log[i];
+     }
+@@ -3236,8 +3255,9 @@ void SurgeStorage::init_tables()
+     }
+ 
+     // include some margin for error (and to avoid denormals in IIR filter clamping)
+-    nyquist_pitch =
+-        (float)12.f * log((0.75 * M_PI) / (dsamplerate_os_inv * 2 * M_PI * 440.0)) / log(2.0);
++    for (auto &r : rateTables)
++        r.nyquist_pitch =
++            (float)12.f * log((0.75 * M_PI) / (r.os_inv() * 2 * M_PI * 440.0)) / log(2.0);
+ 
+     // This factor used to be hardcoded to 0.997, which thanks to some reverse engineering
+     // by @selenologist was deduced to be the factor of a one pole lowpass with a ~21 Hz cutoff.
+@@ -3333,24 +3353,27 @@ void SurgeStorage::note_to_omega(float x, float &sinu, float &cosi)
+     // x += 256;
+     int e = (int)x;
+     float a = x - (float)e;
++    const auto &table = rateTables[rateInUse];
+ 
+-    sinu = (1 - a) * table_note_omega[0][e] + a * table_note_omega[0][(e + 1) & 0x1ff];
+-    cosi = (1 - a) * table_note_omega[1][e] + a * table_note_omega[1][(e + 1) & 0x1ff];
++    sinu = (1 - a) * table.note_omega[0][e] + a * table.note_omega[0][(e + 1) & 0x1ff];
++    cosi = (1 - a) * table.note_omega[1][e] + a * table.note_omega[1][(e + 1) & 0x1ff];
+ }
+ 
+ void SurgeStorage::note_to_omega_ignoring_tuning(float x, float &sinu, float &cosi,
+-                                                 float /*sampleRate*/)
++                                                 float sampleRate)
+ {
+     x = finiteOrZero(x);
+     x = limit_range(x + 256, 0.f, tuning_table_size - (float)1.e-4);
+     // x += 256;
+     int e = (int)x;
+     float a = x - (float)e;
++    // a filter that takes two steps per sample asks for twice the rate (takesTwoSteps)
++    const auto &table = rateTables[sampleRate > 1.5 * dsamplerate_os ? 0 : rateInUse];
+ 
+-    sinu = (1 - a) * table_note_omega_ignoring_tuning[0][e] +
+-           a * table_note_omega_ignoring_tuning[0][(e + 1) & 0x1ff];
+-    cosi = (1 - a) * table_note_omega_ignoring_tuning[1][e] +
+-           a * table_note_omega_ignoring_tuning[1][(e + 1) & 0x1ff];
++    sinu = (1 - a) * table.note_omega_ignoring_tuning[0][e] +
++           a * table.note_omega_ignoring_tuning[0][(e + 1) & 0x1ff];
++    cosi = (1 - a) * table.note_omega_ignoring_tuning[1][e] +
++           a * table.note_omega_ignoring_tuning[1][(e + 1) & 0x1ff];
+ }
+ 
+ float SurgeStorage::db_to_linear(float x)
+@@ -3399,7 +3422,8 @@ float SurgeStorage::envelope_rate_lpf(float x)
+     int e = (int)x;
+     float a = x - (float)e;
+ 
+-    return (1 - a) * table_envrate_lpf[e & 0x1ff] + a * table_envrate_lpf[(e + 1) & 0x1ff];
++    const auto &table = rateTables[rateInUse];
++    return (1 - a) * table.envrate_lpf[e & 0x1ff] + a * table.envrate_lpf[(e + 1) & 0x1ff];
+ }
+ 
+ float SurgeStorage::envelope_rate_linear(float x)
+@@ -3410,7 +3434,8 @@ float SurgeStorage::envelope_rate_linear(float x)
+     int e = (int)x;
+     float a = x - (float)e;
+ 
+-    return (1 - a) * table_envrate_linear[e & 0x1ff] + a * table_envrate_linear[(e + 1) & 0x1ff];
++    const auto &table = rateTables[rateInUse];
++    return (1 - a) * table.envrate_linear[e & 0x1ff] + a * table.envrate_linear[(e + 1) & 0x1ff];
+ }
+ 
+ float SurgeStorage::envelope_rate_linear_nowrap(float x)
+@@ -3422,7 +3447,8 @@ float SurgeStorage::envelope_rate_linear_nowrap(float x)
+     ;
+     float a = x - (float)e;
+ 
+-    return (1 - a) * table_envrate_linear[e & 0x1ff] + a * table_envrate_linear[(e + 1) & 0x1ff];
++    const auto &table = rateTables[rateInUse];
++    return (1 - a) * table.envrate_linear[e & 0x1ff] + a * table.envrate_linear[(e + 1) & 0x1ff];
+ }
+ 
+ // this function is only valid for x = {0, 1}
+@@ -3476,10 +3502,8 @@ bool SurgeStorage::resetToCurrentScaleAndMapping()
+     {
+         table_pitch[i] = t.frequencyForMidiNoteScaledByMidi0(i - 256);
+         table_pitch_inv[i] = 1.f / table_pitch[i];
+-        table_note_omega[0][i] =
+-            (float)sin(2 * M_PI * min(0.5, 440 * table_pitch[i] * dsamplerate_os_inv));
+-        table_note_omega[1][i] =
+-            (float)cos(2 * M_PI * min(0.5, 440 * table_pitch[i] * dsamplerate_os_inv));
++        for (auto &r : rateTables)
++            r.set_note_omega(i, table_pitch[i]);
+     }
+ 
+ #ifndef SURGE_SKIP_ODDSOUND_MTS
 diff --git a/src/common/SurgeStorage.h b/src/common/SurgeStorage.h
-index bf46a11..144c9d6 100644
+index bf46a11..1b3e280 100644
 --- a/src/common/SurgeStorage.h
 +++ b/src/common/SurgeStorage.h
-@@ -899,14 +899,25 @@ struct SurgeSceneStorage
+@@ -47,6 +47,7 @@
+ #include <utility>
+ #include <type_traits>
+ #include <random>
++#include "VoiceCrew.h"
+ #include <chrono>
+ #include <array>
+ 
+@@ -899,14 +900,25 @@ struct SurgeSceneStorage
      PolyVoiceRepeatedKeyMode polyVoiceRepeatedKeyMode = NEW_VOICE_EVERY_NOTEON;
  };
  
@@ -145,15 +325,15 @@ index bf46a11..144c9d6 100644
  };
  
  const int max_msegs = 256;
-@@ -1389,6 +1400,16 @@ class SurgePatch
+@@ -1389,6 +1401,16 @@ class SurgePatch
      pdata scenedata[n_scenes][n_scene_params];
      pdata scenedataOrig[n_scenes][n_scene_params];
      pdata globaldata[n_global_params];
 +
 +    // Reading every Parameter in every block costs a cache line each, more than a small CPU's
-+    // whole L1. So keep packed copies and refresh a quarter of them per block, or all of them
-+    // for a few blocks after a known change.
-+    static constexpr int fullCopyBlocks = 8;
++    // whole L1. So keep packed copies, and read all of them only after a change. In case one goes
++    // unannounced, a few are also read in every block, and all of them within 21 ms.
++    static constexpr int fullCopyBlocks = 2, restSlices = 32;
 +    std::atomic<int> valueCopiesPending{fullCopyBlocks};
 +    void valuesChanged() { valueCopiesPending = fullCopyBlocks; }
 +    pdata sceneValues[n_scenes][n_scene_params]{}, globalValues[n_global_params]{};
@@ -162,7 +342,80 @@ index bf46a11..144c9d6 100644
      void *patchptr;
      SurgeStorage *storage;
  
-@@ -2093,6 +2114,34 @@ class alignas(16) SurgeStorage
+@@ -1530,14 +1552,59 @@ class alignas(16) SurgeStorage
+ 
+     std::unique_ptr<sst::basic_blocks::tables::SurgeSincTableProvider> sincTableProvider;
+     float *sinctable, *sinctable1X;
++    // The impulse of the oscillators that work with band-limited steps, laid out like sinctable.
++    // That one leaves out everything above 0.455 of half the rate, 22 kHz at 96 kHz. In lite mode
++    // that would be 11 kHz, so it has an impulse of its own, that lets a little more alias through.
++    const float *blitTable{nullptr};
++    float sinctableLite alignas(16)[(FIRipol_M + 1) * FIRipol_N * 2];
++    void initLiteTable();
+     int16_t *sinctableI16;
+ 
+-    float table_dB alignas(16)[512], table_envrate_lpf alignas(16)[512],
+-        table_envrate_linear alignas(16)[512], table_glide_exp alignas(16)[512],
++    float table_dB alignas(16)[512], table_glide_exp alignas(16)[512],
+         table_glide_log alignas(16)[512];
+     float samplerate{0}, samplerate_inv{1};
+     double dsamplerate{0}, dsamplerate_inv{1};
+     double dsamplerate_os{0}, dsamplerate_os_inv{1};
++
++    // Everything that depends on the sample rate, for the rate itself and for half of it. In lite
++    // mode the voices use the second: with their 2x oversampling that makes them run at the sample
++    // rate, twice as many samples per block. The effects always use the first. setSamplerate
++    // makes both, and the members above are those of the one in use.
++    struct RateTables
++    {
++        float envrate_lpf alignas(16)[512], envrate_linear alignas(16)[512];
++        float note_omega alignas(16)[2][512], note_omega_ignoring_tuning alignas(16)[2][512];
++        float nyquist_pitch;
++        double dsamplerate{0};
++        double os_inv() const { return 1.0 / (dsamplerate * OSC_OVERSAMPLING); }
++        void set_note_omega(int i, float pitch)
++        {
++            const double w = 2 * M_PI * std::min(0.5, 440 * pitch * os_inv());
++            note_omega[0][i] = (float)sin(w);
++            note_omega[1][i] = (float)cos(w);
++        }
++    } rateTables[2];
++    int rateInUse{0};
++    void useRate(int which)
++    {
++        rateInUse = which;
++        const auto &r = rateTables[which];
++        dsamplerate = r.dsamplerate;
++        dsamplerate_inv = 1.0 / dsamplerate;
++        samplerate = dsamplerate;
++        samplerate_inv = dsamplerate_inv;
++        dsamplerate_os = dsamplerate * OSC_OVERSAMPLING;
++        dsamplerate_os_inv = 1.0 / dsamplerate_os;
++        nyquist_pitch = r.nyquist_pitch;
++        blitTable = which ? sinctableLite : sinctable;
++    }
++    struct RateGuard
++    {
++        SurgeStorage &s;
++        const int before;
++        RateGuard(SurgeStorage &s, int which) : s(s), before(s.rateInUse) { s.useRate(which); }
++        ~RateGuard() { s.useRate(before); }
++    };
+     fs::path lastLoadedPatch{};
+     // Ring buffer that holds the audio output, used for the oscilloscope. Will hold a bit under 1/4
+     // second of data, assuming the sample rate is 48k.
+@@ -1635,10 +1702,8 @@ class alignas(16) SurgeStorage
+     static constexpr int tuning_table_size = 512;
+     float table_pitch alignas(16)[tuning_table_size];
+     float table_pitch_inv alignas(16)[tuning_table_size];
+-    float table_note_omega alignas(16)[2][tuning_table_size];
+     float table_pitch_ignoring_tuning alignas(16)[tuning_table_size];
+     float table_pitch_inv_ignoring_tuning alignas(16)[tuning_table_size];
+-    float table_note_omega_ignoring_tuning alignas(16)[2][tuning_table_size];
+     // 2^0 -> 2^+/-1/12th. See comment in note_to_pitch
+     float table_two_to_the alignas(16)[1001];
+     float table_two_to_the_minus alignas(16)[1001];
+@@ -2093,6 +2158,34 @@ class alignas(16) SurgeStorage
  
      std::atomic<int> otherscene_clients;
  
@@ -197,10 +450,73 @@ index bf46a11..144c9d6 100644
      Surge::Storage::ScenesOutputData scenesOutputData;
  
      std::unordered_map<int, std::string> helpURL_controlgroup;
+@@ -2159,8 +2252,8 @@ class alignas(16) SurgeStorage
+      */
+     struct RNGGen
+     {
+-        RNGGen()
+-            : g(std::chrono::system_clock::now().time_since_epoch().count()), d(0, RAND_MAX),
++        RNGGen(uint64_t other = 0)
++            : g(std::chrono::system_clock::now().time_since_epoch().count() + other), d(0, RAND_MAX),
+               pm1(-1.f, 1.f), z1(0.f, 1.f), u32(0, 0xFFFFFFFF)
+         {
+         }
+@@ -2168,7 +2261,10 @@ class alignas(16) SurgeStorage
+         std::uniform_int_distribution<int> d;
+         std::uniform_real_distribution<float> pm1, z1;
+         std::uniform_int_distribution<uint32_t> u32;
+-    } rngGen;
++    };
++    // One for each thread that plays voices
++    RNGGen rngGens[1 + VoiceCrew::maxHelpers]{0, 1013904223, 1664525};
++    RNGGen &rngGen{rngGens[0]};
+ 
+     sst::basic_blocks::dsp::RNG noiseRng;
+ 
+@@ -2194,22 +2290,26 @@ class alignas(16) SurgeStorage
+     inline int rand()
+     {
+         runningOnAudioThread();
+-        return rngGen.d(rngGen.g);
++        auto &r = rngGens[VoiceCrew::member];
++        return r.d(r.g);
+     }
+     inline uint32_t rand_u32()
+     {
+         runningOnAudioThread();
+-        return rngGen.u32(rngGen.g);
++        auto &r = rngGens[VoiceCrew::member];
++        return r.u32(r.g);
+     }
+     inline float rand_pm1()
+     {
+         runningOnAudioThread();
+-        return rngGen.pm1(rngGen.g);
++        auto &r = rngGens[VoiceCrew::member];
++        return r.pm1(r.g);
+     }
+     inline float rand_01()
+     {
+         runningOnAudioThread();
+-        return rngGen.z1(rngGen.g);
++        auto &r = rngGens[VoiceCrew::member];
++        return r.z1(r.g);
+     }
+ // void seed_rand(int s) { rngGen.g.seed(s); }
+ #else
 diff --git a/src/common/SurgeSynthesizer.cpp b/src/common/SurgeSynthesizer.cpp
-index fc14d5d..c4e4213 100644
+index fc14d5d..0264733 100644
 --- a/src/common/SurgeSynthesizer.cpp
 +++ b/src/common/SurgeSynthesizer.cpp
+@@ -233,7 +233,7 @@ SurgeSynthesizer::SurgeSynthesizer(PluginLayer *parent, const std::string &suppl
+     storage.getPatch().license = "Licensed under the maximally permissive CC0 license";
+     midiprogramshavechanged = false;
+ 
+-    for (int i = 0; i < BLOCK_SIZE; i++)
++    for (int i = 0; i < BLOCK_SIZE_OS; i++)
+     {
+         input[0][i] = 0.f;
+         input[1][i] = 0.f;
 @@ -482,6 +482,8 @@ void SurgeSynthesizer::playNote(char channel, char key, char velocity, char detu
          channelmask = 1;
      if (forceScene == 1)
@@ -283,7 +599,23 @@ index fc14d5d..c4e4213 100644
  void SurgeSynthesizer::releaseNote(char channel, char key, char velocity, int32_t host_noteid)
  {
      midiNoteEvents++;
-@@ -3029,6 +3079,7 @@ bool SurgeSynthesizer::setParameter01(long index, float value, bool external, bo
+@@ -2701,6 +2751,7 @@ void SurgeSynthesizer::purgeDuplicateHeldVoicesInPolyMode(int scene, int channel
+ 
+ void SurgeSynthesizer::stopSound()
+ {
++    SurgeStorage::RateGuard effectsRate(storage, 0);
+     /*
+      * A patch change wants the keyboard state to outlive the load so that the notes
+      * which were sounding can be replayed into the new patch, so it asks us to leave
+@@ -2897,6 +2948,7 @@ void SurgeSynthesizer::setSamplerate(float sr)
+         }
+     }
+ 
++    storage.useRate(lite);
+     for (int s = 0; s < n_scenes; s++)
+     {
+         for (auto *v : voices[s])
+@@ -3029,6 +3081,7 @@ bool SurgeSynthesizer::setParameter01(long index, float value, bool external, bo
          oldval.i = storage.getPatch().param_ptr[index]->val.i;
  
          storage.getPatch().param_ptr[index]->set_value_f01(value, force_integer);
@@ -291,7 +623,39 @@ index fc14d5d..c4e4213 100644
  
          {
              auto p = storage.getPatch().param_ptr[index];
-@@ -4744,6 +4795,7 @@ void SurgeSynthesizer::processControl()
+@@ -3282,6 +3335,7 @@ void SurgeSynthesizer::switch_toggled()
+ 
+ bool SurgeSynthesizer::loadFx(bool initp, bool force_reload_all)
+ {
++    SurgeStorage::RateGuard effectsRate(storage, 0);
+     load_fx_needed = false;
+     bool localSendFX[n_fx_slots];
+     for (int s = 0; s < n_fx_slots; s++)
+@@ -3323,6 +3377,7 @@ bool SurgeSynthesizer::loadFx(bool initp, bool force_reload_all)
+             }
+ 
+             fx[s].reset();
++            storage.getPatch().valuesChanged();
+             /*if (!force_reload_all)*/ storage.getPatch().fx[s].type.val.i = fxsync[s].type.val.i;
+             // else fxsync[s].type.val.i = storage.getPatch().fx[s].type.val.i;
+ 
+@@ -3523,6 +3578,7 @@ bool SurgeSynthesizer::loadOscalgos()
+             if (osc_st.queue_type > -1)
+             {
+                 algosChanged = true;
++                storage.getPatch().valuesChanged();
+                 // clear assigned modulation, and echo to OSC if we change osc type, see issue #2224
+                 if (osc_st.queue_type != osc_st.type.val.i)
+                 {
+@@ -3548,6 +3604,7 @@ bool SurgeSynthesizer::loadOscalgos()
+             TiXmlElement *e = (TiXmlElement *)osc_st.queue_xmldata;
+             if (e)
+             {
++                storage.getPatch().valuesChanged();
+                 storage.getPatch().isDirty = true;
+ 
+                 for (int k = 0; k < n_osc_params; k++)
+@@ -4744,6 +4801,7 @@ void SurgeSynthesizer::processControl()
              bool cont = mc->process_block_until_close(0.001f);
              int id = mc->id;
              storage.getPatch().param_ptr[id]->set_value_f01(mc->get_output(0));
@@ -299,7 +663,7 @@ index fc14d5d..c4e4213 100644
              if (!cont)
              {
                  mControlInterpolatorUsed[i] = false;
-@@ -4751,6 +4803,9 @@ void SurgeSynthesizer::processControl()
+@@ -4751,6 +4809,9 @@ void SurgeSynthesizer::processControl()
          }
      }
  
@@ -309,7 +673,236 @@ index fc14d5d..c4e4213 100644
      // Update keys if we are bound
      prepareModsourceDoProcess((playA ? 1 : 0) | (playB ? 2 : 0));
  
-@@ -5054,7 +5109,8 @@ void SurgeSynthesizer::process()
+@@ -4884,6 +4945,7 @@ void SurgeSynthesizer::processControl()
+ 
+     if (fx_suspend_bitmask)
+     {
++        SurgeStorage::RateGuard effectsRate(storage, 0);
+         for (int i = 0; i < n_fx_slots; i++)
+         {
+             if (((1 << i) & fx_suspend_bitmask) && fx[i])
+@@ -4928,133 +4990,117 @@ void SurgeSynthesizer::processControl()
+ #endif
+ }
+ 
+-void SurgeSynthesizer::process()
++// Formula modulators share one Lua interpreter, and Audio In oscillators of scene B can listen to scene A.
++bool SurgeSynthesizer::canShareVoices() const
+ {
+-#if DEBUG_RNG_THREADING
+-    storage.audioThreadID = std::this_thread::get_id();
+-#endif
+-    processRunning = 0;
+-
+-    auto process_start = std::chrono::high_resolution_clock::now();
+-
+-    if (hostNoteEndedToPushToNextBlock)
+-    {
+-        for (int i = 0; i < hostNoteEndedToPushToNextBlock; ++i)
+-        {
+-            endedHostNoteIds[i] = nextBlockEndedHostNoteIds[i];
+-            endedHostNoteOriginalKey[i] = nextBlockEndedHostNoteOriginalKey[i];
+-            endedHostNoteOriginalChannel[i] = nextBlockEndedHostNoteOriginalChannel[i];
+-        }
+-        hostNoteEndedDuringBlockCount = hostNoteEndedToPushToNextBlock;
+-        hostNoteEndedToPushToNextBlock = 0;
+-    }
+-    else
+-    {
+-        hostNoteEndedToPushToNextBlock = 0;
+-        hostNoteEndedDuringBlockCount = 0;
+-    }
+-
+-    float mfade = 1.f;
+-
+-    if (halt_engine)
+-    {
+-        mech::clear_block<BLOCK_SIZE>(output[0]);
+-        mech::clear_block<BLOCK_SIZE>(output[1]);
+-        return;
+-    }
+-
+-    if (retriggerHeldNotesPending.exchange(false))
+-    {
+-        retriggerHeldNotesAfterPatchLoad();
+-    }
+-
+-    if (patchid_queue >= 0 || has_patchid_file)
+-    {
+-        masterfade = max(0.f, masterfade - 0.05f);
+-        mfade = masterfade * masterfade;
+-
+-        if (masterfade < 0.0001f)
+-        {
+-            std::lock_guard<std::mutex> mg(patchLoadSpawnMutex);
+-            // spawn patch-loading thread
+-            // halt first, so that stopSound() knows this is a patch change and can spare
+-            // the keyboard state for the retrigger on the far side of the load
+-            beginPatchChangeNoteRetrigger();
+-            halt_engine = true;
+-            stopSound();
+-
+-            /*
+-             * In theory, since we only spawn under a lock and the loading thread
+-             * also holds that lock, this should "never" happen - namely the patch
+-             * load thread should be null always, and we null it out with a move
+-             * at the end of the thread operation.
+-             */
+-            if (patchLoadThread)
+-                patchLoadThread->join();
+-
+-            patchLoadThread = std::make_unique<std::thread>(loadPatchInBackgroundThread, this);
++    if (storage.otherscene_clients > 0)
++        return false;
++    for (int s = 0; s < n_scenes; ++s)
++        if (!voices[s].empty())
++            for (int l = 0; l < n_lfos_voice; ++l)
++                if (storage.getPatch().scene[s].lfo[l].shape.val.i == lt_formula)
++                    return false;
++    return true;
++}
+ 
+-            mech::clear_block<BLOCK_SIZE>(output[0]);
+-            mech::clear_block<BLOCK_SIZE>(output[1]);
+-            return;
+-        }
+-    }
+-    else if (approachingAllSoundOff)
+-    {
+-        masterfade = max(0.f, masterfade - 0.125f); // kill over 8 blocks
+-        mfade = masterfade * masterfade;
++void SurgeSynthesizer::setLite(bool on)
++{
++    liteWanted = on;
++    // Nothing has played yet, so there is nothing to fade out first
++    if (!hasProcessed && lite != on)
++        switchRate();
++}
+ 
+-        if (masterfade < 0.0001f)
+-        {
+-            stopSound();
++void SurgeSynthesizer::switchRate()
++{
++    lite = liteWanted;
++    storage.useRate(lite);
++    for (auto &scene : storage.getPatch().scene)
++        for (auto *ms : scene.modsources)
++            if (ms)
++                ms->set_samplerate(storage.samplerate, storage.samplerate_inv);
++    for (auto &mc : mControlInterpolator)
++        mc.set_samplerate(storage.samplerate, storage.samplerate_inv);
++}
+ 
+-            approachingAllSoundOff = false;
+-        }
+-    }
++SurgeSynthesizer::VoiceFilters SurgeSynthesizer::getVoiceFilters(int s)
++{
++    using sst::filters::FilterType, sst::filters::FilterSubType;
++    const auto &scene = storage.getPatch().scene[s];
++    auto unit = [&scene, this](int u) -> sst::filters::FilterUnitQFPtr {
++        if (scene.filterunit[u].type.deactivated)
++            return nullptr;
++        const int type = scene.filterunit[u].type.val.i;
++        const int subType = scene.filterunit[u].subtype.val.i;
++        auto filter = sst::filters::GetQFPtrFilterUnit(static_cast<FilterType>(type),
++                                                       static_cast<FilterSubType>(subType));
++        return lite && takesTwoSteps(type, subType) ? inTwoSteps(filter) : filter;
++    };
++    VoiceFilters f;
++    f.units.FU1ptr = unit(0);
++    f.units.FU2ptr = unit(1);
++    f.units.WSptr = scene.wsunit.type.deactivated
++                        ? nullptr
++                        : sst::waveshapers::GetQuadWaveshaper(
++                              static_cast<sst::waveshapers::WaveshaperType>(scene.wsunit.type.val.i));
++    f.units.twoSteps = lite;
++    f.process = GetFBQPointer(scene.filterblock_configuration.val.i, f.units.FU1ptr != 0,
++                              f.units.WSptr != 0, f.units.FU2ptr != 0);
++    return f;
++}
+ 
+-    // process inputs (upsample & halfrate)
+-    if (process_input)
+-    {
+-        sdsp::hardclip_block8<BLOCK_SIZE>(input[0]);
+-        sdsp::hardclip_block8<BLOCK_SIZE>(input[1]);
+-        mech::copy_from_to<BLOCK_SIZE>(input[0], storage.audio_in_nonOS[0]);
+-        mech::copy_from_to<BLOCK_SIZE>(input[1], storage.audio_in_nonOS[1]);
+-        halfbandIN.process_block_U2(input[0], input[1], storage.audio_in[0], storage.audio_in[1],
+-                                    BLOCK_SIZE_OS);
+-    }
+-    else
+-    {
+-        mech::clear_block<BLOCK_SIZE_OS>(storage.audio_in[0]);
+-        mech::clear_block<BLOCK_SIZE_OS>(storage.audio_in[1]);
+-        mech::clear_block<BLOCK_SIZE>(storage.audio_in_nonOS[0]);
+-        mech::clear_block<BLOCK_SIZE>(storage.audio_in_nonOS[1]);
+-    }
++// Four voices at a time
++void SurgeSynthesizer::filterVoices(const VoiceFilters &filters, int s, int quad, int count,
++                                    SurgeVoice **list, float *outL, float *outR)
++{
++    auto &Q = FBQ[s][quad];
++    const int n = std::min(4, count - quad * 4);
++    list += quad * 4;
++    static const float silence alignas(16)[BLOCK_SIZE_OS]{};
++    for (int c = 0; c < 2; ++c)
++    {
++        const float *in[4];
++        for (int i = 0; i < 4; ++i)
++            in[i] = i < n ? list[i]->output[c] : silence;
++        auto *to = c ? Q.DR : Q.DL;
++        for (int k = 0; k < BLOCK_SIZE_OS; k += 4)
++        {
++            auto v0 = SIMD_MM(load_ps)(in[0] + k), v1 = SIMD_MM(load_ps)(in[1] + k);
++            auto v2 = SIMD_MM(load_ps)(in[2] + k), v3 = SIMD_MM(load_ps)(in[3] + k);
++            const auto a = SIMD_MM(unpacklo_ps)(v0, v1), b = SIMD_MM(unpackhi_ps)(v0, v1);
++            const auto d = SIMD_MM(unpacklo_ps)(v2, v3), e = SIMD_MM(unpackhi_ps)(v2, v3);
++            to[k] = SIMD_MM(movelh_ps)(a, d);
++            to[k + 1] = SIMD_MM(movehl_ps)(d, a);
++            to[k + 2] = SIMD_MM(movelh_ps)(b, e);
++            to[k + 3] = SIMD_MM(movehl_ps)(e, b);
++        }
++    }
++    for (int i = n; i < 4; i++)
++        for (auto &unit : Q.FU)
++            unit.active[i] = 0;
++    auto units = filters.units;
++    filters.process(Q, units, outL, outR);
++    for (int i = 0; i < n; ++i)
++        list[i]->GetQFB(); // save filter state in voices after quad processing is done
++}
+ 
+-    // TODO: FIX SCENE ASSUMPTION
++// What follows the voices, at the sample rate: effects, sends, the sum of the scenes and the volume.
++void SurgeSynthesizer::processEffects(float mfade, const bool *play_scene,
++                                      float *const (*sceneout)[N_OUTPUTS], float *const *output)
++{
+     float fxsendout alignas(16)[n_send_slots][2][BLOCK_SIZE];
+-    bool play_scene[n_scenes];
+-
++    for (int i = 0; i < n_send_slots; ++i)
+     {
+-        mech::clear_block<BLOCK_SIZE_OS>(sceneout[0][0]);
+-        mech::clear_block<BLOCK_SIZE_OS>(sceneout[0][1]);
+-        mech::clear_block<BLOCK_SIZE_OS>(sceneout[1][0]);
+-        mech::clear_block<BLOCK_SIZE_OS>(sceneout[1][1]);
+-
+-        for (int i = 0; i < n_send_slots; ++i)
+-        {
+-            mech::clear_block<BLOCK_SIZE>(fxsendout[i][0]);
+-            mech::clear_block<BLOCK_SIZE>(fxsendout[i][1]);
+-        }
++        mech::clear_block<BLOCK_SIZE>(fxsendout[i][0]);
++        mech::clear_block<BLOCK_SIZE>(fxsendout[i][1]);
+     }
+ 
+-    storage.modRoutingMutex.lock();
+-    processControl();
+-
+     amp.set_target_smoothed(
          storage.db_to_linear(storage.getPatch().globaldata[storage.getPatch().volume.id].f));
      amp_mute.set_target(mfade);
  
@@ -319,23 +912,535 @@ index fc14d5d..c4e4213 100644
  
      int sendToIndex[n_send_slots][2] = {
          {fxslot_send1, 0}, {fxslot_send2, 1}, {fxslot_send3, 2}, {fxslot_send4, 3}};
-@@ -5083,6 +5139,11 @@ void SurgeSynthesizer::process()
+@@ -5081,166 +5127,6 @@ void SurgeSynthesizer::process()
+         }
+     }
  
-     list<SurgeVoice *>::iterator iter;
- 
+-    list<SurgeVoice *>::iterator iter;
+-
+-    for (int sc = 0; sc < n_scenes; sc++)
+-    {
+-        play_scene[sc] = (!voices[sc].empty());
+-    }
+-
+-    int FBentry[n_scenes];
+-    int vcount = 0;
+-
+-    for (int s = 0; s < n_scenes; s++)
+-    {
+-        FBentry[s] = 0;
+-        iter = voices[s].begin();
+-        while (iter != voices[s].end())
+-        {
+-            SurgeVoice *v = *iter;
+-            assert(v);
+-            bool resume = v->process_block(FBQ[s][FBentry[s] >> 2], FBentry[s] & 3);
+-            FBentry[s]++;
+-
+-            vcount++;
+-
+-            if (!resume)
+-            {
+-                freeVoice(v);
+-                iter = voices[s].erase(iter);
+-            }
+-            else
+-                iter++;
+-        }
+-
+-        storage.modRoutingMutex.unlock();
+-
+-        using sst::filters::FilterType, sst::filters::FilterSubType;
+-        fbq_global g;
+-        if (storage.getPatch().scene[s].filterunit[0].type.deactivated)
+-        {
+-            g.FU1ptr = nullptr;
+-        }
+-        else
+-        {
+-            g.FU1ptr = sst::filters::GetQFPtrFilterUnit(
+-                static_cast<FilterType>(storage.getPatch().scene[s].filterunit[0].type.val.i),
+-                static_cast<FilterSubType>(
+-                    storage.getPatch().scene[s].filterunit[0].subtype.val.i));
+-        }
+-        if (storage.getPatch().scene[s].filterunit[1].type.deactivated)
+-        {
+-            g.FU2ptr = nullptr;
+-        }
+-        else
+-        {
+-            g.FU2ptr = sst::filters::GetQFPtrFilterUnit(
+-                static_cast<FilterType>(storage.getPatch().scene[s].filterunit[1].type.val.i),
+-                static_cast<FilterSubType>(
+-                    storage.getPatch().scene[s].filterunit[1].subtype.val.i));
+-        }
+-
+-        if (storage.getPatch().scene[s].wsunit.type.deactivated)
+-        {
+-            g.WSptr = nullptr;
+-        }
+-        else
+-        {
+-            g.WSptr =
+-                sst::waveshapers::GetQuadWaveshaper(static_cast<sst::waveshapers::WaveshaperType>(
+-                    storage.getPatch().scene[s].wsunit.type.val.i));
+-        }
+-
+-        FBQFPtr ProcessQuadFB =
+-            GetFBQPointer(storage.getPatch().scene[s].filterblock_configuration.val.i,
+-                          g.FU1ptr != 0, g.WSptr != 0, g.FU2ptr != 0);
+-
+-        for (int e = 0; e < FBentry[s]; e += 4)
+-        {
+-            int units = FBentry[s] - e;
+-            for (int i = units; i < 4; i++)
+-            {
+-                FBQ[s][e >> 2].FU[0].active[i] = 0;
+-                FBQ[s][e >> 2].FU[1].active[i] = 0;
+-                FBQ[s][e >> 2].FU[2].active[i] = 0;
+-                FBQ[s][e >> 2].FU[3].active[i] = 0;
+-            }
+-            ProcessQuadFB(FBQ[s][e >> 2], g, sceneout[s][0], sceneout[s][1]);
+-        }
+-
+-        if (s == 0 && storage.otherscene_clients > 0)
+-        {
+-            // Make available for scene B
+-            mech::copy_from_to<BLOCK_SIZE_OS>(sceneout[0][0], storage.audio_otherscene[0]);
+-            mech::copy_from_to<BLOCK_SIZE_OS>(sceneout[0][1], storage.audio_otherscene[1]);
+-        }
+-
+-        iter = voices[s].begin();
+-
+-        while (iter != voices[s].end())
+-        {
+-            SurgeVoice *v = *iter;
+-            assert(v);
+-            v->GetQFB(); // save filter state in voices after quad processing is done
+-            iter++;
+-        }
+-
+-        storage.modRoutingMutex.lock();
+-
+-        // mute scene
+-        if (storage.getPatch().scene[s].volume.deactivated)
+-        {
+-            mech::clear_block<BLOCK_SIZE_OS>(sceneout[s][0]);
+-            mech::clear_block<BLOCK_SIZE_OS>(sceneout[s][1]);
+-        }
+-    }
+-
+-    storage.modRoutingMutex.unlock();
+-    storage.activeVoiceCount = vcount;
+-
+-    // TODO: FIX SCENE ASSUMPTION
+-    if (play_scene[0])
+-    {
+-        switch (storage.sceneHardclipMode[0])
+-        {
+-        case SurgeStorage::HARDCLIP_TO_18DBFS:
+-            sdsp::hardclip_block8<BLOCK_SIZE_OS>(sceneout[0][0]);
+-            sdsp::hardclip_block8<BLOCK_SIZE_OS>(sceneout[0][1]);
+-            break;
+-        case SurgeStorage::HARDCLIP_TO_0DBFS:
+-            sdsp::hardclip_block<BLOCK_SIZE_OS>(sceneout[0][0]);
+-            sdsp::hardclip_block<BLOCK_SIZE_OS>(sceneout[0][1]);
+-            break;
+-        case SurgeStorage::BYPASS_HARDCLIP:
+-            break;
+-        }
+-
+-        halfbandA.process_block_D2(sceneout[0][0], sceneout[0][1], BLOCK_SIZE_OS);
+-    }
+-
+-    if (play_scene[1])
+-    {
+-        switch (storage.sceneHardclipMode[1])
+-        {
+-        case SurgeStorage::HARDCLIP_TO_18DBFS:
+-            sdsp::hardclip_block8<BLOCK_SIZE_OS>(sceneout[1][0]);
+-            sdsp::hardclip_block8<BLOCK_SIZE_OS>(sceneout[1][1]);
+-            break;
+-        case SurgeStorage::HARDCLIP_TO_0DBFS:
+-            sdsp::hardclip_block<BLOCK_SIZE_OS>(sceneout[1][0]);
+-            sdsp::hardclip_block<BLOCK_SIZE_OS>(sceneout[1][1]);
+-            break;
+-        case SurgeStorage::BYPASS_HARDCLIP:
+-            break;
+-        }
+-
+-        halfbandB.process_block_D2(sceneout[1][0], sceneout[1][1], BLOCK_SIZE_OS);
+-    }
+-
+-    /*
+-     * ABOVE: Oversampled, Below, Regular sample. So BLOCK_SIZE_OS above BLOCK_SIZE below
+-     */
+-
+     // TODO: FIX SCENE ASSUMPTION
+     if (storage.getPatch().scene[0].lowcut.deactivated == false)
+     {
+@@ -5419,6 +5305,327 @@ void SurgeSynthesizer::process()
+     {
+         amp_mute.multiply_2_blocks(sceneout[sc][0], sceneout[sc][1], BLOCK_SIZE_QUAD);
+     }
++}
++
++void SurgeSynthesizer::process()
++{
++#if DEBUG_RNG_THREADING
++    storage.audioThreadID = std::this_thread::get_id();
++#endif
++    processRunning = 0;
++    hasProcessed = true;
++
++    auto process_start = std::chrono::high_resolution_clock::now();
++
++    if (hostNoteEndedToPushToNextBlock)
++    {
++        for (int i = 0; i < hostNoteEndedToPushToNextBlock; ++i)
++        {
++            endedHostNoteIds[i] = nextBlockEndedHostNoteIds[i];
++            endedHostNoteOriginalKey[i] = nextBlockEndedHostNoteOriginalKey[i];
++            endedHostNoteOriginalChannel[i] = nextBlockEndedHostNoteOriginalChannel[i];
++        }
++        hostNoteEndedDuringBlockCount = hostNoteEndedToPushToNextBlock;
++        hostNoteEndedToPushToNextBlock = 0;
++    }
++    else
++    {
++        hostNoteEndedToPushToNextBlock = 0;
++        hostNoteEndedDuringBlockCount = 0;
++    }
++
++    float mfade = 1.f;
++
++    if (halt_engine)
++    {
++        mech::clear_block<BLOCK_SIZE_OS>(output[0]);
++        mech::clear_block<BLOCK_SIZE_OS>(output[1]);
++        return;
++    }
++
++    if (retriggerHeldNotesPending.exchange(false))
++    {
++        retriggerHeldNotesAfterPatchLoad();
++    }
++
++    if (patchid_queue >= 0 || has_patchid_file)
++    {
++        masterfade = max(0.f, masterfade - 0.05f);
++        mfade = masterfade * masterfade;
++
++        if (masterfade < 0.0001f)
++        {
++            std::lock_guard<std::mutex> mg(patchLoadSpawnMutex);
++            // spawn patch-loading thread
++            // halt first, so that stopSound() knows this is a patch change and can spare
++            // the keyboard state for the retrigger on the far side of the load
++            beginPatchChangeNoteRetrigger();
++            halt_engine = true;
++            stopSound();
++
++            /*
++             * In theory, since we only spawn under a lock and the loading thread
++             * also holds that lock, this should "never" happen - namely the patch
++             * load thread should be null always, and we null it out with a move
++             * at the end of the thread operation.
++             */
++            if (patchLoadThread)
++                patchLoadThread->join();
++
++            patchLoadThread = std::make_unique<std::thread>(loadPatchInBackgroundThread, this);
++
++            mech::clear_block<BLOCK_SIZE_OS>(output[0]);
++            mech::clear_block<BLOCK_SIZE_OS>(output[1]);
++            return;
++        }
++    }
++    else if (approachingAllSoundOff)
++    {
++        masterfade = max(0.f, masterfade - 0.125f); // kill over 8 blocks
++        mfade = masterfade * masterfade;
++
++        if (masterfade < 0.0001f)
++        {
++            stopSound();
++
++            approachingAllSoundOff = false;
++        }
++    }
++
++    else if (lite != liteWanted) // the block size changes too: the whole output is of the new one
++    {
++        masterfade = max(0.f, masterfade - 0.125f);
++        mfade = masterfade * masterfade;
++
++        if (masterfade < 0.0001f)
++        {
++            stopSound();
++            masterfade = 1.f;
++            switchRate();
++        }
++    }
++
++    // Silence at the input stays silence, once the filter that upsamples it has come to rest.
++    bool heard = false;
++    if (process_input)
++        for (int c = 0; c < N_INPUTS; ++c)
++            heard |= mech::blockAbsMax<BLOCK_SIZE_OS>(input[c]) > 0.f;
++    silentInputs = heard ? 0 : std::min(silentInputs + 1, restingInputs);
++    if (silentInputs == restingInputs - 1)
++        halfbandIN.reset();
++
++    // process inputs (upsample & halfrate)
++    if (silentInputs == restingInputs)
++    {
++        mech::clear_block<BLOCK_SIZE_OS>(storage.audio_in[0]);
++        mech::clear_block<BLOCK_SIZE_OS>(storage.audio_in[1]);
++        mech::clear_block<BLOCK_SIZE>(storage.audio_in_nonOS[0]);
++        mech::clear_block<BLOCK_SIZE>(storage.audio_in_nonOS[1]);
++    }
++    else if (process_input && lite)
++    {
++        for (int c = 0; c < 2; ++c)
++        {
++            sdsp::hardclip_block8<BLOCK_SIZE_OS>(input[c]);
++            // as loud as the upsampled input, which loses half
++            for (int k = 0; k < BLOCK_SIZE_OS; ++k)
++                storage.audio_in[c][k] = input[c][k] * 0.5f;
++        }
++    }
++    else if (process_input)
++    {
++        sdsp::hardclip_block8<BLOCK_SIZE>(input[0]);
++        sdsp::hardclip_block8<BLOCK_SIZE>(input[1]);
++        mech::copy_from_to<BLOCK_SIZE>(input[0], storage.audio_in_nonOS[0]);
++        mech::copy_from_to<BLOCK_SIZE>(input[1], storage.audio_in_nonOS[1]);
++        halfbandIN.process_block_U2(input[0], input[1], storage.audio_in[0], storage.audio_in[1],
++                                    BLOCK_SIZE_OS);
++    }
++    else
++    {
++        mech::clear_block<BLOCK_SIZE_OS>(storage.audio_in[0]);
++        mech::clear_block<BLOCK_SIZE_OS>(storage.audio_in[1]);
++        mech::clear_block<BLOCK_SIZE>(storage.audio_in_nonOS[0]);
++        mech::clear_block<BLOCK_SIZE>(storage.audio_in_nonOS[1]);
++    }
++
++    // TODO: FIX SCENE ASSUMPTION
++    bool play_scene[n_scenes];
++
++    {
++        mech::clear_block<BLOCK_SIZE_OS>(sceneout[0][0]);
++        mech::clear_block<BLOCK_SIZE_OS>(sceneout[0][1]);
++        mech::clear_block<BLOCK_SIZE_OS>(sceneout[1][0]);
++        mech::clear_block<BLOCK_SIZE_OS>(sceneout[1][1]);
++    }
++
++    storage.modRoutingMutex.lock();
++    processControl();
++
 +    if (storage.lighter.layer && storage.getPatch().scenemode.val.i == sm_dual)
 +        for (auto *v : voices[2 - storage.lighter.layer]) // the scene that was switched off
 +            if (!v->state.uberrelease)
 +                v->uber_release();
 +
-     for (int sc = 0; sc < n_scenes; sc++)
-     {
-         play_scene[sc] = (!voices[sc].empty());
++    for (int sc = 0; sc < n_scenes; sc++)
++    {
++        play_scene[sc] = (!voices[sc].empty());
++    }
++
++    int vcount[n_scenes];
++    std::array<SurgeVoice *, MAX_VOICES> playing[n_scenes];
++    std::array<bool, MAX_VOICES> ended[n_scenes];
++    for (int s = 0; s < n_scenes; s++)
++        vcount[s] = std::copy(voices[s].begin(), voices[s].end(), playing[s].begin()) - playing[s].begin();
++
++    const int all = vcount[0] + vcount[1];
++    const bool share = all > 1 && crew.isOnShift() && canShareVoices();
++    if (share)
++    {
++        auto play = [&](int i) {
++            const int s = i >= vcount[0];
++            i -= s * vcount[0];
++            ended[s][i] = !playing[s][i]->process_block(FBQ[s][i >> 2], i & 3);
++        };
++        crew.each(all, play);
++        storage.modRoutingMutex.unlock();
++
++        const VoiceFilters filters[n_scenes]{getVoiceFilters(0), getVoiceFilters(1)};
++        const int quads[n_scenes]{(vcount[0] + 3) / 4, (vcount[1] + 3) / 4};
++        auto filter = [&](int q) {
++            const int s = q >= quads[0];
++            q -= s * quads[0];
++            float *left = sceneout[s][0], *right = sceneout[s][1];
++            if (q > 0)
++            {
++                left = quadout[s][q][0];
++                right = quadout[s][q][1];
++                mech::clear_block<BLOCK_SIZE_OS>(left);
++                mech::clear_block<BLOCK_SIZE_OS>(right);
++            }
++            filterVoices(filters[s], s, q, vcount[s], playing[s].data(), left, right);
++        };
++        crew.each(quads[0] + quads[1], filter);
++        for (int s = 0; s < n_scenes; ++s)
++            for (int q = 1; q < quads[s]; ++q)
++                for (int c = 0; c < 2; ++c)
++                    mech::accumulate_from_to<BLOCK_SIZE_OS>(quadout[s][q][c], sceneout[s][c]);
++        storage.modRoutingMutex.lock();
++    }
++
++    for (int s = 0; s < n_scenes; s++)
++    {
++        if (!share)
++        {
++            for (int i = 0; i < vcount[s]; ++i)
++                ended[s][i] = !playing[s][i]->process_block(FBQ[s][i >> 2], i & 3);
++            storage.modRoutingMutex.unlock();
++
++            const auto filters = getVoiceFilters(s);
++            for (int q = 0; q < (vcount[s] + 3) / 4; ++q)
++                filterVoices(filters, s, q, vcount[s], playing[s].data(), sceneout[s][0],
++                             sceneout[s][1]);
++
++            if (s == 0 && storage.otherscene_clients > 0)
++            {
++                // Make available for scene B
++                mech::copy_from_to<BLOCK_SIZE_OS>(sceneout[0][0], storage.audio_otherscene[0]);
++                mech::copy_from_to<BLOCK_SIZE_OS>(sceneout[0][1], storage.audio_otherscene[1]);
++            }
++            storage.modRoutingMutex.lock();
++        }
++
++        // Voices that ended
++        for (int i = 0; i < vcount[s]; ++i)
++            if (ended[s][i])
++            {
++                freeVoice(playing[s][i]);
++                voices[s].remove(playing[s][i]);
++            }
++
++        // mute scene
++        if (storage.getPatch().scene[s].volume.deactivated)
++        {
++            mech::clear_block<BLOCK_SIZE_OS>(sceneout[s][0]);
++            mech::clear_block<BLOCK_SIZE_OS>(sceneout[s][1]);
++        }
++    }
++
++    storage.modRoutingMutex.unlock();
++    storage.activeVoiceCount = all;
++
++    // TODO: FIX SCENE ASSUMPTION
++    if (play_scene[0])
++    {
++        switch (storage.sceneHardclipMode[0])
++        {
++        case SurgeStorage::HARDCLIP_TO_18DBFS:
++            sdsp::hardclip_block8<BLOCK_SIZE_OS>(sceneout[0][0]);
++            sdsp::hardclip_block8<BLOCK_SIZE_OS>(sceneout[0][1]);
++            break;
++        case SurgeStorage::HARDCLIP_TO_0DBFS:
++            sdsp::hardclip_block<BLOCK_SIZE_OS>(sceneout[0][0]);
++            sdsp::hardclip_block<BLOCK_SIZE_OS>(sceneout[0][1]);
++            break;
++        case SurgeStorage::BYPASS_HARDCLIP:
++            break;
++        }
++
++        if (!lite)
++            halfbandA.process_block_D2(sceneout[0][0], sceneout[0][1], BLOCK_SIZE_OS);
++    }
++
++    if (play_scene[1])
++    {
++        switch (storage.sceneHardclipMode[1])
++        {
++        case SurgeStorage::HARDCLIP_TO_18DBFS:
++            sdsp::hardclip_block8<BLOCK_SIZE_OS>(sceneout[1][0]);
++            sdsp::hardclip_block8<BLOCK_SIZE_OS>(sceneout[1][1]);
++            break;
++        case SurgeStorage::HARDCLIP_TO_0DBFS:
++            sdsp::hardclip_block<BLOCK_SIZE_OS>(sceneout[1][0]);
++            sdsp::hardclip_block<BLOCK_SIZE_OS>(sceneout[1][1]);
++            break;
++        case SurgeStorage::BYPASS_HARDCLIP:
++            break;
++        }
++
++        if (!lite)
++            halfbandB.process_block_D2(sceneout[1][0], sceneout[1][1], BLOCK_SIZE_OS);
++    }
++
++    /*
++     * ABOVE: Oversampled, Below, Regular sample. So BLOCK_SIZE_OS above BLOCK_SIZE below
++     */
++    if (lite)
++    {
++        // The voices made two blocks at the sample rate.
++        SurgeStorage::RateGuard effectsRate(storage, 0);
++        for (int from = 0; from < BLOCK_SIZE_OS; from += BLOCK_SIZE)
++        {
++            float *part[n_scenes][N_OUTPUTS], *to[N_OUTPUTS];
++            for (int c = 0; c < N_OUTPUTS; ++c)
++            {
++                to[c] = output[c] + from;
++                for (int s = 0; s < n_scenes; ++s)
++                    part[s][c] = sceneout[s][c] + from;
++                // The voices are done with the input. Effects take a block of it at the plain rate,
++                // and the ring modulator the same one at twice that.
++                mech::copy_from_to<BLOCK_SIZE>(input[c] + from, storage.audio_in_nonOS[c]);
++                for (int k = 0; k < BLOCK_SIZE_OS; ++k)
++                    storage.audio_in[c][k] = input[c][from + k / 2] * 0.5f;
++            }
++            processEffects(mfade, play_scene, part, to);
++        }
++    }
++    else
++    {
++        float *const all[n_scenes][N_OUTPUTS]{{sceneout[0][0], sceneout[0][1]},
++                                              {sceneout[1][0], sceneout[1][1]}};
++        float *const to[N_OUTPUTS]{output[0], output[1]};
++        processEffects(mfade, play_scene, all, to);
++    }
+ 
+     // Calculate how close we are to overloading the CPU
+     // (how close is the process() duration to duration)
 diff --git a/src/common/SurgeSynthesizer.h b/src/common/SurgeSynthesizer.h
-index f8e70ef..d316513 100644
+index f8e70ef..45430af 100644
 --- a/src/common/SurgeSynthesizer.h
 +++ b/src/common/SurgeSynthesizer.h
-@@ -186,6 +186,14 @@ class alignas(16) SurgeSynthesizer
+@@ -56,12 +56,12 @@ struct parametermeta
+ class alignas(16) SurgeSynthesizer
+ {
+   public:
+-    float output alignas(16)[N_OUTPUTS][BLOCK_SIZE];
++    float output alignas(16)[N_OUTPUTS][BLOCK_SIZE_OS]; // getBlockSize() samples of it
+     float sceneout alignas(
+         16)[n_scenes][N_OUTPUTS][BLOCK_SIZE_OS]; // this is blocksize_os but has been downsampled by
+                                                  // the end of process into block_size
+ 
+-    float input alignas(16)[N_INPUTS][BLOCK_SIZE];
++    float input alignas(16)[N_INPUTS][BLOCK_SIZE_OS];
+     timedata time_data;
+ 
+     // aligned stuff
+@@ -136,7 +136,12 @@ class alignas(16) SurgeSynthesizer
+     void updateHighLowKeys(int scene);
+     int getNumInputs() { return N_INPUTS; }
+     int getNumOutputs() { return N_OUTPUTS; }
+-    int getBlockSize() { return BLOCK_SIZE; }
++    int getBlockSize() const { return lite ? BLOCK_SIZE_OS : BLOCK_SIZE; }
++
++    // In lite mode the voices run at the sample rate instead of twice that, and their modulation is
++    // worked out half as often. Changing it fades out what is playing first. Audio thread only.
++    void setLite(bool on);
++    bool isLite() const { return lite; }
+     int getMpeMainChannel(int voiceChannel, int key);
+     void process();
+ 
+@@ -186,6 +191,14 @@ class alignas(16) SurgeSynthesizer
      void playVoice(int scene, char channel, char key, char velocity, char detune,
                     int32_t host_noteid, int16_t okey = -1, int16_t ochan = -1);
      void releaseScene(int s);
@@ -350,8 +1455,436 @@ index f8e70ef..d316513 100644
      int calculateChannelMask(int channel, int key);
      void softkillVoice(int scene);
      void enforcePolyphonyLimit(int scene, int margin);
+@@ -661,6 +674,29 @@ class alignas(16) SurgeSynthesizer
+ 
+     QuadFilterChainState *FBQ[n_scenes];
+ 
++    // Shares the voices out to more processor cores, see VoiceCrew.h.
++    VoiceCrew crew;
++
++  private:
++    bool lite{false}, liteWanted{false}, hasProcessed{false};
++    void switchRate();
++    static constexpr int restingInputs{256}; // blocks
++    int silentInputs{0};
++    void processEffects(float mfade, const bool *play_scene, float *const (*sceneout)[N_OUTPUTS],
++                        float *const *output);
++    bool canShareVoices() const;
++    struct VoiceFilters // what all filters of a scene have in common
++    {
++        fbq_global units;
++        FBQFPtr process;
++    };
++    VoiceFilters getVoiceFilters(int scene);
++    void filterVoices(const VoiceFilters &filters, int scene, int quad, int count, SurgeVoice **list,
++                      float *outL, float *outR);
++    float quadout alignas(16)[n_scenes][MAX_VOICES >> 2][2][BLOCK_SIZE_OS];
++
++  public:
++
+     std::string hostProgram = "Unknown Host";
+     std::string juceWrapperType = "Unknown Wrapper Type";
+     bool activateExtraOutputs = true;
+diff --git a/src/common/SurgeSynthesizerIO.cpp b/src/common/SurgeSynthesizerIO.cpp
+index a292d88..71d0bd5 100644
+--- a/src/common/SurgeSynthesizerIO.cpp
++++ b/src/common/SurgeSynthesizerIO.cpp
+@@ -503,6 +503,7 @@ void SurgeSynthesizer::loadRaw(const void *data, int size, bool preset)
+     Surge::Formula::requestSharedDataWipe(&storage);
+ 
+     storage.getPatch().isDirty = false;
++    storage.getPatch().valuesChanged();
+ 
+     halt_engine = false;
+     patch_loaded = true;
+diff --git a/src/common/VoiceCrew.h b/src/common/VoiceCrew.h
+new file mode 100644
+index 0000000..0cd8fd7
+--- /dev/null
++++ b/src/common/VoiceCrew.h
+@@ -0,0 +1,235 @@
++/*
++ * Surge XT - a free and open source hybrid synthesizer,
++ * built by Surge Synth Team
++ *
++ * Learn more at https://surge-synthesizer.github.io/
++ *
++ * Copyright 2018-2024, various authors, as described in the GitHub
++ * transaction log.
++ *
++ * Surge XT is released under the GNU General Public Licence v3
++ * or later (GPL-3.0-or-later). The license is found in the "LICENSE"
++ * file in the root of this repository, or at
++ * https://www.gnu.org/licenses/gpl-3.0.en.html
++ *
++ * All source for Surge XT is available at
++ * https://github.com/surge-synthesizer/surge
++ */
++
++#ifndef SURGE_SRC_COMMON_VOICECREW_H
++#define SURGE_SRC_COMMON_VOICECREW_H
++
++#include <algorithm>
++#include <atomic>
++#include <cstdint>
++#include <thread>
++#include <type_traits>
++#include <linux/futex.h>
++#include <pthread.h>
++#include <sys/syscall.h>
++#include <unistd.h>
++#include "sst/basic-blocks/dsp/OscillatorDriftUnisonCharacter.h"
++
++/*
++ * Helper threads that share the work on the voices with the audio thread, for computers with
++ * several slow cores.
++ *
++ * The audio thread calls startShift() before a series of blocks and endShift() after it. That wakes
++ * the helpers once. In between they spin, since a block of 32 samples is too short for the kernel to
++ * wake a thread in time. each() then hands out numbered jobs. The audio thread takes jobs too, so a
++ * helper that comes late or never only means that less is shared: nothing waits for it, except for a
++ * job that it has started.
++ */
++class VoiceCrew
++{
++  public:
++    static constexpr int maxHelpers = 2;
++
++    // 0 on the audio thread and every other thread, from 1 on the helpers
++#if defined(__GNUC__)
++    __attribute__((tls_model("initial-exec")))
++#endif
++    static inline thread_local int member{0};
++
++    ~VoiceCrew() { dismiss(); }
++
++    // Not on the audio thread. The helpers sleep until there is a shift.
++    void hire()
++    {
++        if (helpers[0].joinable())
++            return;
++        quit = false;
++        for (int i = 0; i < maxHelpers; ++i)
++            helpers[i] = std::thread([this, i] { work(i + 1); });
++    }
++
++    void dismiss()
++    {
++        if (!helpers[0].joinable())
++            return;
++        quit = true;
++        shift += 2;
++        wake();
++        for (auto &h : helpers)
++            h.join();
++    }
++
++    // Audio thread only. How many helpers take part from the next shift on.
++    void setSize(int n) { size = std::clamp(n, 0, maxHelpers); }
++    int getSize() const { return size; }
++    bool isOnShift() const { return shift & 1; }
++
++    void startShift()
++    {
++        if (isOnShift() || !size || !helpers[0].joinable() || !takeRank())
++            return;
++        floatMode = getFloatMode();
++        shift += 1;
++        wake();
++    }
++    void endShift()
++    {
++        if (isOnShift())
++            shift += 1;
++    }
++
++    // Runs job(0) to job(count - 1), in any order and on any member, and returns when all are done.
++    template <typename Job> void each(int count, Job &&job)
++    {
++        if (!isOnShift() || count < 2)
++        {
++            for (int i = 0; i < count; ++i)
++                job(i);
++            return;
++        }
++        run = [](void *j, int i) { (*static_cast<std::remove_reference_t<Job> *>(j))(i); };
++        context = &job;
++        done.store(0, std::memory_order_relaxed);
++        serial += 1;
++        tickets.store(serial << 32 | uint64_t(count) << 16, std::memory_order_release);
++        while (takeJob())
++            ;
++        while (done.load(std::memory_order_acquire) != count)
++            relax();
++    }
++
++  private:
++    std::thread helpers[maxHelpers];
++    std::atomic<bool> quit{false};
++    int size{0};
++    int rank{0}; // whether the helpers have the audio thread's priority: 0 unknown, 1 yes, -1 can't
++
++    // Odd during a shift. The helpers sleep on it.
++    std::atomic<uint32_t> shift{0};
++    static_assert(sizeof(std::atomic<uint32_t>) == 4);
++    std::atomic<int> wanted{0};
++    std::atomic<uint64_t> floatMode{0};
++
++    // What several cores write to has cache lines of its own.
++    char apart0[64];
++    // serial number of the series << 32 | jobs << 16 | next job
++    std::atomic<uint64_t> tickets{0};
++    char apart1[64];
++    uint64_t serial{0};
++    void (*run)(void *, int){nullptr};
++    void *context{nullptr};
++    char apart2[64];
++    std::atomic<int> done{0};
++    char apart3[64];
++
++    static void relax()
++    {
++#if defined(__aarch64__)
++        asm volatile("yield");
++#elif defined(__x86_64__)
++        __builtin_ia32_pause();
++#endif
++    }
++
++    // How the processor treats denormals changes the sound, so everyone does it alike.
++    static uint64_t getFloatMode()
++    {
++#if defined(__aarch64__)
++        uint64_t mode;
++        asm volatile("mrs %0, fpcr" : "=r"(mode));
++        return mode;
++#elif defined(__x86_64__)
++        return __builtin_ia32_stmxcsr();
++#else
++        return 0;
++#endif
++    }
++    static void setFloatMode(uint64_t mode)
++    {
++#if defined(__aarch64__)
++        asm volatile("msr fpcr, %0" : : "r"(mode));
++#elif defined(__x86_64__)
++        __builtin_ia32_ldmxcsr(static_cast<unsigned>(mode));
++#endif
++    }
++
++    void wake()
++    {
++        syscall(SYS_futex, &shift, FUTEX_WAKE_PRIVATE, maxHelpers, nullptr, nullptr, 0);
++    }
++
++    // The helpers get the audio thread's priority, or it could wait for one that something
++    // unimportant holds up. If the system says no, do without them.
++    bool takeRank()
++    {
++        if (!rank)
++        {
++            rank = 1;
++            int policy;
++            sched_param p;
++            if (pthread_getschedparam(pthread_self(), &policy, &p) == 0 && policy != SCHED_OTHER)
++                for (auto &h : helpers)
++                    if (pthread_setschedparam(h.native_handle(), policy, &p) != 0)
++                        rank = -1;
++        }
++        wanted.store(size, std::memory_order_relaxed);
++        return rank > 0;
++    }
++
++    bool takeJob()
++    {
++        auto t = tickets.load(std::memory_order_acquire);
++        for (;;)
++        {
++            const int next = t & 0xffff, count = t >> 16 & 0xffff;
++            if (next >= count)
++                return false;
++            if (tickets.compare_exchange_weak(t, t + 1, std::memory_order_acq_rel,
++                                              std::memory_order_acquire))
++            {
++                run(context, next);
++                done.fetch_add(1, std::memory_order_release);
++                return true;
++            }
++        }
++    }
++
++    void work(int number)
++    {
++        member = number;
++        sst::basic_blocks::dsp::driftSeed = 0x9e3779b9u * number;
++        pthread_setname_np(pthread_self(), "surge-voices");
++        for (;;)
++        {
++            const uint32_t now = shift.load(std::memory_order_acquire);
++            if (quit)
++                return;
++            if (!(now & 1) || number > wanted.load(std::memory_order_relaxed))
++            {
++                syscall(SYS_futex, &shift, FUTEX_WAIT_PRIVATE, now, nullptr, nullptr, 0);
++                continue;
++            }
++            setFloatMode(floatMode);
++            while (shift.load(std::memory_order_acquire) == now)
++                if (!takeJob())
++                    relax();
++        }
++    }
++};
++
++#endif // SURGE_SRC_COMMON_VOICECREW_H
+diff --git a/src/common/dsp/QuadFilterChain.cpp b/src/common/dsp/QuadFilterChain.cpp
+index ca77749..4ea406f 100644
+--- a/src/common/dsp/QuadFilterChain.cpp
++++ b/src/common/dsp/QuadFilterChain.cpp
+@@ -57,11 +57,59 @@ namespace sdsp = sst::basic_blocks::dsp;
+ #define AssertReasonableAudioFloat(x)
+ #endif
+ 
++bool takesTwoSteps(int type, int subType)
++{
++    using namespace sst::filters;
++    switch (type)
++    {
++    case fut_lpmoog:
++        return true;
++    case fut_lp12:
++    case fut_lp24:
++    case fut_hp12:
++    case fut_hp24:
++    case fut_bp12:
++    case fut_bp24:
++        return subType == st_Standard || subType == st_Driven ||
++               (type == fut_bp12 && subType == st_bp12_LegacyDriven);
++    }
++    return false;
++}
++
++template <sst::filters::FilterUnitQFPtr... filters>
++static sst::filters::FilterUnitQFPtr twoSteps(sst::filters::FilterUnitQFPtr filter)
++{
++    ((filter == filters ? (void)(filter = [](sst::filters::QuadFilterUnitState *__restrict state,
++                                             SIMD_M128 in) {
++        filters(state, in);
++        return filters(state, in);
++    })
++                        : (void)0),
++     ...);
++    return filter;
++}
++
++sst::filters::FilterUnitQFPtr inTwoSteps(sst::filters::FilterUnitQFPtr filter)
++{
++    using namespace sst::filters;
++    return twoSteps<SVFLP12Aquad, SVFLP24Aquad, SVFHP12Aquad, SVFHP24Aquad, SVFBP12Aquad,
++                    SVFBP24Aquad, IIR12CFCquad, IIR24CFCquad, LPMOOGquad<st_lpmoog_6dB>, LPMOOGquad<st_lpmoog_12dB>,
++                    LPMOOGquad<st_lpmoog_18dB>, LPMOOGquad<st_lpmoog_24dB>>(filter);
++}
++
+ template <int config, bool A, bool WS, bool B>
+ void ProcessFBQuad(QuadFilterChainState &d, fbq_global &g, float *OutL, float *OutR)
+ {
+-    const auto hb_c = SIMD_MM(set1_ps)(0.5f); // If this is changed from 0.5, make sure to change
+-                                              // this in the code because it is assumed to be half
++    // Smooths what enters the waveshaper: halfway to the input every sample, or two of those steps
++    // in one when the engine runs without oversampling.
++    const auto half = SIMD_MM(set1_ps)(0.5f), quarter = SIMD_MM(set1_ps)(0.25f),
++               threeQuarters = SIMD_MM(set1_ps)(0.75f);
++    const bool twoSteps = g.twoSteps;
++    auto smooth = [&](SIMD_M128 state, SIMD_M128 in) {
++        if (twoSteps)
++            return vAdd(vMul(quarter, state), vMul(threeQuarters, in));
++        return vMul(half, vAdd(state, in));
++    };
+     const auto one = SIMD_MM(set1_ps)(1.0f);
+ 
+     switch (config)
+@@ -77,7 +125,7 @@ void ProcessFBQuad(QuadFilterChainState &d, fbq_global &g, float *OutL, float *O
+                 x = g.FU1ptr(&d.FU[0], x);
+             if (WS)
+             {
+-                d.wsLPF = SIMD_MM(mul_ps)(hb_c, SIMD_MM(add_ps)(d.wsLPF, SIMD_MM(and_ps)(mask, x)));
++                d.wsLPF = smooth(d.wsLPF, SIMD_MM(and_ps)(mask, x));
+                 d.Drive = SIMD_MM(add_ps)(d.Drive, d.dDrive);
+                 x = g.WSptr(&d.WSS[0], d.wsLPF, d.Drive);
+             }
+@@ -117,7 +165,7 @@ void ProcessFBQuad(QuadFilterChainState &d, fbq_global &g, float *OutL, float *O
+                 x = g.FU1ptr(&d.FU[0], x);
+             if (WS)
+             {
+-                d.wsLPF = SIMD_MM(mul_ps)(hb_c, SIMD_MM(add_ps)(d.wsLPF, SIMD_MM(and_ps)(mask, x)));
++                d.wsLPF = smooth(d.wsLPF, SIMD_MM(and_ps)(mask, x));
+                 d.Drive = SIMD_MM(add_ps)(d.Drive, d.dDrive);
+                 x = g.WSptr(&d.WSS[0], d.wsLPF, d.Drive);
+             }
+@@ -159,7 +207,7 @@ void ProcessFBQuad(QuadFilterChainState &d, fbq_global &g, float *OutL, float *O
+                 x = g.FU1ptr(&d.FU[0], x);
+             if (WS)
+             {
+-                d.wsLPF = SIMD_MM(mul_ps)(hb_c, SIMD_MM(add_ps)(d.wsLPF, SIMD_MM(and_ps)(mask, x)));
++                d.wsLPF = smooth(d.wsLPF, SIMD_MM(and_ps)(mask, x));
+                 d.Drive = SIMD_MM(add_ps)(d.Drive, d.dDrive);
+                 x = g.WSptr(&d.WSS[0], d.wsLPF, d.Drive);
+             }
+@@ -210,7 +258,7 @@ void ProcessFBQuad(QuadFilterChainState &d, fbq_global &g, float *OutL, float *O
+ 
+             if (WS)
+             {
+-                d.wsLPF = SIMD_MM(mul_ps)(hb_c, SIMD_MM(add_ps)(d.wsLPF, SIMD_MM(and_ps)(mask, x)));
++                d.wsLPF = smooth(d.wsLPF, SIMD_MM(and_ps)(mask, x));
+                 d.Drive = SIMD_MM(add_ps)(d.Drive, d.dDrive);
+                 x = g.WSptr(&d.WSS[0], d.wsLPF, d.Drive);
+             }
+@@ -236,7 +284,7 @@ void ProcessFBQuad(QuadFilterChainState &d, fbq_global &g, float *OutL, float *O
+                 x = g.FU1ptr(&d.FU[0], x);
+             if (WS)
+             {
+-                d.wsLPF = SIMD_MM(mul_ps)(hb_c, SIMD_MM(add_ps)(d.wsLPF, SIMD_MM(and_ps)(mask, x)));
++                d.wsLPF = smooth(d.wsLPF, SIMD_MM(and_ps)(mask, x));
+                 d.Drive = SIMD_MM(add_ps)(d.Drive, d.dDrive);
+                 x = g.WSptr(&d.WSS[0], d.wsLPF, d.Drive);
+             }
+@@ -280,7 +328,7 @@ void ProcessFBQuad(QuadFilterChainState &d, fbq_global &g, float *OutL, float *O
+ 
+             if (WS)
+             {
+-                d.wsLPF = SIMD_MM(mul_ps)(hb_c, SIMD_MM(add_ps)(d.wsLPF, x));
++                d.wsLPF = smooth(d.wsLPF, x);
+                 d.Drive = SIMD_MM(add_ps)(d.Drive, d.dDrive);
+                 x = g.WSptr(&d.WSS[0], SIMD_MM(and_ps)(mask, d.wsLPF), d.Drive);
+             }
+diff --git a/src/common/dsp/QuadFilterChain.h b/src/common/dsp/QuadFilterChain.h
+index b743858..2fdab50 100644
+--- a/src/common/dsp/QuadFilterChain.h
++++ b/src/common/dsp/QuadFilterChain.h
+@@ -152,10 +152,20 @@ struct fbq_global
+ {
+     sst::filters::FilterUnitQFPtr FU1ptr, FU2ptr;
+     sst::waveshapers::QuadWaveshaperPtr WSptr;
++    bool twoSteps{false}; // runs at the plain rate, not twice that
+ };
+ 
+ typedef void (*FBQFPtr)(QuadFilterChainState &, fbq_global &, float *, float *);
+ 
++/*
++ * Some filters depend on the rate they run at: the oldest give up resonance and highs as their cutoff
++ * nears it, and the driven ones saturate a little at every sample. When the engine runs without
++ * oversampling these take two steps per sample, with coefficients for twice the rate, and so stay
++ * what they are.
++ */
++bool takesTwoSteps(int filterType, int filterSubType);
++sst::filters::FilterUnitQFPtr inTwoSteps(sst::filters::FilterUnitQFPtr filter);
++
+ FBQFPtr GetFBQPointer(int config, bool A, bool WS, bool B);
+ 
+ #endif // SURGE_SRC_COMMON_DSP_QUADFILTERCHAIN_H
 diff --git a/src/common/dsp/SurgeVoice.cpp b/src/common/dsp/SurgeVoice.cpp
-index 9ed8e6c..abf28bf 100644
+index 9ed8e6c..d58fe4f 100644
 --- a/src/common/dsp/SurgeVoice.cpp
 +++ b/src/common/dsp/SurgeVoice.cpp
 @@ -245,7 +245,11 @@ SurgeVoice::SurgeVoice(SurgeStorage *storage, SurgeSceneStorage *oscene, pdata *
@@ -385,6 +1918,67 @@ index 9ed8e6c..abf28bf 100644
          }
      }
  }
+@@ -1254,11 +1269,7 @@ bool SurgeVoice::process_block(QuadFilterChainState &Q, int Qe)
+     // pre-filter gain
+     osclevels[le_pfg].multiply_2_blocks(output[0], output[1], BLOCK_SIZE_OS_QUAD);
+ 
+-    for (int i = 0; i < BLOCK_SIZE_OS; i++)
+-    {
+-        SIMD_MM(store_ss)(((float *)&Q.DL[i] + Qe), SIMD_MM(load_ss)(&output[0][i]));
+-        SIMD_MM(store_ss)(((float *)&Q.DR[i] + Qe), SIMD_MM(load_ss)(&output[1][i]));
+-    }
++    // SurgeSynthesizer::filterVoices takes the output to the filters
+     SetQFB(&Q, Qe);
+ 
+     age++;
+@@ -1467,6 +1478,17 @@ void SurgeVoice::SetQFB(QuadFilterChainState *Q, int e) // Q == 0 means init(ial
+         if (scene->f2_cutoff_is_offset.val.b)
+             cutoffB += cutoffA;
+ 
++        for (int u = 0; u < n_filterunits_per_scene; u++)
++        {
++            const int steps = storage->rateInUse == 1 &&
++                                      takesTwoSteps(scene->filterunit[u].type.val.i,
++                                                    scene->filterunit[u].subtype.val.i)
++                                  ? 2
++                                  : 1;
++            CM[u].setSampleRateAndBlockSize((float)storage->dsamplerate_os * steps,
++                                            BLOCK_SIZE_OS * steps);
++        }
++
+         CM[0].MakeCoeffs(cutoffA, localcopy[id_resoa].f,
+                          static_cast<FilterType>(scene->filterunit[0].type.val.i),
+                          static_cast<FilterSubType>(scene->filterunit[0].subtype.val.i), storage,
+@@ -1732,23 +1754,25 @@ bool SurgeVoice::matchesChannelKeyId(int16_t channel, int16_t key, int32_t nid)
+ void SurgeVoice::generate_legacy_noise(bool wide, bool stereo, float *blockL, float *blockR)
+ {
+     float noisecol = limit_range(localcopy[scene->noise_colour.param_id_in_scene].f, -1.f, 1.f);
+-    for (int i = 0; i < BLOCK_SIZE_OS; i += 2)
++    // New noise at the sample rate, so held for two samples if the voices run at twice that
++    const int step = storage->rateInUse ? 1 : 2;
++    for (int i = 0; i < BLOCK_SIZE_OS; i += step)
+     {
+         (blockL)[i] = sdsp::correlated_noise_o2mk2_supplied_value(noisegenL[0], noisegenL[1],
+                                                                   noisecol, storage->rand_pm1());
+-        (blockL)[i + 1] = (blockL)[i];
++        (blockL)[i + step - 1] = (blockL)[i];
+         if (wide)
+         {
+             if (stereo)
+             {
+                 (blockR)[i] = sdsp::correlated_noise_o2mk2_supplied_value(
+                     noisegenR[0], noisegenR[1], noisecol, storage->rand_pm1());
+-                (blockR)[i + 1] = (blockR)[i];
++                (blockR)[i + step - 1] = (blockR)[i];
+             }
+             else
+             {
+                 (blockR)[i] = (blockL)[i];
+-                (blockR)[i + 1] = (blockL)[i + 1];
++                (blockR)[i + step - 1] = (blockL)[i];
+             }
+         }
+     }
 diff --git a/src/common/dsp/SurgeVoice.h b/src/common/dsp/SurgeVoice.h
 index 510e5e6..dff6f3e 100644
 --- a/src/common/dsp/SurgeVoice.h
@@ -594,7 +2188,7 @@ index a6d4c8e..a76ea84 100644
      auto us = Surge::Oscillator::UnisonSetup<float>(n_unison);
  
 diff --git a/src/common/dsp/oscillators/ClassicOscillator.cpp b/src/common/dsp/oscillators/ClassicOscillator.cpp
-index 5921767..50164e0 100644
+index 5921767..72431fc 100644
 --- a/src/common/dsp/oscillators/ClassicOscillator.cpp
 +++ b/src/common/dsp/oscillators/ClassicOscillator.cpp
 @@ -267,7 +267,7 @@ void ClassicOscillator::init(float pitch, bool is_display, bool nonzero_init_dri
@@ -606,6 +2200,208 @@ index 5921767..50164e0 100644
  
      if (is_display)
      {
+@@ -333,7 +333,8 @@ void ClassicOscillator::init(float pitch, bool is_display, bool nonzero_init_dri
+             else
+             {
+                 float sync = min((float)l_sync.v, (12 + 72 + 72) - pitch);
+-                t = storage->note_to_pitch_inv_tuningctr(detune + sync);
++                t = detunePitch(detune + sync,
++                        [this](float x) { return storage->note_to_pitch_inv_tuningctr(x); });
+             }
+ 
+             float pw = limit_range(l_pw.v, 0.001f, 0.999f);
+@@ -653,8 +654,8 @@ template <bool FM> void ClassicOscillator::convolute(int voice, bool stereo)
+             float *obfR = &oscbufferR[bufpos + k + delay];
+             auto obL = SIMD_MM(loadu_ps)(obfL);
+             auto obR = SIMD_MM(loadu_ps)(obfR);
+-            auto st = SIMD_MM(load_ps)(&storage->sinctable[m + k]);
+-            auto so = SIMD_MM(load_ps)(&storage->sinctable[m + k + FIRipol_N]);
++            auto st = SIMD_MM(load_ps)(&storage->blitTable[m + k]);
++            auto so = SIMD_MM(load_ps)(&storage->blitTable[m + k + FIRipol_N]);
+             so = SIMD_MM(mul_ps)(so, lipol128);
+             st = SIMD_MM(add_ps)(st, so);
+             obL = SIMD_MM(add_ps)(obL, SIMD_MM(mul_ps)(st, g128L));
+@@ -676,9 +677,9 @@ template <bool FM> void ClassicOscillator::convolute(int voice, bool stereo)
+             float *obf = &oscbuffer[bufpos + k + delay]; // Get buffer[pos + delay + k ]
+             auto ob = SIMD_MM(loadu_ps)(obf);
+             auto st = SIMD_MM(load_ps)(
+-                &storage->sinctable[m + k]); // get the sinctable for our fractional position
++                &storage->blitTable[m + k]); // get the sinctable for our fractional position
+             auto so =
+-                SIMD_MM(load_ps)(&storage->sinctable[m + k + FIRipol_N]); // get the sinctable deriv
++                SIMD_MM(load_ps)(&storage->blitTable[m + k + FIRipol_N]); // get the sinctable deriv
+             so = SIMD_MM(mul_ps)(so, lipol128); // scale the deriv by the lipol fractional time
+             st = SIMD_MM(add_ps)(st, so);       // this is now st = sinctable + dt * dsinctable
+             st = SIMD_MM(mul_ps)(st, g128); // so this is now the convolved difference, g * kernel
+@@ -716,7 +717,8 @@ template <bool is_init> void ClassicOscillator::update_lagvals()
+     auto pp = storage->note_to_pitch_tuningctr(pitch + l_sync.v);
+     float invt = 4.f * min(1.0, (8.175798915 * pp * storage->dsamplerate_os_inv));
+     // TODO: Make a lookup table
+-    float hpf2 = min(integrator_hpf, powf(hpf_cycle_loss, invt));
++    float hpf2 =
++        min(integrator_hpf, highpass(invt, [](float x) { return powf(hpf_cycle_loss, x); }));
+ 
+     li_hpf.set_target(hpf2);
+ 
+@@ -741,6 +743,7 @@ void ClassicOscillator::process_block(float pitch0, float drift, bool stereo, bo
+     */
+     this->pitch = min(148.f, pitch0);
+     this->drift = drift;
++    detunePitch.forget(); // the tuning may have changed
+     pitchmult_inv = std::max(1.0, storage->dsamplerate_os * (1.f / 8.175798915f) *
+                                       storage->note_to_pitch_inv(pitch));
+     // This must be a real division, reciprocal approximation is not precise enough
+@@ -872,92 +875,66 @@ void ClassicOscillator::process_block(float pitch0, float drift, bool stereo, bo
+     li_hpf.store_block(hpfblock, BLOCK_SIZE_OS_QUAD);
+ 
+     /*
+-    ** And the DC offset and pitch-scaled output attenuation
++    ** And the DC offset times the pitch-scaled output attenuation. These loops work on plain
++    ** floats: on ARM the single-lane SSE operations cost an extra lane move each. Every product
++    ** has its own statement, so that the compiler doesn't fuse it with the addition.
+     */
+-    auto mdc = SIMD_MM(load_ss)(&dc);
+-    auto oa = SIMD_MM(load_ss)(&out_attenuation);
+-    oa = SIMD_MM(mul_ss)(oa, SIMD_MM(load_ss)(&pitchmult));
+-
+-    /*
+-    ** The Coefs here are from the character filter, and are set in ::init
+-    */
+-    const auto mmone = SIMD_MM(set_ss)(1.0f);
+-    auto char_b0 = SIMD_MM(load_ss)(&(charFilt.CoefB0));
+-    auto char_b1 = SIMD_MM(load_ss)(&(charFilt.CoefB1));
+-    auto char_a1 = SIMD_MM(load_ss)(&(charFilt.CoefA1));
++    float offset[BLOCK_SIZE_OS];
++    const float attenuation = out_attenuation * pitchmult;
++    float level = dc;
+ 
+     for (k = 0; k < BLOCK_SIZE_OS; k++)
+     {
+-        auto dcb = SIMD_MM(load_ss)(&dcbuffer[bufpos + k]);
+-        auto hpf = SIMD_MM(load_ss)(&hpfblock[k]);
+-        auto ob = SIMD_MM(load_ss)(&oscbuffer[bufpos + k]);
+-
+-        /*
+-        ** a = prior output * HPF value
+-        */
+-        auto a = SIMD_MM(mul_ss)(osc_out, hpf);
+-
+-        /*
+-        ** mdc += DC level
+-        */
+-        mdc = SIMD_MM(add_ss)(mdc, dcb);
+-
+-        /*
+-        ** output buffer += DC * out attenuation
+-        */
+-        ob = SIMD_MM(sub_ss)(ob, SIMD_MM(mul_ss)(mdc, oa));
++        level += dcbuffer[bufpos + k];
++        offset[k] = level * attenuation;
++    }
+ 
+-        /*
+-        ** Stow away the last output and make the new output the oscbuffer + the filter controbution
+-        */
+-        auto LastOscOut = osc_out;
+-        osc_out = SIMD_MM(add_ss)(a, ob);
++    dc = level;
+ 
+-        /*
+-        ** So at that point osc_out = a + ob; = prior_out * HPF + oscbuffer + DC * attenuation;
+-        */
+-
+-        /*
+-        ** character filter (hifalloff/neutral/boost)
+-        **
+-        ** This formula is out2 = out2 * char_a1 + out * char_b0 + last_out * char_b1
+-        **
+-        ** which is the classic biquad formula.
+-        */
++    /*
++    ** The Coefs here are from the character filter, and are set in ::init
++    */
++    const float b0 = charFilt.CoefB0, b1 = charFilt.CoefB1, a1 = charFilt.CoefA1;
+ 
+-        osc_out2 = SIMD_MM(add_ss)(SIMD_MM(mul_ss)(osc_out2, char_a1),
+-                                   SIMD_MM(add_ss)(SIMD_MM(mul_ss)(osc_out, char_b0),
+-                                                   SIMD_MM(mul_ss)(LastOscOut, char_b1)));
++    auto render = [&](const float *__restrict in, float *__restrict to, SIMD_M128 &lastOut,
++                      SIMD_M128 &lastOut2) {
++        float out = SIMD_MM(cvtss_f32)(lastOut), out2 = SIMD_MM(cvtss_f32)(lastOut2);
+ 
+-        /*
+-        ** And so store the output of the HPF as the output
+-        */
+-        SIMD_MM(store_ss)(&output[k], osc_out2);
+-
+-        // And do it all again if we are stereo
+-        if (stereo)
++        for (int i = 0; i < BLOCK_SIZE_OS; i++)
+         {
+-            ob = SIMD_MM(load_ss)(&oscbufferR[bufpos + k]);
+-
+-            a = SIMD_MM(mul_ss)(osc_outR, hpf);
++            /*
++            ** out = prior_out * HPF + oscbuffer - DC * attenuation;
++            */
++            const float before = out;
++            const float held = out * hpfblock[i];
++            const float fresh = in[i] - offset[i];
++            out = held + fresh;
+ 
+-            ob = SIMD_MM(sub_ss)(ob, SIMD_MM(mul_ss)(mdc, oa));
+-            auto LastOscOutR = osc_outR;
+-            osc_outR = SIMD_MM(add_ss)(a, ob);
++            /*
++            ** character filter (hifalloff/neutral/boost)
++            **
++            ** This formula is out2 = out2 * char_a1 + out * char_b0 + last_out * char_b1
++            **
++            ** which is the classic biquad formula.
++            */
++            const float p0 = out * b0;
++            const float p1 = before * b1;
++            const float p2 = out2 * a1;
++            const float sum = p0 + p1;
++            out2 = p2 + sum;
++            to[i] = out2;
++        }
+ 
+-            osc_out2R = SIMD_MM(add_ss)(SIMD_MM(mul_ss)(osc_out2R, char_a1),
+-                                        SIMD_MM(add_ss)(SIMD_MM(mul_ss)(osc_outR, char_b0),
+-                                                        SIMD_MM(mul_ss)(LastOscOutR, char_b1)));
++        lastOut = SIMD_MM(set_ss)(out);
++        lastOut2 = SIMD_MM(set_ss)(out2);
++    };
+ 
+-            SIMD_MM(store_ss)(&outputR[k], osc_out2R);
+-        }
++    render(&oscbuffer[bufpos], output, osc_out, osc_out2);
++    if (stereo)
++    {
++        render(&oscbufferR[bufpos], outputR, osc_outR, osc_out2R);
+     }
+ 
+-    /*
+-    ** Store the DC accumulation
+-    */
+-    SIMD_MM(store_ss)(&dc, mdc);
+-
+     /*
+     ** And clean up and advance our buffer pointer
+     */
+diff --git a/src/common/dsp/oscillators/ClassicOscillator.h b/src/common/dsp/oscillators/ClassicOscillator.h
+index 4f7e41b..c2db98e 100644
+--- a/src/common/dsp/oscillators/ClassicOscillator.h
++++ b/src/common/dsp/oscillators/ClassicOscillator.h
+@@ -65,6 +65,7 @@ class ClassicOscillator : public AbstractBlitOscillator
+     lipol_ps li_hpf, li_DC;
+     lag<float> FMdepth, integrator_mult, l_pw, l_pw2, l_shape, l_sub, l_sync;
+     int id_pw, id_pw2, id_shape, id_smooth, id_sub, id_sync, id_detune;
++    LastResult detunePitch, highpass;
+     int FMdelay;
+     float FMmul_inv;
+     float FMphase alignas(16)[BLOCK_SIZE_OS + 4];
 diff --git a/src/common/dsp/oscillators/ModernOscillator.cpp b/src/common/dsp/oscillators/ModernOscillator.cpp
 index 0914f1c..32f9ca0 100644
 --- a/src/common/dsp/oscillators/ModernOscillator.cpp
@@ -619,8 +2415,39 @@ index 0914f1c..32f9ca0 100644
  
      auto us = Surge::Oscillator::UnisonSetup<double>(n_unison);
  
+diff --git a/src/common/dsp/oscillators/OscillatorBase.h b/src/common/dsp/oscillators/OscillatorBase.h
+index 710d932..af22f89 100644
+--- a/src/common/dsp/oscillators/OscillatorBase.h
++++ b/src/common/dsp/oscillators/OscillatorBase.h
+@@ -27,6 +27,26 @@
+ #include "OscillatorCommonFunctions.h"
+ #include "sst/basic-blocks/dsp/Lag.h"
+ #include "sst/basic-blocks/dsp/BlockInterpolators.h"
++#include <limits>
++
++// Remembers the last result of a costly function. An oscillator asks for the same pitch at every
++// step of its waveform, while that pitch only moves from block to block.
++struct LastResult
++{
++    template <typename F> float operator()(float newX, F &&f)
++    {
++        if (!(newX == x))
++        {
++            x = newX;
++            y = f(newX);
++        }
++        return y;
++    }
++    void forget() { x = std::numeric_limits<float>::quiet_NaN(); }
++
++  private:
++    float x{std::numeric_limits<float>::quiet_NaN()}, y{0.f};
++};
+ 
+ class alignas(16) Oscillator
+ {
 diff --git a/src/common/dsp/oscillators/SampleAndHoldOscillator.cpp b/src/common/dsp/oscillators/SampleAndHoldOscillator.cpp
-index 85f6578..8cdb65f 100644
+index 85f6578..69212ac 100644
 --- a/src/common/dsp/oscillators/SampleAndHoldOscillator.cpp
 +++ b/src/common/dsp/oscillators/SampleAndHoldOscillator.cpp
 @@ -72,7 +72,7 @@ void SampleAndHoldOscillator::init(float pitch, bool is_display, bool nonzero_in
@@ -632,6 +2459,28 @@ index 85f6578..8cdb65f 100644
      if (is_display)
      {
          n_unison = 1;
+@@ -323,8 +323,8 @@ void SampleAndHoldOscillator::convolute(int voice, bool FM, bool stereo)
+             float *obfR = &oscbufferR[bufpos + k + delay];
+             auto obL = SIMD_MM(loadu_ps)(obfL);
+             auto obR = SIMD_MM(loadu_ps)(obfR);
+-            auto st = SIMD_MM(load_ps)(&storage->sinctable[m + k]);
+-            auto so = SIMD_MM(load_ps)(&storage->sinctable[m + k + FIRipol_N]);
++            auto st = SIMD_MM(load_ps)(&storage->blitTable[m + k]);
++            auto so = SIMD_MM(load_ps)(&storage->blitTable[m + k + FIRipol_N]);
+             so = SIMD_MM(mul_ps)(so, lipol128);
+             st = SIMD_MM(add_ps)(st, so);
+             obL = SIMD_MM(add_ps)(obL, SIMD_MM(mul_ps)(st, g128L));
+@@ -342,8 +342,8 @@ void SampleAndHoldOscillator::convolute(int voice, bool FM, bool stereo)
+         {
+             float *obf = &oscbuffer[bufpos + k + delay];
+             auto ob = SIMD_MM(loadu_ps)(obf);
+-            auto st = SIMD_MM(load_ps)(&storage->sinctable[m + k]);
+-            auto so = SIMD_MM(load_ps)(&storage->sinctable[m + k + FIRipol_N]);
++            auto st = SIMD_MM(load_ps)(&storage->blitTable[m + k]);
++            auto so = SIMD_MM(load_ps)(&storage->blitTable[m + k + FIRipol_N]);
+             so = SIMD_MM(mul_ps)(so, lipol128);
+             st = SIMD_MM(add_ps)(st, so);
+             st = SIMD_MM(mul_ps)(st, g128);
 diff --git a/src/common/dsp/oscillators/SineOscillator.cpp b/src/common/dsp/oscillators/SineOscillator.cpp
 index 877cb9f..42e975a 100644
 --- a/src/common/dsp/oscillators/SineOscillator.cpp
@@ -646,7 +2495,7 @@ index 877cb9f..42e975a 100644
  
      if (is_display)
 diff --git a/src/common/dsp/oscillators/WavetableOscillator.cpp b/src/common/dsp/oscillators/WavetableOscillator.cpp
-index af25c92..39078df 100644
+index af25c92..94d8a5d 100644
 --- a/src/common/dsp/oscillators/WavetableOscillator.cpp
 +++ b/src/common/dsp/oscillators/WavetableOscillator.cpp
 @@ -69,7 +69,7 @@ void WavetableOscillator::init(float pitch, bool is_display, bool nonzero_init_d
@@ -658,6 +2507,116 @@ index af25c92..39078df 100644
  
      int playcount = 1;
  
+@@ -454,7 +454,8 @@ void WavetableOscillator::convolute(int voice, bool FM, bool stereo)
+     }
+     else
+     {
+-        tempt = storage->note_to_pitch_inv_tuningctr(detune);
++        tempt = detunePitch(
++            detune, [this](float x) { return storage->note_to_pitch_inv_tuningctr(x); });
+     }
+ 
+     float t;
+@@ -472,7 +473,8 @@ void WavetableOscillator::convolute(int voice, bool FM, bool stereo)
+             t = dt * tempt * wt_inc;
+     }	*/
+     float ft = block_pos * formant_t + (1.f - block_pos) * formant_last;
+-    float formant = storage->note_to_pitch_tuningctr(-ft);
++    float formant =
++        formantPitch(-ft, [this](float x) { return storage->note_to_pitch_tuningctr(x); });
+     dt *= formant * xt;
+ 
+     if (state[voice] >= (wtsize - 1))
+@@ -505,8 +507,8 @@ void WavetableOscillator::convolute(int voice, bool FM, bool stereo)
+             float *obfR = &oscbufferR[bufpos + k + delay];
+             auto obL = SIMD_MM(loadu_ps)(obfL);
+             auto obR = SIMD_MM(loadu_ps)(obfR);
+-            auto st = SIMD_MM(load_ps)(&storage->sinctable[m + k]);
+-            auto so = SIMD_MM(load_ps)(&storage->sinctable[m + k + FIRipol_N]);
++            auto st = SIMD_MM(load_ps)(&storage->blitTable[m + k]);
++            auto so = SIMD_MM(load_ps)(&storage->blitTable[m + k + FIRipol_N]);
+             so = SIMD_MM(mul_ps)(so, lipol128);
+             st = SIMD_MM(add_ps)(st, so);
+             obL = SIMD_MM(add_ps)(obL, SIMD_MM(mul_ps)(st, g128L));
+@@ -524,8 +526,8 @@ void WavetableOscillator::convolute(int voice, bool FM, bool stereo)
+         {
+             float *obf = &oscbuffer[bufpos + k + delay];
+             auto ob = SIMD_MM(loadu_ps)(obf);
+-            auto st = SIMD_MM(load_ps)(&storage->sinctable[m + k]);
+-            auto so = SIMD_MM(load_ps)(&storage->sinctable[m + k + FIRipol_N]);
++            auto st = SIMD_MM(load_ps)(&storage->blitTable[m + k]);
++            auto so = SIMD_MM(load_ps)(&storage->blitTable[m + k + FIRipol_N]);
+             so = SIMD_MM(mul_ps)(so, lipol128);
+             st = SIMD_MM(add_ps)(st, so);
+             st = SIMD_MM(mul_ps)(st, g128);
+@@ -562,7 +564,8 @@ template <bool is_init> void WavetableOscillator::update_lagvals()
+     float invt = min(1.0, (8.175798915 * storage->note_to_pitch_tuningctr(pitch_t)) *
+                               storage->dsamplerate_os_inv);
+     // TODO: Make a lookup table
+-    float hpf2 = min(integrator_hpf, powf(hpf_cycle_loss, 4 * invt));
++    float hpf2 =
++        min(integrator_hpf, highpass(4 * invt, [](float x) { return powf(hpf_cycle_loss, x); }));
+ 
+     hpf_coeff.newValue(hpf2);
+     integrator_mult.newValue(invt);
+@@ -694,6 +697,8 @@ void WavetableOscillator::process_block(float pitch0, float drift, bool stereo,
+     pitchmult = 1.f / pitchmult_inv; // This must be a real division, reciprocal-approximation is
+                                      // not precise enough
+     this->drift = drift;
++    detunePitch.forget(); // the tuning may have changed
++    formantPitch.forget();
+     nointerp = !oscdata->p[wt_morph].extend_range;
+ 
+     update_lagvals<false>();
+@@ -848,22 +853,22 @@ void WavetableOscillator::process_block(float pitch0, float drift, bool stereo,
+     float hpfblock alignas(16)[BLOCK_SIZE_OS];
+     li_hpf.store_block(hpfblock, BLOCK_SIZE_OS_QUAD);
+ 
+-    for (int k = 0; k < BLOCK_SIZE_OS; k++)
+-    {
+-        auto hpf = SIMD_MM(load_ss)(&hpfblock[k]);
+-        auto ob = SIMD_MM(load_ss)(&oscbuffer[bufpos + k]);
+-        auto a = SIMD_MM(mul_ss)(osc_out, hpf);
+-        osc_out = SIMD_MM(add_ss)(a, ob);
+-        SIMD_MM(store_ss)(&output[k], osc_out);
+-
+-        if (stereo)
++    // Plain floats: on ARM the single-lane SSE operations cost an extra lane move each. The product
++    // has its own statement, so that the compiler doesn't fuse it with the addition.
++    auto render = [&](const float *__restrict in, float *__restrict to, SIMD_M128 &last) {
++        float out = SIMD_MM(cvtss_f32)(last);
++        for (int k = 0; k < BLOCK_SIZE_OS; k++)
+         {
+-            auto ob = SIMD_MM(load_ss)(&oscbufferR[bufpos + k]);
+-            auto a = SIMD_MM(mul_ss)(osc_outR, hpf);
+-            osc_outR = SIMD_MM(add_ss)(a, ob);
+-            SIMD_MM(store_ss)(&outputR[k], osc_outR);
++            const float held = out * hpfblock[k];
++            out = held + in[k];
++            to[k] = out;
+         }
+-    }
++        last = SIMD_MM(set_ss)(out);
++    };
++
++    render(&oscbuffer[bufpos], output, osc_out);
++    if (stereo)
++        render(&oscbufferR[bufpos], outputR, osc_outR);
+ 
+     mech::clear_block<BLOCK_SIZE_OS>(&oscbuffer[bufpos]);
+     if (stereo)
+diff --git a/src/common/dsp/oscillators/WavetableOscillator.h b/src/common/dsp/oscillators/WavetableOscillator.h
+index bc373d3..b4664fe 100644
+--- a/src/common/dsp/oscillators/WavetableOscillator.h
++++ b/src/common/dsp/oscillators/WavetableOscillator.h
+@@ -113,6 +113,7 @@ class WavetableOscillator : public AbstractBlitOscillator
+     // Read only by the pre-1.4 morph clamp and the init/reset paths, never in sample mode,
+     // so this one stays shared
+     int last_tableid;
++    LastResult detunePitch, formantPitch, highpass;
+     int FMdelay;
+     int nointerp;
+     float FMmul_inv;
 diff --git a/src/common/dsp/oscillators/WindowOscillator.cpp b/src/common/dsp/oscillators/WindowOscillator.cpp
 index 74cc20a..48cd443 100644
 --- a/src/common/dsp/oscillators/WindowOscillator.cpp

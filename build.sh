@@ -20,9 +20,11 @@ if [ ! -e "$WORK/.surge-$SURGE_COMMIT" ]; then
     git -C "$S" fetch -q --depth 1 https://github.com/surge-synthesizer/surge.git $SURGE_COMMIT
     git -C "$S" checkout -q FETCH_HEAD
     git -C "$S" submodule update -q --init --recursive --depth 1 --jobs 4
-    # A lighter memory layout for small CPUs, which sounds the same, and the Lighten settings.
+    # What makes Surge fit a small CPU, and the Lighten settings. README.md says more.
     git -C "$S" apply "$ROOT/patches/surge.patch"
-    git -C "$S/libs/sst/sst-effects" apply "$ROOT/patches/sst-effects.patch"
+    for lib in sst-effects sst-filters sst-basic-blocks; do
+        git -C "$S/libs/sst/$lib" apply "$ROOT/patches/$lib.patch"
+    done
     touch "$WORK/.surge-$SURGE_COMMIT"
 fi
 

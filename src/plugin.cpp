@@ -47,7 +47,9 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     bool normalised[n_total_params]{};
     int fxDisable = -1;
     int lastPatch = 0, scanPorts = 0, scanEngine = 0, pos = 0;
-    double boardTempo = 120;
+    std::array<int, 8> turning{-1, -1, -1, -1, -1, -1, -1, -1}; // ports that moved last
+    unsigned turned = 0;
+    double boardTempo = 120, sampleRate = 48000;
     double busy = 0;                            // seconds spent in run() since the meter last moved
     uint32_t metered = 0;                        // frames since the load meter last moved
     bool loading = false, first = true;
@@ -59,6 +61,9 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     int recorded = -1, recordRoot = -1;         // steps recorded so far, or -1
     int recordKey = -1;                         // the only key in the last one, or -1
     uint64_t clock = 0, recordTime = 0;         // in frames
+    struct { int ch = 0, key = 60; } lastKey;   // the last one played, which auditioned steps are relative to
+    struct { int ch = 0, key = -1; } heard;     // the note of an auditioned step
+    uint64_t heardUntil = 0;
     bool pedal = false;                         // the sustain pedal, while it holds the sequence
     std::unique_ptr<Motion> motion;
     std::unique_ptr<LfoTargets> targets;
@@ -122,6 +127,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     {
         param(fxDisable)->val.i = std::clamp(m, 0, kFxMask);
         synth->fx_suspend_bitmask = param(fxDisable)->val.i;
+        synth->storage.getPatch().valuesChanged();
     }
 
     void setNormalised(int i, float v)
@@ -214,6 +220,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         {
         case kPanic:
             stopSequence();
+            heard.key = -1;
             synth->allSoundOff();       // quick fade, then every voice, key and effect tail is cleared
             break;
         case kPatchPrev: ask(kPatch, (lastPatch + n - 1) % n); break;
@@ -224,6 +231,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             for (int i = 0; i < Sequencer::kSteps; ++i)
                 setStep(port - kSeqClear, i, Sequencer::kRest);
             break;
+        case kSeqDown: transpose(-1); break;
+        case kSeqUp: transpose(1); break;
         case kMotionFilter: addMotion(Motion::kFilter); break;
         case kMotionPitch: addMotion(Motion::kPitch); break;
         case kMotionVolume: addMotion(Motion::kVolume); break;
@@ -276,16 +285,43 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         case kSeqGate: seq.gate = v / 100; break;
         case kSeqDirection: seq.direction = i; break;
         case kSeqGlue: seq.glue = i; break;
+        case kSeqAudition: audition(i); break;
         case kMotion: motionStale = true; break;
         default:
             if (port >= kSeqStep1 && port <= kSeqStepLast)
                 setStep((port - kSeqStep1) / Sequencer::kSteps, (port - kSeqStep1) % Sequencer::kSteps, i);
-            else if (port >= kMotionRate && lane)
+            else if (port >= kMotionRate && port <= kMotionStepLast && lane)
             {
                 motion->set(lane, port, v);
                 showMotion(port);
             }
         }
+    }
+
+    // Moves every note of the sequence. At the end of the range nothing moves, so that it keeps its shape.
+    void transpose(int by)
+    {
+        const auto isNote = [](int v) { return v > Sequencer::kRest && v < Sequencer::kTie; };
+        for (const auto &voice : seq.step)
+            for (int v : voice)
+                if (isNote(v) && !isNote(v + by)) return;
+        for (int voice = 0; voice < Sequencer::kVoices; ++voice)
+            for (int i = 0; i < Sequencer::kSteps; ++i)
+                if (const int v = seq.step[voice][i]; isNote(v)) setStep(voice, i, v + by);
+    }
+
+    // Holds one step's note, as the last key would play it, until the next call. Not over the sequence itself.
+    void audition(int value)
+    {
+        if (heard.key >= 0) releaseNote(heard.ch, heard.key);
+        heard.key = -1;
+        const int key = lastKey.key + value;
+        if (value <= Sequencer::kRest || value >= Sequencer::kTie || key < 0 || key > 127 || seq.position >= 0 || recorded >= 0)
+            return;
+        const int fixed = (int)lrintf(get(kVelocity));
+        heard = {lastKey.ch, key};
+        heardUntil = clock + 10 * sampleRate;       // in case the browser never says that it ended
+        playNote(heard.ch, heard.key, fixed > 0 ? fixed : 100);
     }
 
     void followSequencer() { motion->followSequencer((int)lrintf(get(kSeqRate)), seq.length); }
@@ -318,7 +354,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     {
         auto fromRoot = [&](int k) { return std::clamp(k - recordRoot, Sequencer::kRest + 1, Sequencer::kTie - 1); };
         // Two keys within 50 ms are one step in both voices, the lower one first.
-        if (recordKey >= 0 && key != recordKey && clock - recordTime < synth->storage.samplerate * .05)
+        if (recordKey >= 0 && key != recordKey && clock - recordTime < sampleRate * .05)
         {
             const int low = std::min(key, recordKey), high = std::max(key, recordKey), n = recorded - 1;
             recordKey = -1;
@@ -414,9 +450,9 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
 
     bool engineBusy() const { return synth->halt_engine || synth->has_patchid_file; }
 
-    void syncPorts()
+    void syncPorts(uint32_t frames)
     {
-        for (int t : {kPanic, kPatchPrev, kPatchNext, kSeqRest, kSeqClear, kSeqClear2, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kPatchNotes, kPatchStrip})
+        for (int t : {kPanic, kPatchPrev, kPatchNext, kSeqRest, kSeqClear, kSeqClear2, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kPatchNotes, kPatchStrip, kSeqDown, kSeqUp})
         {
             // The host resets these after one block, so look at them every time.
             const bool down = get(t) > .5f, was = lastOwn[t - kPanic] > .5f;
@@ -434,6 +470,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             for (int p = kPanic; p < kMotion; ++p)
                 if (p != kSeqEditStep && p != kSeqEditNote && p != kSeqEditNote2)
                     ownChanged(p, lastOwn[p - kPanic] = get(p));
+            lastOwn[kSeqAudition - kPanic] = get(kSeqAudition);
             ownChanged(kSeqEditStep, lastOwn[kSeqEditStep - kPanic] = get(kSeqEditStep));
         }
         if (want != lastPatch)
@@ -448,18 +485,23 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         }
         syncOwn();
 
-        // Every port sits in its own cache line, so look at a quarter of them per call.
-        const int portsEnd = std::min(count, scanPorts + count / 4 + 1);
-        for (int i = scanPorts; i < portsEnd; ++i)
-        {
+        // Every port sits in its own cache line, so look at all of them within 21 ms only. Those that
+        // moved lately are probably still being turned: look at them in every call.
+        const auto look = [this](int i) {
             const float v = *ctl[i];
-            if (fabsf(v - lastPort[i]) > 1e-5f)
-            {
-                lastPort[i] = v;
-                setControl(i, v);
-                lastEngine[i] = controlValue(i);
-            }
-        }
+            if (fabsf(v - lastPort[i]) <= 1e-5f)
+                return false;
+            lastPort[i] = v;
+            setControl(i, v);
+            lastEngine[i] = controlValue(i);
+            return true;
+        };
+        for (int i : turning)
+            if (i >= 0) look(i);
+        const int portsEnd = std::min<int>(count, scanPorts + count * frames / 1024 + 1);
+        for (int i = scanPorts; i < portsEnd; ++i)
+            if (look(i) && std::find(turning.begin(), turning.end(), i) == turning.end())
+                turning[turned++ % turning.size()] = i;
         scanPorts = portsEnd == count ? 0 : portsEnd;
         // The other direction: a patch, NRPN or Surge's own MIDI map moved a parameter.
         // Spread over blocks so it stays cheap and a patch change doesn't hit the host at once.
@@ -522,6 +564,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             if (b)
             {
                 const int fixed = (int)lrintf(get(kVelocity)), velocity = fixed > 0 ? fixed : b;
+                lastKey = {ch, a};
                 if (recorded >= 0)
                     recordNote(a);
                 else if (get(kSeqRun) > .5f)
@@ -607,7 +650,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     {
         busy += std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
         metered += frames;
-        const float rate = synth->storage.samplerate;
+        const float rate = sampleRate;
         if (metered < rate / 3)
             return;
         *meters[0] = roundf((float)(busy * rate / metered * 100));
@@ -620,43 +663,52 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     void run(uint32_t frames)
     {
         const auto start = std::chrono::steady_clock::now();
-        syncPorts();
+        syncPorts(frames);
+        if (heard.key >= 0 && clock > heardUntil) audition(Sequencer::kRest);
         const float bpm = get(kSeqBpm);
         *meters[kTempo - kLoad] = synth->time_data.tempo = bpm > .5f ? std::max(20.f, bpm) : boardTempo;
 
         const double stepBeats = kRates[std::clamp((int)lrintf(get(kSeqRate)), 0, (int)std::size(kRates) - 1)].beats;
-        seq.stepFrames = stepBeats * 60 / synth->time_data.tempo * synth->storage.samplerate;
+        seq.stepFrames = stepBeats * 60 / synth->time_data.tempo * sampleRate;
+
+        synth->crew.setSize((int)lrintf(get(kCores)) - 1);
+        synth->setLite(get(kOversample) < .5f);
+        // One note alone can't be shared. A chord that starts now is, from the next call on.
+        if (synth->storage.activeVoiceCount > 1)
+            synth->crew.startShift();
 
         const LV2_Atom_Event *ev = lv2_atom_sequence_begin(&events->body);
         for (uint32_t f = 0; f < frames;)
         {
             if (pos == 0)
             {
-                // Surge works in blocks of 32: events land on the next block edge.
+                // Surge works in blocks of 32, or 64 without oversampling: events land on the next block edge.
+                const int size = synth->getBlockSize();
                 for (; !lv2_atom_sequence_is_end(&events->body, events->atom.size, ev) &&
-                       ev->time.frames < f + BLOCK_SIZE;
+                       ev->time.frames < f + size;
                      ev = lv2_atom_sequence_next(ev))
                     event(ev);
                 // A new note looks at where the sequence is.
-                seq.process(BLOCK_SIZE, [&](int ch, int key, int v) { showSequence(stepBeats); playNote(ch, key, v); },
+                seq.process(size, [&](int ch, int key, int v) { showSequence(stepBeats); playNote(ch, key, v); },
                             [this](int ch, int key) { releaseNote(ch, key); },
                             [this](const Sequencer::Key *from, const Sequencer::Key *to, int n) { return moveNotes(from, to, n); });
                 showSequence(stepBeats);
                 synth->process();
-                clock += BLOCK_SIZE;
+                clock += size;
                 auto &t = synth->time_data;
-                t.ppqPos += BLOCK_SIZE * t.tempo / 60.0 * synth->storage.dsamplerate_inv;
+                t.ppqPos += size * t.tempo / 60.0 / sampleRate;
                 synth->resetStateFromTimeData();
             }
-            const int n = std::min<int>(BLOCK_SIZE - pos, frames - f);
+            const int n = std::min<int>(synth->getBlockSize() - pos, frames - f);
             for (int c = 0; c < 2; ++c)
             {
                 memcpy(synth->input[c] + pos, audioIn[c] + f, n * sizeof(float));
                 memcpy(audioOut[c] + f, synth->output[c] + pos, n * sizeof(float));
             }
-            pos = (pos + n) % BLOCK_SIZE;
+            pos = (pos + n) % synth->getBlockSize();
             f += n;
         }
+        synth->crew.endShift();
         for (; !lv2_atom_sequence_is_end(&events->body, events->atom.size, ev);
              ev = lv2_atom_sequence_next(ev))
             event(ev);
@@ -754,6 +806,8 @@ LV2_Handle instantiate(const LV2_Descriptor *descriptor, double rate, const char
 
         p->synth = std::make_unique<SurgeSynthesizer>(p.get(), data);
         p->synth->setSamplerate((float)rate);
+        p->sampleRate = rate;
+        p->synth->crew.hire();
         p->synth->process_input = true;
         p->synth->time_data.ppqPos = 0;
         p->synth->time_data.tempo = 120;

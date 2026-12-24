@@ -125,6 +125,7 @@ class Motion
         for (auto *p : {&l.delay, &l.attack, &l.hold, &l.decay}) p->val.f = p->val_min.f;
         for (auto *p : {&l.sustain, &l.release}) p->val.f = p->val_max.f;
         static constexpr float shapes[4][4] = {{}, {1, -.25, .25, -.5}, {0, 0, 1, 0}, {0, -1, -.25, -1}};
+        patch().valuesChanged();
         auto &s = steps(lane);
         for (int i = 0; i < n_stepseqsteps; ++i) s.steps[i] = shapes[what][i & 3];
         s.loop_start = 0;

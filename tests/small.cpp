@@ -138,7 +138,7 @@ int main(int argc, char **v)
     }
 
     // Patches sound the same on both. How long a patch takes to load moves its free-running parts a little,
-    // so two takes of the full version are also up to -35 dB apart.
+    // so two takes of the full version are also up to -35 dB apart. On two cores chance has no fixed order.
     {
         int off = 0, tried = 0;
         for (size_t i = 3; i < fit.size(); i += 40, ++tried)
@@ -146,7 +146,7 @@ int main(int argc, char **v)
             const int inFull = std::find(all.begin(), all.end(), fit[i]) - all.begin();
             auto render = [&](bool f) {
                 useFull(f); sameChance();
-                Inst p(f ? full : d, bundle); p["patch"] = f ? inFull : i; p.run(300, true);
+                Inst p(f ? full : d, bundle); p["cores"] = 1; p["oversample"] = 1; p["patch"] = f ? inFull : i; p.run(300, true);
                 std::vector<float> r;
                 for (int n : {48, 55}) p.midi(0x90, n, 100);
                 for (int k = 0; k < 400; ++k) { p.run(1); r.insert(r.end(), p.out[0], p.out[0] + Inst::N); }
