@@ -16,7 +16,13 @@ static std::string play(Q &q, int frames, std::function<void(int)> at = {})
     {
         if (at) at(t);
         q.process(10, [&](int, int k, int) { if (on.count(k)) log += "!"; on[k] = t; },
-                  [&](int, int k) { log += std::to_string(k) + "@" + std::to_string(on.at(k)) + "-" + std::to_string(t) + " "; on.erase(k); });
+                  [&](int, int k) { log += std::to_string(k) + "@" + std::to_string(on.at(k)) + "-" + std::to_string(t) + " "; on.erase(k); },
+                  [&](const Q::Key *from, const Q::Key *to, int n) {
+                      std::map<int, int> moved;
+                      for (int i = 0; i < n; ++i) moved[to[i].key] = on.at(from[i].key), log += std::to_string(from[i].key) + ">" + std::to_string(to[i].key) + "@" + std::to_string(t) + " ";
+                      for (int i = 0; i < n; ++i) on.erase(from[i].key);
+                      on.merge(moved);
+                      return true; });
     }
     for (auto [k, t0] : on) log += std::to_string(k) + "@" + std::to_string(t0) + "... ";
     return log;
@@ -49,6 +55,8 @@ int main()
     same(play(q, 1000), "60@0-500 64@0-500 ", "a chord");
     q = make(); q.keyOn(0, 60, 100);
     same(play(q, 4000, [&](int t) { if (t == 1200) q.keyOff(0, 60); }), "60@0-500 72@1000-1200 ", "letting go stops it");
+    q = make(); q.glue = true; q.step[0][1] = 4; q.keyOn(0, 60, 100); q.keyOn(0, 64, 100);
+    same(play(q, 4500), "60>64@1000 64>68@1000 64@0-1500 68@0-1500 67>60@4000 71>64@4000 60@3000... 64@3000... ", "glue: chords move, and a rest ends them");
     q = make(); q.setLatch(true); q.keyOn(0, 60, 100);
     same(play(q, 5000, [&](int t) {
         if (t == 200) q.keyOff(0, 60);

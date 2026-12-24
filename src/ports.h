@@ -13,7 +13,7 @@ enum {
     kSeqRun, kSeqHold, kSeqRecord, kSeqRest, kSeqClear, kSeqClear2, kSeqEditStep, kSeqEditNote, kSeqEditNote2, kSeqRate, kSeqBpm, kSeqLength, kSeqSwing, kSeqGate,
     kSeqDirection, kSeqStep1, kSeqStepLast = kSeqStep1 + Sequencer::kVoices * Sequencer::kSteps - 1,
     kMotion, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kMotionRate, kMotionLength, kMotionStep1, kMotionStepLast = kMotionStep1 + n_stepseqsteps - 1,
-    kPatchNotes, kPatchStrip,
+    kPatchNotes, kPatchStrip, kSeqGlue,
     kFirstParam
 };
 static_assert(n_stepseqsteps == Sequencer::kSteps);
@@ -83,6 +83,7 @@ inline std::vector<OwnControl> ownControls(int patches)
     // The notes that a patch brings along: move them to the sequencer, or take away all its steps.
     r.push_back({O::kTrigger, "seq_from_patch", "Seq From Patch", 0, 0, 1, "Sequencer"});
     r.push_back({O::kTrigger, "patch_strip", "Strip Patch Sequences", 0, 0, 1, "Sequencer"});
+    r.push_back({O::kToggle, "seq_glue", "Seq Glue", 0, 0, 1, "Sequencer"});
     return r;
 }
 

@@ -15,6 +15,7 @@ struct Sequencer
     Sequencer() { std::fill_n(step[1], +kSteps, +kRest); }
     int length = kSteps, direction = kForward;
     double stepFrames = 6000, swing = .5, gate = .5;    // swing: the first of two steps' share
+    bool glue = false;                  // a note goes on into the next one instead of ending
     bool latch = false;                 // keep playing the last keys after they are let go
 
     int position = -1;                  // the step now playing
@@ -51,8 +52,11 @@ struct Sequencer
         latch = on;
     }
 
+    struct Key { uint8_t ch, key, velocity; bool down; };
+
     // Call before every engine block. play(ch, key, velocity) and stop(ch, key) drive the synth.
-    template <typename Play, typename Stop> void process(int frames, Play play, Stop stop)
+    // move(from, to, count) takes sounding keys to others. It returns false if it can't.
+    template <typename Play, typename Stop, typename Move> void process(int frames, Play play, Stop stop, Move move)
     {
         if (!nKeys)
         {
@@ -69,7 +73,7 @@ struct Sequencer
         }
         // To the nearest block edge.
         if (untilStep < frames * .5)
-            advance(play, stop);
+            advance(play, stop, move);
         else
             for (int v = 0; v < kVoices; ++v)
                 if (untilRelease[v] < frames * .5)
@@ -93,7 +97,6 @@ struct Sequencer
 
   private:
     static constexpr double kNever = 1e18;
-    struct Key { uint8_t ch, key, velocity; bool down; };
     Key keys[kMaxKeys]{}, sounding[kVoices][kMaxKeys]{};
     int nKeys = 0, nSounding[kVoices]{};
     uint32_t count = 0, seed = 1;
@@ -137,7 +140,7 @@ struct Sequencer
         return std::any_of(list, list + n, [&](const Key &o) { return o.ch == k.ch && o.key == k.key; });
     }
 
-    template <typename Play, typename Stop> void advance(Play play, Stop stop)
+    template <typename Play, typename Stop, typename Move> void advance(Play play, Stop stop, Move move)
     {
         const int now = next;
         const double frames = stepFrames * 2 * (count & 1 ? 1 - swing : swing);
@@ -151,12 +154,12 @@ struct Sequencer
         untilStep += frames;
         for (int v = 0; v < kVoices; ++v)
         {
-            begin(v, step[v][now], play, stop);
-            untilRelease[v] = gate >= 1 || step[v][next] == kTie ? kNever : frames * gate;
+            begin(v, step[v][now], play, stop, move);
+            untilRelease[v] = gate >= 1 || step[v][next] == kTie || (glue && step[v][next] != kRest) ? kNever : frames * gate;
         }
     }
 
-    template <typename Play, typename Stop> void begin(int v, int value, Play play, Stop stop)
+    template <typename Play, typename Stop, typename Move> void begin(int v, int value, Play play, Stop stop, Move move)
     {
         if (value == kTie)
             return;                     // whatever is sounding goes on
@@ -183,6 +186,8 @@ struct Sequencer
                 const bool taken = among(k, notes, n);
                 if (taken) stop(k.ch, k.key);
                 return taken; }) - sounding[1]);
+        if (glue && n && n == nOld && move(old, notes, n))
+            return;
         // A held-over note ends after the new one starts, so that glides work,
         // unless it is the same key, which has to end first.
         for (int i = 0; i < nOld; ++i)

@@ -198,7 +198,7 @@ index bf46a11..144c9d6 100644
  
      std::unordered_map<int, std::string> helpURL_controlgroup;
 diff --git a/src/common/SurgeSynthesizer.cpp b/src/common/SurgeSynthesizer.cpp
-index fc14d5d..2876dc3 100644
+index fc14d5d..c4e4213 100644
 --- a/src/common/SurgeSynthesizer.cpp
 +++ b/src/common/SurgeSynthesizer.cpp
 @@ -482,6 +482,8 @@ void SurgeSynthesizer::playNote(char channel, char key, char velocity, char detu
@@ -229,7 +229,61 @@ index fc14d5d..2876dc3 100644
  
      for (int i = 0; i < excessVoices; i++)
      {
-@@ -3029,6 +3032,7 @@ bool SurgeSynthesizer::setParameter01(long index, float value, bool external, bo
+@@ -1220,6 +1223,53 @@ void SurgeSynthesizer::chokeNote(int16_t channel, int16_t key, char velocity, in
+     }
+ }
+ 
++bool SurgeSynthesizer::moveNotes(const NoteMove *moves, int count)
++{
++    for (int i = 0; i < count; ++i)
++        if (calculateChannelMask(moves[i].channel, moves[i].from) !=
++            calculateChannelMask(moves[i].channel, moves[i].to))
++            return false;
++
++    // Find every voice first, so that no note is taken along by another one that lands on its key.
++    std::array<std::pair<SurgeVoice *, const NoteMove *>, n_scenes * MAX_VOICES> found;
++    size_t n = 0;
++    for (auto &scene : voices)
++        for (auto *v : scene)
++            for (int i = 0; i < count && v->state.gate; ++i)
++                if (v->state.key == moves[i].from && v->state.channel == moves[i].channel)
++                {
++                    found[n++] = {v, &moves[i]};
++                    break;
++                }
++    if (!n)
++        return false;
++
++    std::array<MidiKeyState, 128> was;
++    std::array<std::array<uint64_t, 128>, n_scenes> pressed;
++    count = std::min(count, 128);
++    for (int i = 0; i < count; ++i)
++    {
++        auto &k = channelState[moves[i].channel].keyState[moves[i].from];
++        was[i] = k;
++        k.keystate = 0;
++        k.keyIsDown = k.sostenutoCaptured = false;
++        for (int s = 0; s < n_scenes; ++s)
++        {
++            pressed[s][i] = midiKeyPressedForScene[s][moves[i].from];
++            midiKeyPressedForScene[s][moves[i].from] = 0;
++        }
++    }
++    for (int i = 0; i < count; ++i)
++    {
++        channelState[moves[i].channel].keyState[moves[i].to] = was[i];
++        for (int s = 0; s < n_scenes; ++s)
++            midiKeyPressedForScene[s][moves[i].to] = pressed[s][i];
++    }
++    for (size_t i = 0; i < n; ++i)
++        found[i].first->legato(found[i].second->to, found[i].first->state.velocity, 0);
++    return true;
++}
++
+ void SurgeSynthesizer::releaseNote(char channel, char key, char velocity, int32_t host_noteid)
+ {
+     midiNoteEvents++;
+@@ -3029,6 +3079,7 @@ bool SurgeSynthesizer::setParameter01(long index, float value, bool external, bo
          oldval.i = storage.getPatch().param_ptr[index]->val.i;
  
          storage.getPatch().param_ptr[index]->set_value_f01(value, force_integer);
@@ -237,7 +291,7 @@ index fc14d5d..2876dc3 100644
  
          {
              auto p = storage.getPatch().param_ptr[index];
-@@ -4744,6 +4748,7 @@ void SurgeSynthesizer::processControl()
+@@ -4744,6 +4795,7 @@ void SurgeSynthesizer::processControl()
              bool cont = mc->process_block_until_close(0.001f);
              int id = mc->id;
              storage.getPatch().param_ptr[id]->set_value_f01(mc->get_output(0));
@@ -245,7 +299,7 @@ index fc14d5d..2876dc3 100644
              if (!cont)
              {
                  mControlInterpolatorUsed[i] = false;
-@@ -4751,6 +4756,9 @@ void SurgeSynthesizer::processControl()
+@@ -4751,6 +4803,9 @@ void SurgeSynthesizer::processControl()
          }
      }
  
@@ -255,7 +309,7 @@ index fc14d5d..2876dc3 100644
      // Update keys if we are bound
      prepareModsourceDoProcess((playA ? 1 : 0) | (playB ? 2 : 0));
  
-@@ -5054,7 +5062,8 @@ void SurgeSynthesizer::process()
+@@ -5054,7 +5109,8 @@ void SurgeSynthesizer::process()
          storage.db_to_linear(storage.getPatch().globaldata[storage.getPatch().volume.id].f));
      amp_mute.set_target(mfade);
  
@@ -265,7 +319,7 @@ index fc14d5d..2876dc3 100644
  
      int sendToIndex[n_send_slots][2] = {
          {fxslot_send1, 0}, {fxslot_send2, 1}, {fxslot_send3, 2}, {fxslot_send4, 3}};
-@@ -5083,6 +5092,11 @@ void SurgeSynthesizer::process()
+@@ -5083,6 +5139,11 @@ void SurgeSynthesizer::process()
  
      list<SurgeVoice *>::iterator iter;
  
@@ -277,6 +331,25 @@ index fc14d5d..2876dc3 100644
      for (int sc = 0; sc < n_scenes; sc++)
      {
          play_scene[sc] = (!voices[sc].empty());
+diff --git a/src/common/SurgeSynthesizer.h b/src/common/SurgeSynthesizer.h
+index f8e70ef..d316513 100644
+--- a/src/common/SurgeSynthesizer.h
++++ b/src/common/SurgeSynthesizer.h
+@@ -186,6 +186,14 @@ class alignas(16) SurgeSynthesizer
+     void playVoice(int scene, char channel, char key, char velocity, char detune,
+                    int32_t host_noteid, int16_t okey = -1, int16_t ochan = -1);
+     void releaseScene(int s);
++
++    // Moves sounding notes to other keys, as a glide does, without starting their envelopes again.
++    // Returns false if none of them has a voice, or if one would change to the other scene.
++    struct NoteMove
++    {
++        unsigned char channel, from, to;
++    };
++    bool moveNotes(const NoteMove *moves, int count);
+     int calculateChannelMask(int channel, int key);
+     void softkillVoice(int scene);
+     void enforcePolyphonyLimit(int scene, int margin);
 diff --git a/src/common/dsp/SurgeVoice.cpp b/src/common/dsp/SurgeVoice.cpp
 index 9ed8e6c..abf28bf 100644
 --- a/src/common/dsp/SurgeVoice.cpp

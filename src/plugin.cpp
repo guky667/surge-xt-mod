@@ -192,6 +192,16 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
 
     void playNote(int ch, int key, int velocity) { synth->playNote(ch, key, velocity, 0); }
     void releaseNote(int ch, int key) { synth->releaseNote(ch, key, 0); }
+    bool moveNotes(const Sequencer::Key *from, const Sequencer::Key *to, int n)
+    {
+        SurgeSynthesizer::NoteMove moves[Sequencer::kMaxKeys];
+        for (int i = 0; i < n; ++i)
+        {
+            if (from[i].ch != to[i].ch) return false;
+            moves[i] = {from[i].ch, from[i].key, to[i].key};
+        }
+        return synth->moveNotes(moves, n);
+    }
     void stopSequence()
     {
         seq.clear([this](int ch, int key) { releaseNote(ch, key); });
@@ -265,6 +275,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         case kSeqSwing: seq.swing = v / 100; break;
         case kSeqGate: seq.gate = v / 100; break;
         case kSeqDirection: seq.direction = i; break;
+        case kSeqGlue: seq.glue = i; break;
         case kMotion: motionStale = true; break;
         default:
             if (port >= kSeqStep1 && port <= kSeqStepLast)
@@ -335,9 +346,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             setStep(0, i, i < line.length ? line.step[i] : Sequencer::kRest);
             setStep(1, i, Sequencer::kRest);
         }
-        if (const Parameter *mode = patchNotes->release(line))
-            setNormalised(mode->id, Parameter::intScaledToFloat(pm_mono_st, mode->val_max.i, mode->val_min.i));
-        for (auto [port, v] : {std::pair{kSeqRate, line.rate}, {kSeqLength, line.length}, {kSeqSwing, 50}, {kSeqGate, 100}, {kSeqDirection, 0}, {kSeqRun, 1}})
+        patchNotes->release(line);
+        for (auto [port, v] : {std::pair{kSeqRate, line.rate}, {kSeqLength, line.length}, {kSeqSwing, 50}, {kSeqGate, 100}, {kSeqDirection, 0}, {kSeqGlue, line.connected}, {kSeqRun, 1}})
         {
             ask(port, v);
             if (port != kSeqRun && port != kSeqRate) ownChanged(port, v);
@@ -629,7 +639,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
                     event(ev);
                 // A new note looks at where the sequence is.
                 seq.process(BLOCK_SIZE, [&](int ch, int key, int v) { showSequence(stepBeats); playNote(ch, key, v); },
-                            [this](int ch, int key) { releaseNote(ch, key); });
+                            [this](int ch, int key) { releaseNote(ch, key); },
+                            [this](const Sequencer::Key *from, const Sequencer::Key *to, int n) { return moveNotes(from, to, n); });
                 showSequence(stepBeats);
                 synth->process();
                 clock += BLOCK_SIZE;

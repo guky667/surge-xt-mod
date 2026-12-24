@@ -259,7 +259,7 @@ int main(int, char **v)
         check(p.meter("patch_has") == 3, "Acid Seq 1 has");
         press(p, "seq_from_patch");
         const int notes[] = {11, 0, 25, 9, 3, 0, 25, 6};
-        bool same = p["seq_length"] == 8 && p["seq_rate"] == 5 && p["seq_run"] == 1 && p["seq_gate"] == 100 && p["seq2_step3"] == -25;
+        bool same = p["seq_length"] == 8 && p["seq_rate"] == 5 && p["seq_run"] == 1 && p["seq_gate"] == 100 && p["seq_glue"] == 1 && p["a_polymode"] == 0 && p["seq2_step3"] == -25;
         for (int i = 0; i < 8; ++i) same &= p[("seq_step" + std::to_string(i + 1)).c_str()] == notes[i];
         check(same && p.meter("patch_has") == 2, "they move into the sequencer");
         p.midi(0x90, 36, 100); p.run(20);
@@ -276,6 +276,21 @@ int main(int, char **v)
         check(p.meter("patch_has") == 0 && playing > 2.5 && free < 1.5 && p.run(20) > 1e-3, "Strip leaves the bare sound");
         p["patch"] = 60; p.run(400, true); p["patch"] = 551; p.run(500, true);
         check(p.meter("patch_has") == 3, "and loading the patch again brings everything back");
+    }
+    // Glue: with a slow attack, only notes that go on into each other get loud
+    {
+        auto level = [&](float glue, int poly, bool chord) {
+            Inst p(d, bundle); p["a_env1_attack"] = 0; p["a_polymode"] = poly; p["seq_run"] = 1; p["seq_length"] = 4; p["seq_rate"] = 7; p["seq_glue"] = glue;
+            for (int i = 0; i < 4; ++i) p[("seq_step" + std::to_string(i + 1)).c_str()] = i * 4;       // lands on the chord's own keys
+            p.run(20); p.midi(0x90, 48, 100); if (chord) p.midi(0x90, 52, 100), p.midi(0x90, 56, 100);
+            p.run(600);
+            const double r = p.run(100);
+            p.midi(0x80, 48, 0); p.midi(0x80, 52, 0); p.midi(0x80, 56, 0); p.run(1500);
+            check(p.run(50) < 1e-5, "no note stays on");
+            return r; };
+        for (int mode : {0, 1, 2})
+            check(level(1, mode, false) > 3 * level(0, mode, false), "glued notes swell as one");
+        check(level(1, 0, true) > 3 * level(0, 0, true), "and so do chords");
     }
     // What each LFO moves, also in layer B, and through a pedalboard
     {

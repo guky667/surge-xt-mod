@@ -39,6 +39,7 @@ Both follow the pedalboard's tempo, or a BPM of Surge's own.
 - **Previous Patch** and **Next Patch** step through the patches from a footswitch.
 - **PANIC** is the first control. Put it on a footswitch: one press silences every stuck note.
 - **Lighten** makes a heavy patch playable without changing how Surge sounds: play only layer A or B of a two-layer patch, limit the notes or the unison voices, or turn the effects off. These settings stay when you change the patch.
+- **Glue** lets the sequencer's notes, or whole chords, flow into each other without a new attack.
 - **Fixed Velocity** plays every note at one velocity, however hard you press. 0 follows your keys.
 - **Every parameter is a control:** 766 Surge parameters, what each of the 24 LFOs moves, the 8 macros and the patch (641 factory patches). Assign them to the Dwarf's knobs and switches, or MIDI-learn them, as with any plugin. Only the sequencer and modulation steps are left out of the settings, because you draw them on the face.
 - **NRPN:** every control also answers to an NRPN number, listed in [`parameters.csv`](surge-xt.lv2/parameters.csv). CC 99 and 98 pick the number (high and low 7 bits), then CC 6 sets the value over the full range. Add CC 38 for 14-bit steps.

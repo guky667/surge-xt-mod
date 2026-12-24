@@ -27,8 +27,7 @@ class PatchNotes
     }
 
     // Hands over the notes: nothing moves the pitch any more, and the patch's other steps go along with the sequencer.
-    // Returns the parameter that says how keys play together, if it has to be mono with single envelopes, or null.
-    const Parameter *release(const Line &line)
+    void release(const Line &line)
     {
         const int scene = (line.lane - 1) / n_lfos, source = ms_lfo1 + (line.lane - 1) % n_lfos;
         auto &sc = patch().scene[scene];
@@ -46,7 +45,6 @@ class PatchNotes
             if (fabsf(sc.lfo[l].rate.val.f - speed) < .01f)
                 s.follow |= s.loop_end + 1 == line.length ? s.follow_notes : s.follow_rate;
         }
-        return line.connected ? &sc.polymode : nullptr;
     }
 
     // Takes away all the patch's steps. What they moved stays where it was on average, or for a level where it was

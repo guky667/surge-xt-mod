@@ -1022,3 +1022,4 @@ nrpn,symbol,name,min,max
 1222,motion_step64,"Mod Step 64",-1,1
 1223,seq_from_patch,"Seq From Patch",0,1
 1224,patch_strip,"Strip Patch Sequences",0,1
+1225,seq_glue,"Seq Glue",0,1
