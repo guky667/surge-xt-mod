@@ -1,643 +1,643 @@
 # Estimated for a Dwarf: % of its audio time with 4 held notes, by tools/weigh.py
 average,peak,patch
-11.7,11.8,Templates/Init Saw
-12.1,12.3,Basses/Attacky
-14.3,14.6,Basses/Bass 1
-21.5,21.7,Basses/Bass 2
+11.6,11.8,Templates/Init Saw
+11.9,12.2,Basses/Attacky
+14.2,14.5,Basses/Bass 1
+21.3,21.5,Basses/Bass 2
 25.1,25.2,Basses/Bass 3
-14.2,14.3,Basses/Bass 4
-14.1,14.3,Basses/Bass 5
-18.4,18.5,Basses/Behemoth
-16.8,16.9,Basses/Crush Bass
-19.0,19.2,Basses/Deep End
-15.8,15.9,Basses/Digibass
-13.5,13.6,Basses/Dist Bass 1
-23.1,23.1,Basses/Dist Bass 2
-10.8,10.9,Basses/Distorted Bass
-19.0,19.1,Basses/Distorted FM
-28.1,28.3,Basses/Distorted MW
-27.3,27.5,Basses/Doomsday
-15.2,15.2,Basses/E-Bass
-12.5,12.6,Basses/Eighties Drone
-19.7,19.8,Basses/Evilous
-13.8,13.9,Basses/FM Bass 1
-9.8,10.0,Basses/FM Bass 2
-22.0,22.1,Basses/FM Bass 3
-18.4,18.5,Basses/FM Bass 4
-10.6,10.7,Basses/FM Bass 5
-15.9,16.0,Basses/FM Bass 6
-16.2,16.3,Basses/FM Combo
-15.9,16.0,Basses/FM Slap
-21.2,21.2,Basses/Fingered
-14.3,14.4,Basses/Helmeto
-11.5,11.6,Basses/Lord Sawtooth
-15.4,15.5,Basses/Mellow
-18.1,18.2,Basses/Metal Square
-14.5,14.6,Basses/Mmm... Pointy!
-29.4,29.6,Basses/Piano Bass
-11.0,11.1,Basses/Plain
-17.1,17.2,Basses/Ring Mayhem
-18.9,19.0,Basses/Rubber Bass
-19.9,20.0,Basses/Rumble
+14.0,14.1,Basses/Bass 4
+13.9,14.1,Basses/Bass 5
+18.2,18.3,Basses/Behemoth
+16.5,16.6,Basses/Crush Bass
+18.8,18.9,Basses/Deep End
+15.5,15.6,Basses/Digibass
+13.2,13.2,Basses/Dist Bass 1
+22.8,22.9,Basses/Dist Bass 2
+10.7,10.7,Basses/Distorted Bass
+18.8,18.9,Basses/Distorted FM
+27.8,27.9,Basses/Distorted MW
+27.1,27.3,Basses/Doomsday
+14.8,14.9,Basses/E-Bass
+12.3,12.4,Basses/Eighties Drone
+19.6,19.7,Basses/Evilous
+13.7,13.8,Basses/FM Bass 1
+9.8,9.9,Basses/FM Bass 2
+21.8,21.9,Basses/FM Bass 3
+18.1,18.2,Basses/FM Bass 4
+10.5,10.5,Basses/FM Bass 5
+15.7,15.8,Basses/FM Bass 6
+15.9,16.0,Basses/FM Combo
+15.8,15.8,Basses/FM Slap
+21.1,21.1,Basses/Fingered
+14.1,14.2,Basses/Helmeto
+11.4,11.5,Basses/Lord Sawtooth
+15.2,15.3,Basses/Mellow
+17.7,17.8,Basses/Metal Square
+14.4,14.4,Basses/Mmm... Pointy!
+28.8,29.0,Basses/Piano Bass
+10.8,10.9,Basses/Plain
+16.9,17.1,Basses/Ring Mayhem
+18.8,18.9,Basses/Rubber Bass
+19.4,19.5,Basses/Rumble
 11.1,11.1,Basses/Saw Lo-Fi
-17.5,17.6,Basses/Schnell
-11.9,12.0,Basses/Slow
-11.1,11.2,Basses/Smoothie
-12.0,12.1,Basses/Square Bass
-8.9,8.9,Basses/Squared
-10.9,11.0,Basses/Stable
+17.1,17.2,Basses/Schnell
+11.9,11.9,Basses/Slow
+10.9,11.0,Basses/Smoothie
+11.9,12.0,Basses/Square Bass
+8.8,8.9,Basses/Squared
+10.8,10.9,Basses/Stable
 9.6,9.6,Basses/Static 1
-11.6,11.7,Basses/Static 2
-19.4,19.5,Basses/Stone
-13.2,13.2,Basses/Sub 1
-14.6,14.7,Basses/Sub 2
-17.7,17.7,Basses/Sub 3
+11.3,11.4,Basses/Static 2
+19.3,19.3,Basses/Stone
+13.0,13.1,Basses/Sub 1
+14.4,14.5,Basses/Sub 2
+17.7,17.8,Basses/Sub 3
 9.4,9.4,Basses/Sub 4
-12.9,13.1,Basses/Sub Square
-10.3,10.4,Basses/Tacky 1
-10.2,10.3,Basses/Tacky 2
-17.6,17.7,Basses/Theme
-13.2,13.2,Basses/WT Bass
-17.2,17.4,Basses/Wide Bassline
-24.4,24.6,Basses/Width
-70.0,71.3,Brass/Brassy
-33.9,34.1,Brass/Buggy Brass
-42.3,45.5,Brass/Crisp Noise Brass
-66.5,67.5,Brass/JX-10 Double Brass
-30.4,30.8,Brass/OB-8 Jump
-33.0,33.0,Brass/Plastic Brass
-32.0,32.3,Brass/Reso Brassy
-30.0,30.4,Brass/Synth Brass 1
-31.2,32.6,Brass/Synth Brass 2
-25.0,25.2,Brass/Synth Brass 3
-31.9,32.3,Brass/Toto Brass
-25.3,25.5,Chords/Inharmonic Stab
-13.9,14.0,Chords/Maj-Min Saw
-16.0,16.1,Chords/Maj-Min Stab
-23.1,23.4,Chords/Major 7 MkI
-22.4,22.7,Chords/Major 7 MkII
-22.3,22.8,Chords/Minor 7
-20.7,20.8,Chords/Minor Chord Retro Stab
-31.2,31.5,Chords/Tek Stab
-41.9,42.2,FX/Aggero
-31.7,31.9,FX/Alarm
-23.0,23.1,FX/Aliens
-20.8,20.9,FX/Bork
-17.1,17.2,FX/Busy
-35.1,35.4,FX/Chaotry
-30.0,30.2,FX/Crackling
-16.9,17.1,FX/DTMF
-21.7,21.8,FX/Damage Dealer
-13.2,13.3,FX/Die-ie-ie
-10.6,11.5,FX/Dishonest
+12.8,12.9,Basses/Sub Square
+10.2,10.2,Basses/Tacky 1
+10.1,10.2,Basses/Tacky 2
+17.4,17.4,Basses/Theme
+13.0,13.0,Basses/WT Bass
+16.9,17.0,Basses/Wide Bassline
+23.9,24.1,Basses/Width
+71.2,72.5,Brass/Brassy
+32.5,32.7,Brass/Buggy Brass
+41.2,44.1,Brass/Crisp Noise Brass
+65.6,66.9,Brass/JX-10 Double Brass
+29.8,30.2,Brass/OB-8 Jump
+33.1,33.2,Brass/Plastic Brass
+30.4,30.7,Brass/Reso Brassy
+31.2,32.0,Brass/Synth Brass 1
+31.9,33.3,Brass/Synth Brass 2
+24.7,24.9,Brass/Synth Brass 3
+30.3,30.7,Brass/Toto Brass
+24.2,24.4,Chords/Inharmonic Stab
+13.6,13.7,Chords/Maj-Min Saw
+15.0,15.2,Chords/Maj-Min Stab
+22.1,22.4,Chords/Major 7 MkI
+21.6,21.9,Chords/Major 7 MkII
+22.1,22.6,Chords/Minor 7
+20.2,20.3,Chords/Minor Chord Retro Stab
+30.5,30.6,Chords/Tek Stab
+50.5,51.1,FX/Aggero
+31.0,31.1,FX/Alarm
+22.5,22.6,FX/Aliens
+20.4,20.5,FX/Bork
+17.0,17.2,FX/Busy
+35.4,35.6,FX/Chaotry
+29.1,29.2,FX/Crackling
+16.6,16.8,FX/DTMF
+21.6,21.8,FX/Damage Dealer
+13.1,13.2,FX/Die-ie-ie
+10.4,11.3,FX/Dishonest
 31.5,31.6,FX/Evil Sucker Seq
-33.3,33.8,FX/Fireworks
-18.4,18.5,FX/Fry's Holophoner
-15.5,15.6,FX/Geiger
-22.9,23.0,FX/Harm
-18.9,19.0,FX/Health Care
-23.7,24.0,FX/Metal Pluck
+32.5,32.8,FX/Fireworks
+18.4,18.6,FX/Fry's Holophoner
+15.3,15.4,FX/Geiger
+22.8,22.9,FX/Harm
+18.6,18.8,FX/Health Care
+23.1,23.2,FX/Metal Pluck
 11.4,11.5,FX/Radio Noise
-17.9,17.9,FX/Rather Low
-41.7,41.9,FX/Space Adventure 1
-56.7,56.8,FX/Space Adventure 2
-27.8,28.7,FX/Space Cadet
-26.1,26.2,FX/Spooky Fish
-21.5,21.6,FX/Unsettler
-15.4,15.5,FX/Vinyl
-18.3,18.4,FX/XG Stardust
-20.7,20.8,Keys/Artificial 1
-18.8,19.1,Keys/Artificial 2
-28.2,28.4,Keys/Church
-16.9,17.0,Keys/Circus 1
-16.2,16.3,Keys/Circus 2
-19.6,19.7,Keys/DX EP
-29.4,30.3,Keys/Digi Harpsi
-42.9,43.1,Keys/Dirt
-34.4,34.7,Keys/EP 1
-34.3,34.5,Keys/EP 2
-88.4,90.7,Keys/Experiment
-100.3,101.7,Keys/House Organ
-31.5,32.0,Keys/Organ 1
+17.6,17.6,FX/Rather Low
+41.6,41.6,FX/Space Adventure 1
+56.1,56.3,FX/Space Adventure 2
+27.6,28.4,FX/Space Cadet
+25.8,26.0,FX/Spooky Fish
+21.4,21.5,FX/Unsettler
+15.2,15.3,FX/Vinyl
+17.9,18.1,FX/XG Stardust
+20.8,20.9,Keys/Artificial 1
+19.2,19.6,Keys/Artificial 2
+28.0,28.1,Keys/Church
+16.7,16.8,Keys/Circus 1
+16.1,16.3,Keys/Circus 2
+19.5,19.6,Keys/DX EP
+28.7,29.5,Keys/Digi Harpsi
+42.7,42.9,Keys/Dirt
+35.2,35.5,Keys/EP 1
+34.9,35.0,Keys/EP 2
+89.6,91.6,Keys/Experiment
+103.0,104.6,Keys/House Organ
+32.2,32.9,Keys/Organ 1
 21.7,21.9,Keys/Organ 2
-27.7,27.8,Keys/Organ 3
-28.5,28.7,Keys/Soft Suitcase
-22.4,22.5,Leads/Acidofil
-22.8,22.9,Leads/Agroculture
-16.7,16.8,Leads/Asymptote
-21.3,21.4,Leads/Bad Childhood
-27.0,27.2,Leads/Banjo Remains
-21.5,21.7,Leads/Banter
-16.0,16.0,Leads/Bee
-12.0,12.2,Leads/Bitten
-13.2,13.3,Leads/Boll
-13.7,13.8,Leads/Broken One
-12.4,12.5,Leads/Butter
-22.4,22.5,Leads/Caveman
-20.5,20.7,Leads/Cell
-22.3,22.4,Leads/Chatter
-9.4,9.4,Leads/Classic Lead 1
-13.3,13.5,Leads/Classic Lead 2
-16.7,16.8,Leads/Classical
-13.6,13.7,Leads/Clean Shit
+28.1,28.1,Keys/Organ 3
+27.6,27.8,Keys/Soft Suitcase
+22.2,22.3,Leads/Acidofil
+22.5,22.7,Leads/Agroculture
+16.5,16.5,Leads/Asymptote
+21.0,21.0,Leads/Bad Childhood
+26.6,26.7,Leads/Banjo Remains
+21.2,21.4,Leads/Banter
+15.8,15.8,Leads/Bee
+11.7,11.8,Leads/Bitten
+13.1,13.2,Leads/Boll
+13.6,13.7,Leads/Broken One
+12.3,12.4,Leads/Butter
+22.0,22.1,Leads/Caveman
+20.3,20.4,Leads/Cell
+22.0,22.1,Leads/Chatter
+9.2,9.3,Leads/Classic Lead 1
+13.0,13.2,Leads/Classic Lead 2
+16.3,16.5,Leads/Classical
+13.4,13.5,Leads/Clean Shit
 19.2,19.2,Leads/Condom
-20.6,20.9,Leads/Cottage
+20.4,20.6,Leads/Cottage
 24.8,25.0,Leads/Cray
-16.1,16.2,Leads/Crisp PWM
-24.4,24.6,Leads/DNA Sequencer
-13.4,13.5,Leads/Digi It
-12.6,12.7,Leads/Digi Portalead
+15.9,16.0,Leads/Crisp PWM
+24.2,24.3,Leads/DNA Sequencer
+13.1,13.3,Leads/Digi It
+12.4,12.4,Leads/Digi Portalead
 29.6,29.8,Leads/Distortionworks
-10.9,11.0,Leads/Dome
-31.1,31.1,Leads/Duck and Cover
-9.6,9.6,Leads/Eight
-15.7,15.9,Leads/Etwas
-13.4,13.5,Leads/FM Is Growing On Me
-31.6,31.9,Leads/FM Rock
-19.6,19.9,Leads/Fairy
-19.0,19.1,Leads/Flawed Science
-13.2,13.3,Leads/Fluff
-17.2,17.4,Leads/Formant Pulse
-15.2,15.4,Leads/Fuji
-10.3,10.4,Leads/Fundament
-22.7,22.9,Leads/Fyllo Dual
-19.9,20.2,Leads/Gallium Arsenic
-13.8,13.9,Leads/Generic
-9.7,9.7,Leads/Gliss Lead
-22.6,22.8,Leads/Harsh
-19.2,19.4,Leads/Harsher
-18.9,19.0,Leads/Hippo
-17.7,17.8,Leads/Hof
-21.6,21.7,Leads/In The Distance
-31.6,31.8,Leads/Kilkenny
-13.3,13.5,Leads/Koala 1
-13.4,13.6,Leads/Koala 2
-13.1,13.2,Leads/Kurasu
-15.7,16.0,Leads/Labcoat
-21.5,21.7,Leads/Later
-27.6,27.9,Leads/Legoland
-19.0,19.1,Leads/Lera
-15.1,15.1,Leads/Light
-12.6,12.7,Leads/Log Log
-13.9,14.0,Leads/Long Stocking
-14.9,15.0,Leads/Markov
-12.5,12.5,Leads/Moogy Saw
-19.5,19.8,Leads/Mosquito
-12.0,12.0,Leads/Motion
+10.8,10.9,Leads/Dome
+31.0,31.0,Leads/Duck and Cover
+9.5,9.6,Leads/Eight
+15.4,15.7,Leads/Etwas
+13.3,13.3,Leads/FM Is Growing On Me
+31.9,32.1,Leads/FM Rock
+19.7,20.1,Leads/Fairy
+18.6,18.8,Leads/Flawed Science
+13.1,13.1,Leads/Fluff
+17.2,17.2,Leads/Formant Pulse
+15.1,15.2,Leads/Fuji
+10.2,10.3,Leads/Fundament
+22.9,23.2,Leads/Fyllo Dual
+19.7,20.0,Leads/Gallium Arsenic
+13.7,13.8,Leads/Generic
+9.6,9.6,Leads/Gliss Lead
+22.5,22.7,Leads/Harsh
+18.7,18.9,Leads/Harsher
+18.9,18.9,Leads/Hippo
+17.4,17.6,Leads/Hof
+21.4,21.5,Leads/In The Distance
+31.1,31.4,Leads/Kilkenny
+13.1,13.2,Leads/Koala 1
+13.1,13.2,Leads/Koala 2
+13.1,13.1,Leads/Kurasu
+15.6,15.9,Leads/Labcoat
+21.2,21.4,Leads/Later
+27.0,27.2,Leads/Legoland
+18.9,19.0,Leads/Lera
+14.8,14.9,Leads/Light
+12.6,12.6,Leads/Log Log
+13.7,13.8,Leads/Long Stocking
+14.7,14.8,Leads/Markov
+12.3,12.4,Leads/Moogy Saw
+19.4,19.8,Leads/Mosquito
+11.7,11.8,Leads/Motion
 10.5,10.6,Leads/Mundane
-19.0,19.1,Leads/Nastyfication
-14.6,14.6,Leads/Not Nearly As Harsh
-25.3,25.4,Leads/Octave Dodger
-12.8,12.9,Leads/Oldest Trick In The Book MW
-21.9,22.2,Leads/Organ Donor
-13.7,13.7,Leads/Owl
-17.8,18.0,Leads/Panda
-26.7,27.0,Leads/Pet
-18.2,18.4,Leads/Phase Pass
-23.6,23.8,Leads/Photon
-15.9,16.1,Leads/Play Nice
-12.6,12.7,Leads/Probability
-14.6,14.8,Leads/Qealchee
-19.1,19.2,Leads/Quick Basic
-9.0,9.0,Leads/Quirp
-9.8,9.8,Leads/Quiz
-13.2,13.3,Leads/Radon
-15.1,15.1,Leads/Resofest 1
-22.0,22.2,Leads/Resofest 2
-17.3,17.3,Leads/Resofest 3
-15.8,15.9,Leads/Resofest 4
-15.5,15.6,Leads/Riemann
-12.9,13.0,Leads/Rough
-11.0,11.1,Leads/Rundfunk Funk
-13.8,13.9,Leads/Saw Octaves
-18.5,18.6,Leads/Scooped
-18.8,18.9,Leads/Scream Lead
-16.3,16.5,Leads/Screamer
-19.4,19.4,Leads/Screamy Verby
-18.5,18.6,Leads/Semi-clip
-16.0,16.2,Leads/Serial
-14.8,14.9,Leads/Shanai
-13.3,13.5,Leads/Sharpish
-14.7,14.8,Leads/Sheep Clothing MW
-22.6,23.1,Leads/Simple ATC
-11.5,11.6,Leads/Simpler Times
-16.7,16.8,Leads/Sine Lead
-13.2,13.3,Leads/Sine-Saw Acidish
-12.1,12.2,Leads/Smoothness World Cup
-19.6,19.7,Leads/Smoothy Hollow
-23.9,24.0,Leads/Somewhere MW
-9.4,9.4,Leads/Square
-14.4,14.4,Leads/Squelch
-23.7,23.8,Leads/Squiggly
-19.7,19.8,Leads/Stepmother
-16.0,16.2,Leads/Sweepy
-14.9,15.1,Leads/Sync Harmonics
+18.8,18.9,Leads/Nastyfication
+14.3,14.4,Leads/Not Nearly As Harsh
+24.7,24.8,Leads/Octave Dodger
+12.8,12.8,Leads/Oldest Trick In The Book MW
+21.6,21.9,Leads/Organ Donor
+13.5,13.5,Leads/Owl
+17.3,17.4,Leads/Panda
+26.5,26.7,Leads/Pet
+18.0,18.1,Leads/Phase Pass
+24.7,25.1,Leads/Photon
+15.6,15.7,Leads/Play Nice
+12.6,12.6,Leads/Probability
+14.4,14.5,Leads/Qealchee
+18.9,19.1,Leads/Quick Basic
+8.9,8.9,Leads/Quirp
+9.7,9.8,Leads/Quiz
+13.1,13.2,Leads/Radon
+14.8,14.9,Leads/Resofest 1
+21.7,21.7,Leads/Resofest 2
+17.2,17.3,Leads/Resofest 3
+15.6,15.6,Leads/Resofest 4
+15.3,15.4,Leads/Riemann
+12.8,12.8,Leads/Rough
+10.9,11.0,Leads/Rundfunk Funk
+13.5,13.6,Leads/Saw Octaves
+18.1,18.2,Leads/Scooped
+18.4,18.5,Leads/Scream Lead
+16.1,16.2,Leads/Screamer
+19.1,19.2,Leads/Screamy Verby
+18.3,18.4,Leads/Semi-clip
+15.6,15.7,Leads/Serial
+14.7,14.7,Leads/Shanai
+13.1,13.2,Leads/Sharpish
+14.5,14.5,Leads/Sheep Clothing MW
+22.4,22.9,Leads/Simple ATC
+11.4,11.5,Leads/Simpler Times
+16.6,16.7,Leads/Sine Lead
+13.0,13.1,Leads/Sine-Saw Acidish
+11.8,11.8,Leads/Smoothness World Cup
+19.5,19.6,Leads/Smoothy Hollow
+23.3,23.5,Leads/Somewhere MW
+9.2,9.2,Leads/Square
+13.9,14.0,Leads/Squelch
+23.3,23.3,Leads/Squiggly
+19.5,19.6,Leads/Stepmother
+15.7,15.9,Leads/Sweepy
+14.5,14.6,Leads/Sync Harmonics
 13.3,13.4,Leads/Sync Lead
-16.9,17.0,Leads/Synth Guitar 1
-23.8,24.1,Leads/Synth Guitar 2
-13.4,13.4,Leads/Talky 1 MW
-22.7,23.0,Leads/Talky 2 MW
-20.7,21.0,Leads/Tank Top
-17.1,17.2,Leads/Tight Bassline
-29.8,30.0,Leads/Tok
+16.6,16.7,Leads/Synth Guitar 1
+23.2,23.4,Leads/Synth Guitar 2
+13.2,13.2,Leads/Talky 1 MW
+22.6,22.9,Leads/Talky 2 MW
+20.9,21.0,Leads/Tank Top
+16.9,17.0,Leads/Tight Bassline
+29.4,29.5,Leads/Tok
 23.6,23.7,Leads/Tolk
-11.1,11.2,Leads/Triple
-15.7,15.9,Leads/Turbo
-11.8,11.8,Leads/Turbo Solo
+10.8,10.9,Leads/Triple
+15.2,15.3,Leads/Turbo
+11.6,11.7,Leads/Turbo Solo
 16.2,16.3,Leads/Untamed
-17.8,17.9,Leads/Up Down
-16.9,17.2,Leads/Very Chorus
-25.4,25.5,Leads/Violini Solo
-14.2,14.3,Leads/Vocal Lead
-16.2,16.3,Leads/WG 01
-24.5,24.6,Leads/Wombat
-13.6,13.7,Leads/Zero Zero One
-12.4,12.4,Leads/µcomputer
-32.0,32.3,MPE/Baritonosaurus Saxus
-123.2,124.8,MPE/Bloom
-43.4,44.4,MPE/Coteaux du Giennois
-38.6,38.7,MPE/Lead With A Bell Attack
-46.0,47.1,MPE/Moving Day In The Caves
-136.9,137.8,MPE/Pad Plink 'n' Move
-48.6,48.9,MPE/Sticky
-30.3,30.7,MPE/The Elephant Told You
-40.3,40.6,MPE/The Shoebox
-20.5,20.6,Pads/Alias Pornography
-37.6,38.3,Pads/Assymetry
-33.4,34.3,Pads/Bell Pad
-59.9,61.5,Pads/Bells and Sweep
-26.2,26.6,Pads/Bright
-29.3,29.8,Pads/Burden
-18.9,19.2,Pads/Canadians
-36.5,36.6,Pads/Choir Pad Thing
-22.6,22.7,Pads/Chowning
-36.4,37.1,Pads/Communication
-47.4,47.8,Pads/Computers In Space
-31.0,31.3,Pads/Death To Gator
-25.1,25.2,Pads/Distant
-33.3,34.0,Pads/Distorted Choir 1
-22.7,23.0,Pads/Distorted Choir 2
-26.8,27.1,Pads/Endgame
-25.4,25.8,Pads/FM Pad
-20.8,21.1,Pads/Flux Capacitor
-32.7,33.5,Pads/Formants MW
-73.1,75.2,Pads/Ghost Pad
-27.0,27.4,Pads/Gliss Movement
-38.9,39.9,Pads/Growth
-23.0,23.3,Pads/Harmonic Sweep
-22.1,22.3,Pads/Harsh Saw
-35.5,35.9,Pads/Hmm...
-25.0,25.2,Pads/Legacy
-22.4,22.4,Pads/Louder
-34.2,34.7,Pads/MKS-70 Warm Pad
-39.4,39.5,Pads/MW Pulsating
-65.5,69.9,Pads/Moody Statement
-23.3,23.6,Pads/Newton Was Evil
-30.8,31.5,Pads/Ooh
-50.8,52.7,Pads/Pad 1
-42.2,42.6,Pads/Pad 2 MW
-21.3,21.6,Pads/Pad 3
-35.7,35.8,Pads/Pad 4
-33.9,34.5,Pads/Pad 5
-33.9,34.2,Pads/Pad 6
-30.9,31.1,Pads/Pad 7
-69.2,70.6,Pads/Pad 8
-29.4,29.6,Pads/Primes
-28.8,28.9,Pads/Retro Choir
-32.7,33.1,Pads/Ringing
-33.7,34.5,Pads/Robochoir 1
-48.2,48.4,Pads/Robochoir 2
-29.9,30.5,Pads/Safety
-33.7,33.8,Pads/Sawteeth
-63.4,65.2,Pads/Semiconductor
-24.3,24.9,Pads/Semihaunt
-28.8,29.1,Pads/Smooth Dist
-50.2,51.4,Pads/Sparkly
-37.5,38.5,Pads/Sprinkly
-31.6,32.1,Pads/Still
-28.8,28.9,Pads/Stretch
-33.7,33.8,Pads/Subtle Comb Strings
-23.5,23.7,Pads/Sunday
-31.7,32.2,Pads/Super
-42.7,44.1,Pads/Synth Choir MW O-Ah
-29.1,29.1,Pads/Verb Pad
-41.6,44.1,Pads/Well
-77.0,77.5,Pads/Winter Warmer
-38.2,38.3,Pads/Worried
-19.8,19.9,Pads/Xbox 1
-32.1,33.0,Pads/Xbox 2
-23.6,23.9,Pads/Yeti Funeral
-23.5,23.6,Percussion/Drum One
-15.5,15.6,Percussion/Kick 909ish
-14.7,14.7,Percussion/Kick Tech 1
-19.8,19.8,Percussion/Kick Tech 2
-44.0,44.3,Percussion/Snare Tight
-12.2,12.2,Percussion/Synth Tom 1
-29.9,30.0,Percussion/Synth Tom 2
-30.1,30.2,Percussion/Synth Tom 3
-23.9,24.1,Percussion/Verber
-22.0,22.3,Plucks/80s Gliss
-37.3,37.5,Plucks/ACME
-13.2,13.3,Plucks/Agropop
-30.4,30.6,Plucks/Ambient E-Guitar
-31.1,31.9,Plucks/Artificial
-28.7,28.8,Plucks/Asymmetry
-20.6,20.9,Plucks/Battered Beauty
-26.8,27.0,Plucks/Bell 1
-53.6,53.9,Plucks/Bell 2
-27.5,27.8,Plucks/Belle
-25.9,26.0,Plucks/Bite
-30.5,30.5,Plucks/Blekinge
-15.3,21.2,Plucks/Brut de Bollebygd
-31.2,31.9,Plucks/CLRKSWRD
-28.7,29.4,Plucks/Clean
-19.1,19.4,Plucks/Comb Pluck
-26.5,27.1,Plucks/Convex
-27.6,28.9,Plucks/Cuto
-26.1,26.3,Plucks/Delay Dancer
+17.1,17.2,Leads/Up Down
+16.4,16.6,Leads/Very Chorus
+25.1,25.2,Leads/Violini Solo
+14.1,14.2,Leads/Vocal Lead
+16.1,16.2,Leads/WG 01
+24.2,24.2,Leads/Wombat
+13.3,13.4,Leads/Zero Zero One
+12.2,12.2,Leads/µcomputer
+30.5,30.5,MPE/Baritonosaurus Saxus
+125.9,127.8,MPE/Bloom
+42.9,43.5,MPE/Coteaux du Giennois
+38.2,38.5,MPE/Lead With A Bell Attack
+45.4,46.2,MPE/Moving Day In The Caves
+138.1,138.8,MPE/Pad Plink 'n' Move
+48.4,48.7,MPE/Sticky
+30.0,30.3,MPE/The Elephant Told You
+38.7,38.7,MPE/The Shoebox
+20.1,20.2,Pads/Alias Pornography
+38.3,39.0,Pads/Assymetry
+33.7,34.4,Pads/Bell Pad
+59.8,61.8,Pads/Bells and Sweep
+26.3,26.6,Pads/Bright
+29.6,30.0,Pads/Burden
+18.8,19.0,Pads/Canadians
+36.1,36.3,Pads/Choir Pad Thing
+22.5,22.5,Pads/Chowning
+37.4,38.2,Pads/Communication
+46.5,46.9,Pads/Computers In Space
+30.8,31.1,Pads/Death To Gator
+24.5,24.6,Pads/Distant
+33.8,34.8,Pads/Distorted Choir 1
+23.2,23.6,Pads/Distorted Choir 2
+27.0,27.5,Pads/Endgame
+25.2,25.6,Pads/FM Pad
+20.6,21.0,Pads/Flux Capacitor
+31.6,32.2,Pads/Formants MW
+71.4,73.5,Pads/Ghost Pad
+26.9,27.3,Pads/Gliss Movement
+39.1,40.4,Pads/Growth
+22.5,22.9,Pads/Harmonic Sweep
+21.6,21.7,Pads/Harsh Saw
+35.5,36.2,Pads/Hmm...
+24.6,24.7,Pads/Legacy
+22.1,22.2,Pads/Louder
+33.2,33.6,Pads/MKS-70 Warm Pad
+39.8,39.9,Pads/MW Pulsating
+65.6,69.8,Pads/Moody Statement
+23.2,23.5,Pads/Newton Was Evil
+31.4,32.4,Pads/Ooh
+53.0,55.0,Pads/Pad 1
+43.6,44.3,Pads/Pad 2 MW
+21.0,21.3,Pads/Pad 3
+34.9,35.1,Pads/Pad 4
+33.4,34.2,Pads/Pad 5
+34.0,34.2,Pads/Pad 6
+30.7,31.0,Pads/Pad 7
+68.4,69.9,Pads/Pad 8
+29.8,30.3,Pads/Primes
+29.3,29.4,Pads/Retro Choir
+31.6,32.0,Pads/Ringing
+33.7,34.3,Pads/Robochoir 1
+47.8,47.9,Pads/Robochoir 2
+30.9,31.5,Pads/Safety
+33.0,33.1,Pads/Sawteeth
+62.9,65.1,Pads/Semiconductor
+23.6,24.2,Pads/Semihaunt
+28.5,28.8,Pads/Smooth Dist
+50.8,51.8,Pads/Sparkly
+38.5,39.6,Pads/Sprinkly
+32.3,33.3,Pads/Still
+28.0,28.1,Pads/Stretch
+33.2,33.5,Pads/Subtle Comb Strings
+23.3,23.5,Pads/Sunday
+32.6,33.7,Pads/Super
+42.6,43.9,Pads/Synth Choir MW O-Ah
+28.9,28.9,Pads/Verb Pad
+41.2,43.3,Pads/Well
+76.9,77.3,Pads/Winter Warmer
+38.4,38.5,Pads/Worried
+19.6,19.8,Pads/Xbox 1
+31.1,32.1,Pads/Xbox 2
+23.9,24.1,Pads/Yeti Funeral
+23.3,23.4,Percussion/Drum One
+15.5,15.5,Percussion/Kick 909ish
+14.5,14.6,Percussion/Kick Tech 1
+19.5,19.6,Percussion/Kick Tech 2
+43.4,43.6,Percussion/Snare Tight
+12.1,12.1,Percussion/Synth Tom 1
+29.7,29.8,Percussion/Synth Tom 2
+29.7,29.9,Percussion/Synth Tom 3
+24.0,24.1,Percussion/Verber
+21.9,22.3,Plucks/80s Gliss
+38.0,38.2,Plucks/ACME
+13.1,13.1,Plucks/Agropop
+30.2,30.5,Plucks/Ambient E-Guitar
+30.4,31.2,Plucks/Artificial
+28.1,28.1,Plucks/Asymmetry
+20.6,21.0,Plucks/Battered Beauty
+26.4,26.6,Plucks/Bell 1
+53.0,53.3,Plucks/Bell 2
+27.4,27.7,Plucks/Belle
+26.3,26.6,Plucks/Bite
+31.5,31.6,Plucks/Blekinge
+15.2,21.1,Plucks/Brut de Bollebygd
+31.3,31.9,Plucks/CLRKSWRD
+29.7,30.6,Plucks/Clean
+19.2,19.4,Plucks/Comb Pluck
+27.0,28.2,Plucks/Convex
+28.7,30.2,Plucks/Cuto
+25.9,26.1,Plucks/Delay Dancer
 18.3,18.5,Plucks/Delay Pops 1
-19.9,20.0,Plucks/Delay Pops 2
-15.7,15.8,Plucks/Delay Pops 3
-23.9,24.1,Plucks/Delay Pops 4
-23.7,23.9,Plucks/Delay Pops 5
-24.2,24.6,Plucks/Diamonds
+19.5,19.6,Plucks/Delay Pops 2
+15.6,15.7,Plucks/Delay Pops 3
+23.8,24.1,Plucks/Delay Pops 4
+23.8,23.9,Plucks/Delay Pops 5
+24.5,25.0,Plucks/Diamonds
 23.6,24.0,Plucks/E-Guitar
-44.5,45.4,Plucks/East
+44.5,45.3,Plucks/East
 19.6,19.8,Plucks/Enhanced Forest
-29.9,30.9,Plucks/FM Pluck
-22.9,23.0,Plucks/FM Poops
-29.4,29.8,Plucks/Falling Down
-36.5,36.6,Plucks/Fantasy Bell
-37.6,37.6,Plucks/Fluortant
-35.4,36.5,Plucks/Fog
-20.7,20.8,Plucks/Forever
-27.8,28.1,Plucks/Freedom Fries
-31.6,32.5,Plucks/Friendly
-31.3,32.0,Plucks/Frog
-27.8,28.6,Plucks/Gliss Pluck
-34.2,34.8,Plucks/Gliss Pluck Distorted
-16.5,16.6,Plucks/Good Childhood
-19.9,20.1,Plucks/Guitar
-34.4,35.2,Plucks/Half FM
-26.3,26.5,Plucks/Happy
+28.5,29.0,Plucks/FM Pluck
+22.6,22.7,Plucks/FM Poops
+29.0,29.1,Plucks/Falling Down
+36.9,37.1,Plucks/Fantasy Bell
+37.4,37.4,Plucks/Fluortant
+35.5,36.9,Plucks/Fog
+20.5,20.5,Plucks/Forever
+28.5,29.0,Plucks/Freedom Fries
+31.3,32.2,Plucks/Friendly
+30.3,30.7,Plucks/Frog
+28.2,29.1,Plucks/Gliss Pluck
+35.1,35.7,Plucks/Gliss Pluck Distorted
+16.3,16.4,Plucks/Good Childhood
+19.7,19.8,Plucks/Guitar
+34.0,34.6,Plucks/Half FM
+28.4,28.5,Plucks/Happy
 22.6,22.8,Plucks/Harmonics 1
-48.3,48.6,Plucks/Harmonics 2
-39.0,42.5,Plucks/Hasselhoff
-31.7,33.5,Plucks/Hybrid 1
-49.3,50.4,Plucks/Hybrid 2
-35.7,36.0,Plucks/Icebreaker
-23.3,23.7,Plucks/Late Fall
-25.4,25.6,Plucks/Light 1
-35.4,36.1,Plucks/Light 2
-48.2,48.5,Plucks/Lighter
-18.5,18.6,Plucks/Lil' Exploders
-24.9,25.0,Plucks/Lo-Fi Pluck
-24.2,24.3,Plucks/MW Morph
-32.7,32.9,Plucks/Magic Music Box
-33.2,33.8,Plucks/Magical Guitar
-16.9,16.9,Plucks/Man Machine
-18.8,18.9,Plucks/Messy
-23.4,23.5,Plucks/Metallic
-26.9,27.5,Plucks/Mol
-29.1,29.2,Plucks/Mollusk
-17.8,18.3,Plucks/Mr. Sparkle
-30.3,33.6,Plucks/Mystic
-34.8,35.6,Plucks/Nice Pluck 1
-34.4,35.2,Plucks/Nice Pluck 2
-61.5,63.0,Plucks/Nice Pluck 3
-26.1,26.5,Plucks/Nice Pluck 4
-18.3,18.4,Plucks/Nice Pluck 5
-28.1,28.8,Plucks/Nolla
-25.7,26.3,Plucks/Norrland
-25.5,25.8,Plucks/Piano Remains 1
-31.4,31.5,Plucks/Piano Remains 2
-34.0,34.2,Plucks/Pie
-40.6,40.6,Plucks/Pinkerton Tinfurter
-50.0,51.4,Plucks/Pol Pot
-28.0,29.1,Plucks/Pulsar
-25.8,26.1,Plucks/Pulsii
-15.6,15.7,Plucks/Pure Square
-24.6,24.9,Plucks/Retrofit
-32.3,32.9,Plucks/Reverend B
-23.3,23.4,Plucks/Rutherford Menskin MW
-22.3,22.7,Plucks/Saw Pluck
-46.2,48.1,Plucks/Scrape Pluck
-24.1,24.4,Plucks/Sharpness
-13.6,13.7,Plucks/Simple PW
-14.9,15.0,Plucks/Simple Waveguide
-20.0,20.1,Plucks/Sinus Verby Pops
-18.9,19.1,Plucks/Snap
-24.5,24.5,Plucks/Soft Space Oboe Pops
-27.5,27.6,Plucks/Soft Sync Saw
-30.6,31.0,Plucks/Soift
-32.3,32.7,Plucks/Spell
-16.4,16.8,Plucks/Square Blinks
-15.5,15.6,Plucks/Square Pop
-53.3,54.6,Plucks/Sync Echo
-22.8,23.5,Plucks/Sync Pluck
-16.4,16.6,Plucks/Sync Square Pluck
-19.5,19.7,Plucks/That Comb Magic
-25.6,25.9,Plucks/The 1980s
-28.7,29.2,Plucks/Thingamajob
-28.2,28.4,Plucks/Tinker
-28.1,28.9,Plucks/Trancy
-55.1,58.6,Plucks/Ultra Violet
-21.6,22.0,Plucks/VHS Soundtrack
-26.9,27.0,Plucks/Wire
-24.0,24.0,Plucks/Wire MW
-28.8,29.0,Plucks/Woody
-27.8,28.1,Plucks/You Fairy
-22.0,22.4,Polysynths/1804
-23.5,23.8,Polysynths/Ahh Polly
-28.7,28.8,Polysynths/Analyse
-36.2,37.5,Polysynths/Anthemish 1
-39.1,39.2,Polysynths/Anthemish 2
-24.6,25.0,Polysynths/Anthemish 3
-27.9,27.9,Polysynths/Bolibompa
-31.6,32.5,Polysynths/Boss
-40.9,41.9,Polysynths/Call
-41.5,42.8,Polysynths/Concave
-17.6,17.7,Polysynths/Dirty Hole
-27.6,27.8,Polysynths/Disturbing Resonance
-37.7,37.9,Polysynths/Embarrass
-30.1,30.2,Polysynths/Eyan
-24.7,25.0,Polysynths/FM Poly
-20.8,21.0,Polysynths/Failure
-20.6,20.7,Polysynths/Fast Poly
-67.4,67.8,Polysynths/Fat Curtis
-27.4,28.2,Polysynths/Filter Mod
-31.3,31.5,Polysynths/Filter Sweep
-35.4,35.5,Polysynths/Fonk
-23.5,24.0,Polysynths/Formant Sweep
-14.5,14.6,Polysynths/Fun With Feedback
-29.6,30.5,Polysynths/Gentle
-21.5,21.6,Polysynths/Havoc
-46.3,47.2,Polysynths/Hombre
-34.3,34.6,Polysynths/Hugeness
-19.7,19.8,Polysynths/Instant Coffee PWM
-43.2,43.7,Polysynths/Japanese Space-ulation Wheel
-22.7,23.1,Polysynths/Japanese Unison
-32.4,32.5,Polysynths/Jim
-31.8,32.0,Polysynths/Juno-60 Strings
-30.4,30.8,Polysynths/Jupiter-8
-39.0,39.7,Polysynths/Keep 'em Coming
-108.1,108.3,Polysynths/Korg Triton
-13.9,14.1,Polysynths/Larger
-25.5,26.1,Polysynths/Licht
-23.5,23.6,Polysynths/MG
-22.5,22.8,Polysynths/MacLaurin
-24.1,24.6,Polysynths/Mega Mega
-25.9,26.4,Polysynths/Megasynth 1
-29.2,31.0,Polysynths/Megasynth 2
-32.6,32.8,Polysynths/Megasynth 3
-21.7,21.9,Polysynths/Megasynth 4
-22.4,22.5,Polysynths/Melon
-18.8,19.0,Polysynths/Messy
-25.6,27.8,Polysynths/Metal Chonk
-18.4,18.4,Polysynths/Noise Tone
-31.8,32.3,Polysynths/Notched Saws
-33.3,33.7,Polysynths/Oberheim Dreams
+49.1,49.7,Plucks/Harmonics 2
+37.5,40.8,Plucks/Hasselhoff
+32.2,33.9,Plucks/Hybrid 1
+48.3,49.4,Plucks/Hybrid 2
+33.8,34.1,Plucks/Icebreaker
+22.5,22.9,Plucks/Late Fall
+26.0,26.4,Plucks/Light 1
+35.7,36.5,Plucks/Light 2
+47.0,47.4,Plucks/Lighter
+17.8,17.9,Plucks/Lil' Exploders
+25.4,25.8,Plucks/Lo-Fi Pluck
+23.6,23.7,Plucks/MW Morph
+33.7,33.7,Plucks/Magic Music Box
+33.6,34.0,Plucks/Magical Guitar
+16.9,17.0,Plucks/Man Machine
+18.5,18.6,Plucks/Messy
+23.2,23.3,Plucks/Metallic
+26.5,27.0,Plucks/Mol
+28.9,29.0,Plucks/Mollusk
+17.8,18.4,Plucks/Mr. Sparkle
+30.6,33.6,Plucks/Mystic
+34.4,35.2,Plucks/Nice Pluck 1
+35.4,36.2,Plucks/Nice Pluck 2
+60.4,61.8,Plucks/Nice Pluck 3
+25.9,26.1,Plucks/Nice Pluck 4
+18.1,18.4,Plucks/Nice Pluck 5
+30.9,32.0,Plucks/Nolla
+25.1,25.5,Plucks/Norrland
+25.1,25.5,Plucks/Piano Remains 1
+31.3,31.6,Plucks/Piano Remains 2
+33.7,33.8,Plucks/Pie
+41.0,41.1,Plucks/Pinkerton Tinfurter
+50.1,51.6,Plucks/Pol Pot
+28.2,29.2,Plucks/Pulsar
+25.3,25.4,Plucks/Pulsii
+15.4,15.5,Plucks/Pure Square
+24.5,24.6,Plucks/Retrofit
+32.1,33.0,Plucks/Reverend B
+23.1,23.2,Plucks/Rutherford Menskin MW
+21.8,22.1,Plucks/Saw Pluck
+45.0,46.8,Plucks/Scrape Pluck
+23.5,23.7,Plucks/Sharpness
+13.5,13.6,Plucks/Simple PW
+14.8,15.0,Plucks/Simple Waveguide
+19.8,19.9,Plucks/Sinus Verby Pops
+18.7,18.8,Plucks/Snap
+24.2,24.3,Plucks/Soft Space Oboe Pops
+27.2,27.3,Plucks/Soft Sync Saw
+29.6,29.9,Plucks/Soift
+32.3,32.5,Plucks/Spell
+16.4,16.9,Plucks/Square Blinks
+15.2,15.4,Plucks/Square Pop
+54.1,55.7,Plucks/Sync Echo
+22.3,22.8,Plucks/Sync Pluck
+16.2,16.4,Plucks/Sync Square Pluck
+19.2,19.6,Plucks/That Comb Magic
+25.5,25.7,Plucks/The 1980s
+28.6,29.2,Plucks/Thingamajob
+27.0,27.1,Plucks/Tinker
+26.7,27.1,Plucks/Trancy
+54.3,57.7,Plucks/Ultra Violet
+21.9,22.2,Plucks/VHS Soundtrack
+27.5,27.9,Plucks/Wire
+23.7,23.7,Plucks/Wire MW
+28.9,29.0,Plucks/Woody
+27.7,27.9,Plucks/You Fairy
+21.9,22.2,Polysynths/1804
+23.1,23.3,Polysynths/Ahh Polly
+28.2,28.4,Polysynths/Analyse
+35.8,36.9,Polysynths/Anthemish 1
+38.0,38.3,Polysynths/Anthemish 2
+23.9,24.3,Polysynths/Anthemish 3
+27.1,27.1,Polysynths/Bolibompa
+32.4,33.4,Polysynths/Boss
+41.5,42.3,Polysynths/Call
+39.7,40.9,Polysynths/Concave
+17.0,17.1,Polysynths/Dirty Hole
+27.0,27.1,Polysynths/Disturbing Resonance
+38.8,39.4,Polysynths/Embarrass
+30.0,30.2,Polysynths/Eyan
+24.4,24.7,Polysynths/FM Poly
+20.6,20.9,Polysynths/Failure
+20.3,20.5,Polysynths/Fast Poly
+67.6,67.8,Polysynths/Fat Curtis
+26.5,27.0,Polysynths/Filter Mod
+30.8,31.3,Polysynths/Filter Sweep
+35.3,35.4,Polysynths/Fonk
+23.9,24.4,Polysynths/Formant Sweep
+14.3,14.4,Polysynths/Fun With Feedback
+30.7,31.7,Polysynths/Gentle
+21.7,21.9,Polysynths/Havoc
+44.0,45.2,Polysynths/Hombre
+32.8,32.9,Polysynths/Hugeness
+18.7,18.8,Polysynths/Instant Coffee PWM
+43.4,43.8,Polysynths/Japanese Space-ulation Wheel
+22.0,22.4,Polysynths/Japanese Unison
+31.1,31.2,Polysynths/Jim
+31.3,31.5,Polysynths/Juno-60 Strings
+30.6,30.9,Polysynths/Jupiter-8
+39.2,40.0,Polysynths/Keep 'em Coming
+110.2,110.4,Polysynths/Korg Triton
+13.6,13.8,Polysynths/Larger
+25.4,26.0,Polysynths/Licht
+22.9,23.1,Polysynths/MG
+22.5,22.9,Polysynths/MacLaurin
+23.6,23.9,Polysynths/Mega Mega
+25.3,25.9,Polysynths/Megasynth 1
+27.9,29.6,Polysynths/Megasynth 2
+31.4,31.5,Polysynths/Megasynth 3
+21.6,22.0,Polysynths/Megasynth 4
+22.6,22.7,Polysynths/Melon
+18.5,18.6,Polysynths/Messy
+25.3,26.1,Polysynths/Metal Chonk
+18.1,18.2,Polysynths/Noise Tone
+33.4,34.3,Polysynths/Notched Saws
+31.6,31.8,Polysynths/Oberheim Dreams
 24.1,24.4,Polysynths/Oiro
-20.5,21.0,Polysynths/Ol' Sampler
-57.2,58.2,Polysynths/Old Square
-14.3,14.4,Polysynths/Oldie
-25.8,26.4,Polysynths/PPG Choir
-73.1,74.8,Polysynths/PPG Dreams
-18.6,18.7,Polysynths/PWM Avenger
-33.2,33.4,Polysynths/Past Tense
-30.1,31.0,Polysynths/Phasey
-21.5,22.0,Polysynths/Play Louder
-21.0,21.1,Polysynths/Ploppy
+20.6,21.1,Polysynths/Ol' Sampler
+56.5,57.4,Polysynths/Old Square
+14.0,14.1,Polysynths/Oldie
+25.1,25.7,Polysynths/PPG Choir
+70.7,72.4,Polysynths/PPG Dreams
+18.8,19.2,Polysynths/PWM Avenger
+32.9,33.1,Polysynths/Past Tense
+30.1,31.1,Polysynths/Phasey
+21.3,21.8,Polysynths/Play Louder
+20.9,21.0,Polysynths/Ploppy
 31.2,31.5,Polysynths/Poly Ahhs
-20.6,21.1,Polysynths/Poly Lala
-70.6,71.5,Polysynths/Polymoog
-32.0,32.7,Polysynths/Prophet VS
-34.6,34.7,Polysynths/Quantization Choice
-24.9,25.8,Polysynths/Quasi
-20.4,20.9,Polysynths/Quote
-34.5,34.8,Polysynths/Ralph
-18.2,18.5,Polysynths/Reset
-24.6,25.0,Polysynths/Retrofit
-22.4,23.5,Polysynths/Retrograde
-20.8,21.1,Polysynths/Rez
-19.3,19.5,Polysynths/Ring Sweep
-20.9,21.2,Polysynths/Ringo
-34.9,36.1,Polysynths/Ruler
-38.4,38.7,Polysynths/Rusty
-64.3,64.5,Polysynths/Separate Ways
-28.8,28.9,Polysynths/Serious Distortion
-20.1,20.2,Polysynths/Shenanigans
+20.4,20.8,Polysynths/Poly Lala
+72.1,73.1,Polysynths/Polymoog
+32.1,32.9,Polysynths/Prophet VS
+34.8,34.9,Polysynths/Quantization Choice
+25.1,26.2,Polysynths/Quasi
+20.3,20.6,Polysynths/Quote
+33.7,33.9,Polysynths/Ralph
+17.9,18.2,Polysynths/Reset
+25.0,25.6,Polysynths/Retrofit
+21.9,22.7,Polysynths/Retrograde
+20.8,21.0,Polysynths/Rez
+19.3,19.7,Polysynths/Ring Sweep
+20.4,20.7,Polysynths/Ringo
+35.8,37.1,Polysynths/Ruler
+37.6,37.7,Polysynths/Rusty
+64.1,64.3,Polysynths/Separate Ways
+28.5,28.9,Polysynths/Serious Distortion
+20.0,20.1,Polysynths/Shenanigans
 17.3,17.5,Polysynths/Simplistic
-26.3,26.6,Polysynths/Sine Saw
-27.2,27.9,Polysynths/Sine Saw 7
-21.2,21.6,Polysynths/Sizzling Sweep
-30.6,31.7,Polysynths/Skatteverket
-49.5,50.6,Polysynths/Slow Poly MW
-28.6,29.1,Polysynths/Smooth Stabs
-25.5,25.7,Polysynths/Space FM
-18.4,18.6,Polysynths/Spacematron
-23.3,23.5,Polysynths/Spik
-27.9,28.1,Polysynths/Step Portamento
-65.0,65.2,Polysynths/Super Jupiter
-23.9,24.0,Polysynths/Taikonaut
-33.9,34.2,Polysynths/Tarnce
-27.2,28.2,Polysynths/Thynchronization
-27.0,27.9,Polysynths/Uni 1
-32.1,32.5,Polysynths/Uni 2
-21.2,21.4,Polysynths/Uni Saw FB
-21.1,21.3,Polysynths/Vel 2 Cutoff
-32.4,32.5,Polysynths/Violini Poly
-30.4,30.6,Polysynths/Waver
-33.1,33.3,Polysynths/Xpander 1
-30.4,30.8,Polysynths/Xpander 2
-36.2,36.4,Polysynths/Zizzly Saw
+26.5,26.8,Polysynths/Sine Saw
+27.8,28.5,Polysynths/Sine Saw 7
+21.1,21.5,Polysynths/Sizzling Sweep
+32.2,33.4,Polysynths/Skatteverket
+46.7,48.4,Polysynths/Slow Poly MW
+28.2,28.8,Polysynths/Smooth Stabs
+25.4,25.5,Polysynths/Space FM
+18.5,18.7,Polysynths/Spacematron
+23.2,23.4,Polysynths/Spik
+28.3,28.5,Polysynths/Step Portamento
+64.2,64.8,Polysynths/Super Jupiter
+24.5,24.7,Polysynths/Taikonaut
+32.8,33.0,Polysynths/Tarnce
+27.1,27.9,Polysynths/Thynchronization
+26.8,27.4,Polysynths/Uni 1
+32.1,32.6,Polysynths/Uni 2
+20.7,20.9,Polysynths/Uni Saw FB
+20.6,20.8,Polysynths/Vel 2 Cutoff
+32.1,32.3,Polysynths/Violini Poly
+30.6,31.0,Polysynths/Waver
+32.1,32.2,Polysynths/Xpander 1
+30.3,30.6,Polysynths/Xpander 2
+35.6,35.8,Polysynths/Zizzly Saw
 15.6,15.7,Sequences/Acid Seq 1
-16.9,17.1,Sequences/Acid Seq 2
-18.6,18.9,Sequences/Acid Seq 3
-40.5,40.8,Sequences/Barrelish
-19.0,19.2,Sequences/Bell Seq
-19.3,19.4,Sequences/Bit Seq
-33.6,34.2,Sequences/Burial Ground
-26.5,27.0,Sequences/Calm
-26.5,28.1,Sequences/Comb Seq
-27.8,28.1,Sequences/Damn Aliens
-40.4,41.3,Sequences/Distorted Glassy Seq
-54.8,55.4,Sequences/Evilish
-24.9,25.1,Sequences/FB Seq
-26.7,27.1,Sequences/FM Motion Sweep
-25.2,25.3,Sequences/FM Seq
-37.4,37.7,Sequences/Fifth Seq
-24.2,24.3,Sequences/Filter Buildup
-18.7,18.9,Sequences/Fold Sseq
-12.6,12.8,Sequences/Game On 1
-19.4,19.5,Sequences/Game On 2
-19.7,20.0,Sequences/Game On 3
-17.9,18.0,Sequences/Gate Chord
+16.8,17.1,Sequences/Acid Seq 2
+18.3,18.5,Sequences/Acid Seq 3
+40.2,40.5,Sequences/Barrelish
+19.5,19.7,Sequences/Bell Seq
+18.5,18.7,Sequences/Bit Seq
+33.3,33.9,Sequences/Burial Ground
+26.1,26.9,Sequences/Calm
+26.5,27.8,Sequences/Comb Seq
+28.0,28.2,Sequences/Damn Aliens
+39.6,40.3,Sequences/Distorted Glassy Seq
+55.0,55.5,Sequences/Evilish
+24.7,25.2,Sequences/FB Seq
+26.6,26.9,Sequences/FM Motion Sweep
+25.0,25.2,Sequences/FM Seq
+37.0,37.2,Sequences/Fifth Seq
+23.7,23.7,Sequences/Filter Buildup
+18.3,18.9,Sequences/Fold Sseq
+12.4,12.5,Sequences/Game On 1
+19.2,19.4,Sequences/Game On 2
+20.2,20.7,Sequences/Game On 3
+17.7,17.8,Sequences/Gate Chord
 24.0,24.2,Sequences/Hovercar Championship
-16.0,16.2,Sequences/I Want To Get Well
-21.9,22.0,Sequences/Madness
-28.8,29.1,Sequences/Multi Seq
-13.0,13.1,Sequences/Noise Bass
-16.3,16.6,Sequences/Noise Seq
-14.2,14.2,Sequences/Octave Arp
-88.7,90.2,Sequences/One Key Wonder
-28.9,29.1,Sequences/Phase 1
-18.9,19.1,Sequences/Phase 2
-22.5,22.6,Sequences/Retrig Me
-25.8,26.0,Sequences/Ripping Sequence
-17.1,17.3,Sequences/S&H Classic
-26.5,26.7,Sequences/Seq 1234
-13.0,13.0,Sequences/Sine Sequencer 1
-18.9,19.0,Sequences/Step Phaser
-23.3,23.5,Sequences/Sync Accident
-17.0,17.2,Sequences/Sync Arp
-31.1,31.8,Sequences/Table Seq
-25.0,25.6,Sequences/Tyskland
-15.7,15.9,Sequences/Wabbit MW
-22.9,23.0,Sequences/Wavesequence 01
-23.9,24.5,Sequences/When Good Combs Go Bad
-22.9,23.0,Splits/Bass+Drums
-36.4,37.2,Splits/Future Split
-29.8,30.1,Splits/Game On 4 MW Split
-21.6,21.9,Splits/Sine Sequencer 2
-27.8,28.3,Splits/Split Personality
+16.1,16.4,Sequences/I Want To Get Well
+21.8,21.9,Sequences/Madness
+28.4,28.7,Sequences/Multi Seq
+12.8,12.9,Sequences/Noise Bass
+16.4,16.7,Sequences/Noise Seq
+14.2,14.3,Sequences/Octave Arp
+88.6,90.0,Sequences/One Key Wonder
+28.7,28.8,Sequences/Phase 1
+18.5,18.7,Sequences/Phase 2
+22.6,22.7,Sequences/Retrig Me
+25.6,25.8,Sequences/Ripping Sequence
+16.9,17.1,Sequences/S&H Classic
+26.4,26.6,Sequences/Seq 1234
+12.8,12.9,Sequences/Sine Sequencer 1
+18.7,18.8,Sequences/Step Phaser
+22.8,22.9,Sequences/Sync Accident
+16.9,17.1,Sequences/Sync Arp
+32.1,32.8,Sequences/Table Seq
+25.2,25.8,Sequences/Tyskland
+15.2,15.4,Sequences/Wabbit MW
+23.0,23.2,Sequences/Wavesequence 01
+23.2,24.2,Sequences/When Good Combs Go Bad
+22.8,22.9,Splits/Bass+Drums
+37.5,38.7,Splits/Future Split
+30.6,30.8,Splits/Game On 4 MW Split
+21.1,21.4,Splits/Sine Sequencer 2
+30.0,30.6,Splits/Split Personality
 8.1,8.2,Templates/Audio In Left Osc 1 + Right Osc 2
-9.8,10.0,Templates/Audio In Left Scene A + Right Scene B
+9.7,9.9,Templates/Audio In Left Scene A + Right Scene B
 7.6,7.6,Templates/Audio In Mono Osc 1
 8.0,8.1,Templates/Audio In Stereo Osc 1
-33.4,36.8,Templates/Init Arpeggiator
-17.0,18.2,Templates/Init Duophonic
-28.4,28.6,Templates/Init Env Per Osc
-13.8,13.8,Templates/Init Experimental
+30.8,32.3,Templates/Init Arpeggiator
+16.5,17.6,Templates/Init Duophonic
+28.3,28.5,Templates/Init Env Per Osc
+13.7,13.7,Templates/Init Experimental
 15.5,15.6,Templates/Init FM2
-18.0,18.1,Templates/Init Karplus-Strong
+17.9,18.1,Templates/Init Karplus-Strong
 17.4,17.5,Templates/Init Modern
-20.0,20.1,Templates/Init Paraphonic
-16.2,16.2,Templates/Init Sine
-11.6,11.7,Templates/Init Square
-21.3,21.4,Templates/Init Wavetable
-44.0,44.8,Tutorials/Formula Modulator/01 A Simple Formula
-27.7,27.8,Tutorials/Formula Modulator/02 Interacting With LFO Parameters
-70.0,70.4,Tutorials/Formula Modulator/03 The Init Function And State
-50.4,51.8,Tutorials/Formula Modulator/04 Vector Valued Formulae
-51.9,53.1,Tutorials/Formula Modulator/05 The Envelope And Its Parameters
-55.6,56.7,Tutorials/Formula Modulator/06 Macros And Voice Parameters
-80.7,82.5,Tutorials/Formula Modulator/07 The Prelude
-50.1,52.1,Tutorials/Formula Modulator/08 Quis Modulatiet Ipsos Modulates
-159.8,161.5,Tutorials/Formula Modulator/09 Example - Crossfading Oscillators
-322.7,325.3,Tutorials/Formula Modulator/10 Example - Both Time And Space
-183.2,184.5,Tutorials/Formula Modulator/11 Example - Reich - Piano Phase
-32.2,33.0,Tutorials/Formula Modulator/12 A Slew Limiter
-42.5,42.8,Tutorials/Formula Modulator/13 Duophony
-29.7,32.7,Tutorials/Formula Modulator/14 Portamento Using The Shared Table
+19.6,19.8,Templates/Init Paraphonic
+16.1,16.2,Templates/Init Sine
+11.5,11.6,Templates/Init Square
+21.1,21.2,Templates/Init Wavetable
+43.4,44.0,Tutorials/Formula Modulator/01 A Simple Formula
+27.6,27.7,Tutorials/Formula Modulator/02 Interacting With LFO Parameters
+71.6,73.8,Tutorials/Formula Modulator/03 The Init Function And State
+48.8,53.6,Tutorials/Formula Modulator/04 Vector Valued Formulae
+50.4,51.5,Tutorials/Formula Modulator/05 The Envelope And Its Parameters
+54.8,56.3,Tutorials/Formula Modulator/06 Macros And Voice Parameters
+79.6,81.3,Tutorials/Formula Modulator/07 The Prelude
+51.5,55.0,Tutorials/Formula Modulator/08 Quis Modulatiet Ipsos Modulates
+163.9,167.7,Tutorials/Formula Modulator/09 Example - Crossfading Oscillators
+319.4,323.4,Tutorials/Formula Modulator/10 Example - Both Time And Space
+184.9,185.9,Tutorials/Formula Modulator/11 Example - Reich - Piano Phase
+32.0,33.0,Tutorials/Formula Modulator/12 A Slew Limiter
+41.3,43.3,Tutorials/Formula Modulator/13 Duophony
+27.5,27.6,Tutorials/Formula Modulator/14 Portamento Using The Shared Table
 17.6,17.7,Vocoder/Noise
-30.3,30.4,Vocoder/Pop
-17.7,17.8,Vocoder/Solo
-23.9,24.0,Winds/Clarinet
-23.1,23.3,Winds/Cyber Flute
-22.2,22.6,Winds/Dreamy Flute
-13.5,13.6,Winds/Fake Ethno
-27.5,27.6,Winds/Flute 1
+30.3,30.5,Vocoder/Pop
+17.6,17.8,Vocoder/Solo
+23.8,24.0,Winds/Clarinet
+22.9,23.1,Winds/Cyber Flute
+21.9,22.2,Winds/Dreamy Flute
+13.5,13.5,Winds/Fake Ethno
+27.2,27.2,Winds/Flute 1
 20.3,20.4,Winds/Flute 2
-18.2,18.2,Winds/Low
-25.3,25.5,Winds/Tragic Winds
+17.8,17.9,Winds/Low
+25.2,25.4,Winds/Tragic Winds
