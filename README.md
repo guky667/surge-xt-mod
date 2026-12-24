@@ -38,7 +38,7 @@ Both follow the pedalboard's tempo, or a BPM of Surge's own.
 - **PANIC** is the first control. Put it on a footswitch: one press silences every stuck note.
 - **Lighten** makes a heavy patch playable without changing how Surge sounds: play only layer A or B of a two-layer patch, limit the notes or the unison voices, or turn the effects off. These settings stay when you change the patch.
 - **Max Velocity** plays every note at full velocity, however softly you press.
-- **Every parameter is a control:** 766 Surge parameters, the 8 macros and the patch (641 factory patches). Assign them to the Dwarf's knobs and switches, or MIDI-learn them, as with any plugin. Only the sequencer and modulation steps are left out of the settings, because you draw them on the face.
+- **Every parameter is a control:** 766 Surge parameters, what each of the 24 LFOs moves, the 8 macros and the patch (641 factory patches). Assign them to the Dwarf's knobs and switches, or MIDI-learn them, as with any plugin. Only the sequencer and modulation steps are left out of the settings, because you draw them on the face.
 - **NRPN:** every control also answers to an NRPN number, listed in [`parameters.csv`](surge-xt.lv2/parameters.csv). CC 99 and 98 pick the number (high and low 7 bits), then CC 6 sets the value over the full range. Add CC 38 for 14-bit steps.
 - **Oscillator and effect parameters** ("Osc 1 Param 1", "FX 1 Param 1") run from 0 to 1, because what they do depends on the oscillator or effect type.
 - Changing the patch moves the controls to match. Pedalboards save the whole sound.
@@ -53,12 +53,13 @@ Surge is C++20, and the MOD builder's compiler is older than that. So `surge-xt.
 | --- | --- |
 | `surge-xt.lv2/` | the bundle that gets installed, with Surge's factory patches and wavetables |
 | `src/plugin.cpp` | the LV2 plugin around the engine |
+| `src/targets.h` | the choice of what each LFO moves |
 | `src/small.h` | the controls of Surge XT-S, and how its LFOs and effects find the ones a patch uses |
 | `src/gen_ttl.cpp` | writes the TTL and NRPN list of both versions from the engine, and picks the patches that fit the S |
 | `patches/` | changes to Surge: a memory layout that suits the Dwarf (same sound), the Lighten settings, and step sequences that are up to 64 steps long and follow the note sequencer |
 | `src/face/`, `tools/face.py` | the pedal face, and the script that puts it in the bundle |
 | `src/manual/`, `tools/manual.js` | the manual, and the script that prints it to PDF |
-| `tools/weigh.cpp` | measures how heavy each factory patch is |
+| `tools/weigh.py`, `tools/weights.csv` | plays a chord in every factory patch and estimates its CPU on a Dwarf, and the resulting table. GitHub runs it when the plugin changes. `--dwarf` measures on a real Dwarf |
 | `src/sequencer.h`, `src/motion.h` | the note sequencer, and the editing of a patch's own sequences |
 | `tests/host.cpp`, `tests/small.cpp` | load each version like MOD's host and check it |
 

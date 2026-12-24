@@ -38,7 +38,7 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
 
 (async () => {
     const b = await chromium.launch();
-    const p = await b.newPage({ viewport: { width: 1800, height: 700 }, hasTouch: true });
+    const p = await b.newPage({ viewport: { width: 1800, height: 1700 }, hasTouch: true });
     p.setDefaultTimeout(5000);
     const errors = [];
     p.on('pageerror', e => errors.push(String(e)));
@@ -146,6 +146,38 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(await p.evaluate(() => { const l = document.querySelector('.sx-list'), s = l.querySelector('.sel'); return s.offsetTop >= l.scrollTop && s.offsetTop + 28 <= l.scrollTop + l.clientHeight; }), 'scrolls to the loaded patch');
     check(await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1)), 'nothing spills out ' + await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].map(e => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight])));
     check(!errors.length, 'no script errors ' + errors);
+    // The sound pages, which make the face taller
+    const tall = () => p.evaluate(() => document.querySelector('.surge-xt').offsetHeight);
+    const inside = () => p.evaluate(() => [...document.querySelectorAll('.sx-page.sel .sx-panel, .sx-page.sel .sx-cell:not(.none), .sx-page.sel .sx-cell:not(.none) span, .sx-page.sel .sx-panel .sx-row>*, .sx-page.sel .sx-panel h6')]
+        .filter(e => { const r = e.getBoundingClientRect(), q = e.closest('.sx-panel').getBoundingClientRect(), t = document.createRange(); if (!r.width) return false; t.selectNodeContents(e); const w = t.getBoundingClientRect(); return r.right > q.right + 1 || r.bottom > q.bottom + 1 || (!e.matches('.sx-pick, .sx-panel, .sx-head2') && w.width > r.width + 5); }).map(e => (e.className || e.tagName) + ':' + e.innerText));
+    const before = await tall();
+    for (const x of ['a', 'b']) {
+        await p.click(`[sx-tab=layer-${x}]`);
+        const other = x === 'a' ? 'b' : 'a';
+        check(await tall() > 1500 && !await count(`.sx-page.sel [mod-port-symbol^=${other}_], .sx-page.sel [sx-pick^=${other}_]`), `layer ${x} opens on a taller face`);
+        const over = await inside(); check(!over.length, 'nothing spills out ' + over);
+    }
+    await p.click('[sx-pick=b_lfo9_to]'); await p.click(".sx-page.sel .sx-menu div:text-is('Pan')");
+    check(await sent(['b_lfo9_to=13']) && await text('.sx-page.sel [sx-say=b_lfo9_to]') === 'Pan', 'the last LFOs get a target, from a list that fits');
+    await p.click('[sx-pick=b_osc2_type]'); await p.click(".sx-page.sel .sx-menu div:text-is('String')");
+    check(await sent(['b_osc2_type=9']) && await p.evaluate(() => ['a', 'b'].map(x => document.querySelector(`[sx-name=${x}_osc2_param0]`).innerText || document.querySelector(`[sx-name=${x}_osc2_param0]`).textContent).join()) === 'Shape,Exciter', 'names follow the type, in that layer only');
+    await p.click('[sx-tab=effects]');
+    const empty = await tall();
+    await p.click('[sx-pick=fx5_type]'); await p.click(".sx-page.sel .sx-menu div:text-is('Delay')");
+    check(await sent(['fx5_type=1']) && await tall() > empty && await text('[sx-name=fx5_p2]') === 'Feedback', 'an effect unfolds its knobs');
+    await p.click('[sx-bit="4"]'); await p.click('[sx-bit="4"]');
+    check(await sent(['fx_disable=16', 'fx_disable=0']), 'and has a switch');
+    await change([['fx1_type', 5], ['fx6_type', 11], ['fx7_type', 9]]);
+    let out = await inside(); check(!out.length, 'nothing spills out ' + out);
+    await p.mouse.move(0, 0);
+    const place = () => p.evaluate(() => ports.forEach(q => { const v = data.values[q.symbol]; jQuery('.sx-knob[mod-port-symbol=' + q.symbol + ']').each(function () { jQuery(this).css('background-position', Math.round((v - q.min) / (q.max - q.min) * -64) * jQuery(this).height() + 'px 0'); }); }));
+    await change([['fx5_p0', .5], ['fx5_p1', .6], ['fx5_p2', .4], ['fx5_p10', .3], ['fx6_p1', .4], ['fx6_p2', .55], ['fx6_p9', .3], ['fx1_p4', .6], ['fx1_p10', .5], ['fx7_p1', .3], ['fx7_p2', .4], ['fx7_p6', .5]]); await place();
+    await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-effects.png', omitBackground: true });
+    await change([['a_osc2_type', 9], ['a_osc3_type', 2], ['a_filter1_type', 2], ['a_filter1_resonance', .35], ['a_lfo2_to', 9], ['a_lfo2_rate', 2]]); await place();
+    await p.click('[sx-tab=layer-a]'); await p.mouse.move(0, 0);
+    await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-layer.png', omitBackground: true });
+    await p.click('[sx-tab=patches]');
+    check(await tall() === before && before === 644, 'the other tabs keep their size');
     // mod-ui's performance view adds a second copy of the face, which it only wires partly
     await p.evaluate(h => { icon.attr('mod-instance', '/graph/x'); jQuery('<div class="mod-pedal-performance" mod-instance="/graph/x">').html(h).appendTo('body'); }, html);
     await p.waitForTimeout(700);

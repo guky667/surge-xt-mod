@@ -4,7 +4,8 @@
 #include "sequencer.h"
 
 namespace r3 {
-// The plugin's own controls come first, then Surge's parameters and the 8 macros, then the outputs.
+// The plugin's own controls come first, then Surge's parameters, the 8 macros
+// and the LFO targets, then the outputs.
 enum {
     kInL, kInR, kOutL, kOutR, kEvents,
     kPanic, kPatch, kPatchPrev, kPatchNext,
@@ -82,7 +83,9 @@ inline std::vector<OwnControl> ownControls(int patches)
 }
 
 static constexpr int kMacros = n_customcontrollers;
-static constexpr int kControls = n_total_params + kMacros;
+static constexpr int kFirstTarget = n_total_params + kMacros;     // then what each LFO moves (targets.h)
+static constexpr int kTargets = n_scenes * n_lfos;
+static constexpr int kControls = kFirstTarget + kTargets;
 static constexpr int kFxMask = (1 << n_fx_slots) - 1;
 static constexpr int kLoad = kFirstParam + kControls;
 static constexpr int kSeqPosition = kLoad + 1, kMotionFound = kLoad + 2, kMotionMoves = kLoad + 3, kTempo = kLoad + 4;

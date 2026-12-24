@@ -60,6 +60,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     uint64_t clock = 0, recordTime = 0;         // in frames
     bool pedal = false;                         // the sustain pedal, while it holds the sequence
     std::unique_ptr<Motion> motion;
+    std::unique_ptr<LfoTargets> targets;
     int lane = 0;                               // the motion sequence being edited, or 0
     bool motionStale = true;
     struct { uint8_t lsb = 127, msb = 127, coarse = 0; bool active = false; } nrpn[16];
@@ -89,25 +90,25 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     {
         if (!small) return engineValue(i);
         const int id = small->resolve(i);
-        return id == Small::kTo ? small->target(i) : id == Small::kNone ? lastEngine[i] : engineValue(id);
+        return id == Small::kNone ? lastEngine[i] : engineValue(id);
     }
 
     void setControl(int i, float v)
     {
         const int id = small ? small->resolve(i) : i;
-        if (id == Small::kTo) small->setTarget(i, (int)lrintf(v)), motionStale = true;
-        else if (id != Small::kNone) setFromPort(id, v);
+        if (id != Small::kNone) setFromPort(id, v);
     }
 
     void setControl01(int i, float v)
     {
         const int id = small ? small->resolve(i) : i;
-        if (id == Small::kTo) setControl(i, v * Small::kTop);
-        else if (id != Small::kNone) setNormalised(id, v);
+        if (id != Small::kNone) setNormalised(id, v);
     }
 
     float engineValue(int i) const
     {
+        if (i >= kFirstTarget)
+            return targets->get(i - kFirstTarget);
         if (i >= n_total_params)
             return synth->getMacroParameterTarget01(i - n_total_params);
         const Parameter *p = param(i);
@@ -124,6 +125,12 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     void setNormalised(int i, float v)
     {
         v = std::clamp(v, 0.f, 1.f);
+        if (i >= kFirstTarget)
+        {
+            targets->set(i - kFirstTarget, (int)lrintf(v * LfoTargets::kTop));
+            motionStale = true;
+            return;
+        }
         if (i >= n_total_params)
         {
             synth->setMacroParameter01(i - n_total_params, v);
@@ -143,6 +150,8 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             setFxMask((int)lrintf(v));
             return;
         }
+        if (i >= kFirstTarget)
+            v /= LfoTargets::kTop;
         if (i < n_total_params && !normalised[i])
         {
             // A few integer ranges depend on another parameter; a single choice has no range.
@@ -709,6 +718,7 @@ LV2_Handle instantiate(const LV2_Descriptor *descriptor, double rate, const char
             p->synth->loadPatchByPath(p->patches[0].c_str(), -1, "Init");
         p->controls = ownControls(p->patches.size());
         p->motion = std::make_unique<Motion>(p->synth.get());
+        p->targets = std::make_unique<LfoTargets>(p->synth.get(), p->motion.get());
         p->fxDisable = p->synth->storage.getPatch().fx_disable.id;
         for (int i = 0; i < n_total_params; ++i)
             p->normalised[i] = isNormalised(p->param(i));
@@ -716,7 +726,7 @@ LV2_Handle instantiate(const LV2_Descriptor *descriptor, double rate, const char
         {
             static const float asPatch = 0;
             p->own[kLayer - kPanic] = &asPatch;
-            p->small = std::make_unique<Small>(p->synth.get(), p->motion.get());
+            p->small = std::make_unique<Small>(p->synth.get());
             p->count = p->small->controls.size();
         }
     }

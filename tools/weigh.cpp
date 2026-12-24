@@ -1,14 +1,19 @@
-// Measures how heavy each factory patch is, with the plugin itself: weigh [<surge-xt.so> <bundle> [passes [every nth]]]
-// Holds a four-note chord for 4 seconds in every patch, and prints "notes,average,peak,patch" in % of one CPU core
+// Measures how heavy each factory patch is, with the plugin itself: weigh [<surge-xt.so> <bundle> <first> <every nth>]
+// Holds a four-note chord for 4 seconds in every patch, and prints "average,peak,patch" in % of one CPU core
 // of the computer it runs on. Peak is the heaviest third of a second, which is what the meter on the face
-// would show. Each pass starts with two patches at 3 notes that were also read on a real Dwarf.
-// Without arguments it looks for the installed plugin, as on a Dwarf. tools/weigh.py runs it.
+// would show. tools/weigh.py runs it.
+// Without arguments it looks for the installed plugin, as on a Dwarf. With them it runs in QEMU with weigh-cache.c,
+// which adds the instructions and memory accesses at three moments of the chord, before each patch's line.
 #include "../tests/harness.h"
 #include <algorithm>
 #include <array>
 #include <filesystem>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 static constexpr double kBlock = Inst::N / 48000.;
+static const std::vector<int> kChord{48, 52, 55, 60};
+static constexpr int kCounted = 16;      // blocks, as weigh.py knows too
 
 struct Weight { double average, peak; };
 
@@ -46,6 +51,22 @@ static Weight weigh(Inst &p, const std::vector<int> &notes)
     return {w.average / kBlock * 100, w.peak / kBlock * 100};
 }
 
+// What weigh-cache.c sees, in blocks 0.2 s, 1.3 s and 2.7 s into the chord
+static void count(Inst &p, const std::vector<int> &notes)
+{
+    auto tell = [](int state) { syscall(SYS_getpid, 0x5e5e00 + state); };
+    p["panic"] = 1; p.run(1); p["panic"] = 0; p.run(20);
+    for (int n : notes) p.midi(0x90, n, 100);
+    for (int wait : {75, 390, 502})
+    {
+        p.run(wait);
+        tell(1); p.run(6);
+        tell(2); p.run(kCounted);
+        tell(3);
+    }
+    for (int n : notes) p.midi(0x80, n, 0);
+}
+
 static std::string installed()
 {
     for (std::string dir : {"/root/.lv2", "/data/plugins", "/data/lv2", "/usr/lib/lv2", "/usr/local/lib/lv2"})
@@ -61,27 +82,24 @@ static std::string installed()
 int main(int argc, char **v)
 {
     const std::string bundle = argc > 2 ? v[2] : installed(), so = argc > 2 ? v[1] : bundle + "/surge-xt.so";
-    const int passes = argc > 3 ? atoi(v[3]) : 1, every = argc > 4 ? atoi(v[4]) : 1;
+    const int first = argc > 3 ? atoi(v[3]) : 0, every = argc > 4 ? atoi(v[4]) : 1;
     std::vector<std::string> patches;
     std::ifstream list(bundle + "/patches.txt");
     for (std::string l; std::getline(list, l);) patches.push_back(l);
 
     Inst p(openPlugin(so.c_str(), bundle, 0), bundle);
     p.run(100);
-    auto print = [&](int patch, const std::vector<int> &notes) {
-        load(p, patch);
-        const auto w = weigh(p, notes);
-        printf("%zu,%.3f,%.3f,%s\n", notes.size(), w.average, w.peak, patches[patch].c_str());
-        fflush(stdout); };
-    for (int pass = 0; pass < passes; ++pass)
+    for (size_t i = first; i < patches.size(); i += every)
     {
-        for (const char *known : {"Templates/Init Saw", "Brass/JX-10 Double Brass"})
-            print(std::find(patches.begin(), patches.end(), known) - patches.begin(), {48, 52, 55});
-        for (size_t i = 0; i < patches.size(); i += every)
+        load(p, i);
+        if (argc > 2) count(p, kChord), printf("%s\n", patches[i].c_str());
+        else
         {
-            print(i, {48, 52, 55, 60});
-            if (i % 20 == 0) fprintf(stderr, "\rpass %d of %d: %zu of %zu patches ", pass + 1, passes, i, patches.size());
+            const auto w = weigh(p, kChord);
+            printf("%.1f,%.1f,%s\n", w.average, w.peak, patches[i].c_str());
         }
+        fflush(stdout);
+        if (i % 20 == 0) fprintf(stderr, "\r%zu of %zu patches ", i, patches.size());
     }
     fputs("\rdone                                    \n", stderr);
 }

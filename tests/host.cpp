@@ -239,6 +239,27 @@ int main(int, char **v)
         printf("     motion found in %d of %d Sequences patches\n", some, all);
         check(some > all / 2, "factory sequences show up");
     }
+    // What each LFO moves, also in layer B, and through a pedalboard
+    {
+        Inst p(d, bundle); p.run(200);
+        check(p["a_lfo0_to"] == 1 && p["b_lfo11_to"] == 1, "Init Saw's LFOs move nothing");
+        p["scene_active"] = 1; p["a_lfo2_to"] = 9; p["b_lfo0_to"] = 12; p["b_lfo0_rate"] = 1; p["b_lfo7_to"] = 2; p.run(100);
+        p.midi(0x90, 48, 100); p.run(20);
+        double low = 1, high = 0;
+        for (int i = 0; i < 30; ++i) { const double x = p.run(12); low = std::min(low, x); high = std::max(high, x); }
+        printf("     volume between %.4f and %.4f\n", low, high);
+        check(high > low * 2, "a layer B LFO moves the volume");
+        Store store; save(p, store);
+        Inst r(d, bundle); load(r, store);
+        for (size_t i = 5; i < p.ctl.size(); ++i) r.ctl[i] = p.ctl[i];
+        r.run(300, true);
+        check(r["a_lfo2_to"] == 9 && r["b_lfo0_to"] == 12 && r["b_lfo7_to"] == 2, "a pedalboard keeps the targets");
+        r["b_lfo0_to"] = 1; r.run(100);
+        check(r["b_lfo0_to"] == 1 && r["b_lfo7_to"] == 2 && r["a_lfo2_to"] == 9, "Off frees just that one");
+        const int n = sym.at("a_lfo5_to") - kFirst;
+        r.midi(0xb0, 99, n >> 7); r.midi(0xb0, 98, n & 127); r.midi(0xb0, 6, 127); r.midi(0xb0, 38, 127); r.run(60);
+        check(r["a_lfo5_to"] == 14, "NRPN reaches the targets");
+    }
     // The Lighten group, on a patch that plays both scenes at once.
     {
         const int dual = 63;            // Brass/JX-10 Double Brass

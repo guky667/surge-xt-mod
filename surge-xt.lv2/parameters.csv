@@ -773,6 +773,30 @@ nrpn,symbol,name,min,max
 771,macro6,"Macro 6",0,1
 772,macro7,"Macro 7",0,1
 773,macro8,"Macro 8",0,1
+774,a_lfo0_to,"A LFO 1 Moves",0,14
+775,a_lfo1_to,"A LFO 2 Moves",0,14
+776,a_lfo2_to,"A LFO 3 Moves",0,14
+777,a_lfo3_to,"A LFO 4 Moves",0,14
+778,a_lfo4_to,"A LFO 5 Moves",0,14
+779,a_lfo5_to,"A LFO 6 Moves",0,14
+780,a_lfo6_to,"A Scene LFO 1 Moves",0,14
+781,a_lfo7_to,"A Scene LFO 2 Moves",0,14
+782,a_lfo8_to,"A Scene LFO 3 Moves",0,14
+783,a_lfo9_to,"A Scene LFO 4 Moves",0,14
+784,a_lfo10_to,"A Scene LFO 5 Moves",0,14
+785,a_lfo11_to,"A Scene LFO 6 Moves",0,14
+786,b_lfo0_to,"B LFO 1 Moves",0,14
+787,b_lfo1_to,"B LFO 2 Moves",0,14
+788,b_lfo2_to,"B LFO 3 Moves",0,14
+789,b_lfo3_to,"B LFO 4 Moves",0,14
+790,b_lfo4_to,"B LFO 5 Moves",0,14
+791,b_lfo5_to,"B LFO 6 Moves",0,14
+792,b_lfo6_to,"B Scene LFO 1 Moves",0,14
+793,b_lfo7_to,"B Scene LFO 2 Moves",0,14
+794,b_lfo8_to,"B Scene LFO 3 Moves",0,14
+795,b_lfo9_to,"B Scene LFO 4 Moves",0,14
+796,b_lfo10_to,"B Scene LFO 5 Moves",0,14
+797,b_lfo11_to,"B Scene LFO 6 Moves",0,14
 1000,panic,"PANIC",0,1
 1001,patch,"Patch",0,640
 1002,patch_prev,"Previous Patch",0,1

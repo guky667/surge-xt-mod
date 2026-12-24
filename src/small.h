@@ -2,8 +2,7 @@
 // Surge has 12 LFOs per layer and 16 effect slots, and patches use any of them, so the three LFOs and
 // effects here stand for the ones that the loaded patch uses.
 #pragma once
-#include "motion.h"
-#include <array>
+#include "targets.h"
 
 namespace r3 {
 struct SmallControl
@@ -98,15 +97,12 @@ class Small
   public:
     using C = SmallControl;
     struct Slots { std::array<int32_t, 3> lfo, fx; };
-    static constexpr const char *kTargets[] = {"As patch", "Off", "Pitch", "Osc 1 Pitch", "Osc 2 Pitch", "Osc 3 Pitch", "Osc 1 Shape",
-                                               "Osc 2 Shape", "Osc 3 Shape", "Filter 1", "Filter 2", "Resonance", "Volume", "Pan", "FM"};
-    static constexpr int kTop = std::size(kTargets) - 1;
-    static constexpr int kNone = -1, kTo = -2;
+    static constexpr int kNone = -1;
 
     const std::vector<C> controls = smallControls();
     Slots slots{};
 
-    explicit Small(SurgeSynthesizer *s, Motion *m) : synth(s), motion(m)
+    explicit Small(SurgeSynthesizer *s) : synth(s)
     {
         for (auto &c : controls)
         {
@@ -154,12 +150,12 @@ class Small
     // The LFOs that a new modulation row has to leave alone.
     int reserved() const { return 1 << slots.lfo[0] | 1 << slots.lfo[1] | 1 << slots.lfo[2]; }
 
-    // The engine's parameter behind control i right now, or kNone or kTo.
+    // The engine's parameter behind control i right now, or kNone.
     int resolve(int i) const
     {
         const auto &c = controls[i];
         if (c.kind == C::kFixed) return fixed[i];
-        if (c.kind == C::kLfoTo) return kTo;
+        if (c.kind == C::kLfoTo) return kFirstTarget + slots.lfo[c.unit];
         if (c.kind == C::kLfo) return patch().scene[0].lfo[slots.lfo[c.unit]].shape.id + c.n;
         const int slot = slots.fx[c.unit];
         const auto &fx = patch().fx[slot];
@@ -171,61 +167,15 @@ class Small
         return place < 0 || fx.p[place].ctrltype == ct_none ? kNone : fx.p[place].id;
     }
 
-    // What an LFO moves, as a place in kTargets.
-    int target(int i) const
-    {
-        int found = 0, last = 1;
-        routings(patch(), [&](const ModulationRouting &m, bool global) {
-            if (m.source_id != ms_lfo1 + slots.lfo[controls[i].unit]) return;
-            ++found;
-            last = 0;
-            for (int t = 2; t <= kTop && !global; ++t)
-                if (m.destination_id == destination(t)->param_id_in_scene) last = t;
-        });
-        return found > 1 ? 0 : last;
-    }
-
-    void setTarget(int i, int t)
-    {
-        const int lfo = slots.lfo[controls[i].unit];
-        if (t < 1 || t > kTop || t == target(i))
-            return;                         // "As patch" only tells: there is nothing to go back to
-        motion->remove(lfo + 1);
-        if (t == 1)
-            return;
-        // How far Amount goes at the top.
-        const Parameter *p = destination(t);
-        const float depth = t <= 5 ? p->get_modulation_f01(p->extend_range ? 1 : 12) : t <= 8 ? .5f : t <= 10 ? p->get_modulation_f01(48)
-                          : t == 11 ? .5f : t == 12 ? p->get_modulation_f01(24) : t == 13 ? .5f : p->get_modulation_f01(24);
-        synth->setModDepth01(p->id, (modsources)(ms_lfo1 + lfo), 0, 0, depth);
-    }
-
   private:
     SurgeSynthesizer *synth;
-    Motion *motion;
     std::vector<int> fixed;
     SurgePatch &patch() const { return synth->storage.getPatch(); }
-
-    const Parameter *destination(int t) const
-    {
-        const auto &s = patch().scene[0];
-        const Parameter *list[] = {&s.pitch, &s.osc[0].pitch, &s.osc[1].pitch, &s.osc[2].pitch, &s.osc[0].p[0], &s.osc[1].p[0], &s.osc[2].p[0],
-                                   &s.filterunit[0].cutoff, &s.filterunit[1].cutoff, &s.filterunit[0].resonance, &s.vca_level, &s.pan, &s.fm_depth};
-        return list[t - 2];
-    }
-
-    template <typename F> static void routings(const SurgePatch &p, F f)
-    {
-        for (auto *list : {&p.scene[0].modulation_voice, &p.scene[0].modulation_scene})
-            for (auto &m : *list) f(m, false);
-        for (auto &m : p.modulation_global)
-            if (m.source_scene == 0) f(m, true);
-    }
 
     static unsigned lfosUsed(const SurgePatch &p)
     {
         unsigned r = 0;
-        routings(p, [&](const ModulationRouting &m, bool) {
+        LfoTargets::routings(p, 0, [&](const ModulationRouting &m, bool) {
             if (m.source_id >= ms_lfo1 && m.source_id < ms_lfo1 + n_lfos) r |= 1u << (m.source_id - ms_lfo1); });
         return r;
     }

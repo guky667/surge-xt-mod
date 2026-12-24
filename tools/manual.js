@@ -7,7 +7,7 @@ const root = path.dirname(__dirname);
 const image = name => 'data:image/png;base64,' + fs.readFileSync(`${root}/work/${name}.png`, 'base64');
 const source = fs.readFileSync(root + '/src/manual/manual.html', 'utf8');
 const versions = [
-    { folder: 'modgui', title: 'XT', drop: 'small', images: { PATCHES: 'face-patches', SEQ: 'face-seq', MOD: 'face-motion' } },
+    { folder: 'modgui', title: 'XT', drop: 'small', images: { PATCHES: 'face-patches', LAYER: 'face-layer', EFFECTS: 'face-effects', SEQ: 'face-seq', MOD: 'face-motion' } },
     { folder: 'modgui-s', title: 'XT-S', drop: 'full', images: { PATCHES: 'face-s-patches', SOUND: 'face-s-sound', LFO: 'face-s-lfo', SEQ: 'face-s-seq', MOD: 'face-s-motion' } }];
 
 (async () => {

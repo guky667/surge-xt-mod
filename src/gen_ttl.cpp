@@ -1,6 +1,7 @@
 // Writes the TTL of both versions from the engine itself, the list of patches that fit Surge XT-S, and the
 // names that its face shows: gen_ttl <bundle dir> <names.json> (needs data/ and patches.txt in the bundle).
 #include "small.h"
+#include <set>
 #include "dsp/Oscillator.h"
 #include "dsp/Effect.h"
 #include <fstream>
@@ -54,7 +55,7 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
                                  : "Surge XT, the open source hybrid synthesizer by the Surge Synth Team, on MOD. Every parameter is a control here and an NRPN (see parameters.csv).") << R"(" ;
     lv2:minorVersion 0 ; lv2:microVersion 1 ;
     # Raise this in every build: browsers keep a plugin's face and pictures for a year, by version.
-    mod:releaseNumber 11 ;
+    mod:releaseNumber 12 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
     lv2:extensionData state:interface ;
@@ -136,7 +137,9 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
                 pts.push_back({(float)x, p->get_display(true, Parameter::intScaledToFloat(x, p->val_max.i, p->val_min.i))});
             // A choice between names, rather than a number
             auto named = [](const auto &x) { return x.second.size() && (isalpha(x.second[0]) || x.second.find(" > ") != x.second.npos); };
-            if (p->is_discrete_selection() || std::all_of(pts.begin(), pts.end(), named)) props += " , lv2:enumeration";
+            std::set<std::string> different;
+            for (auto &x : pts) different.insert(x.second);
+            if (p->is_discrete_selection() || (different.size() == pts.size() && std::all_of(pts.begin(), pts.end(), named))) props += " , lv2:enumeration";
             else pts.clear();
         }
         else if (!norm && p->valtype == vt_bool) props = "lv2:toggled";
@@ -149,6 +152,7 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
         port(sym, "Macro " + n, s->getMacroParameterTarget01(i), 0, 1, "", "Macros", {});
         csv << nrpn << ',' << sym << ",\"Macro " << n << "\",0,1\n";
     };
+    std::map<int, std::string> lfoGroups;
     for (int i = 0; i < n_total_params && !isSmall; ++i)
     {
         Parameter *p = s->storage.getPatch().param_ptr[i];
@@ -172,26 +176,41 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
         else if (p->ctrlgroup == cg_LFO) group += " LFO " + std::to_string(p->ctrlgroup_entry - ms_lfo1 + 1);
         else if (p->ctrlgroup == cg_FX) group = "FX " + std::to_string(p->ctrlgroup_entry + 1);
         engine(i, sym, name, group, i);
+        if (p->scene > 0 && p->ctrlgroup == cg_LFO) lfoGroups[(p->scene - 1) * n_lfos + p->ctrlgroup_entry - ms_lfo1] = group;
     }
     for (int i = 0; i < kMacros && !isSmall; ++i)
         macro(i, "macro" + std::to_string(i + 1), n_total_params + i);
+    Motion motion(s);
+    const LfoTargets targets(s, &motion);
+    auto target = [&](int n, const std::string &sym, const std::string &name, const std::string &group, int nrpn) {
+        pts.clear();
+        for (int t = 0; t <= LfoTargets::kTop; ++t) pts.push_back({(float)t, LfoTargets::kNames[t]});
+        port(sym, name, targets.get(n), 0, LfoTargets::kTop, "lv2:integer , lv2:enumeration", group, pts);
+        csv << nrpn << ',' << sym << ",\"" << name << "\",0," << LfoTargets::kTop << '\n';
+    };
+    for (int n = 0; n < kTargets && !isSmall; ++n)
+    {
+        // Next to that LFO's other controls, and named like them
+        Parameter &shape = s->storage.getPatch().scene[n / n_lfos].lfo[n % n_lfos].shape;
+        std::string sym = shape.get_storage_name(), name = shape.get_full_name();
+        const std::string scene = n < n_lfos ? "A" : "B";
+        name = scene + " " + name.substr(0, name.rfind(' ')) + " Moves";
+        target(n, sym.substr(0, sym.rfind('_')) + "_to", name, lfoGroups[n], kFirstTarget + n);
+    }
     if (isSmall)
     {
-        Motion motion(s);
-        const Small small(s, &motion);
+        const Small small(s);
         for (size_t i = 0; i < small.controls.size(); ++i)
         {
             const auto &c = small.controls[i];
             const int id = small.resolve(i);
-            if (id >= n_total_params) macro(id - n_total_params, c.symbol, i);
+            if (id >= kFirstTarget) target(id - kFirstTarget, c.symbol, c.name, c.group, i);
+            else if (id >= n_total_params) macro(id - n_total_params, c.symbol, i);
             else if (id >= 0 && !(c.kind == SmallControl::kFxAmount)) engine(id, c.symbol, c.name, c.group, i);
             else
             {
-                pts.clear();
-                for (int t = 0; id == Small::kTo && t <= Small::kTop; ++t) pts.push_back({(float)t, Small::kTargets[t]});
-                const float hi = id == Small::kTo ? Small::kTop : 1;
-                port(c.symbol, c.name, id == Small::kTo ? small.target(i) : 0, 0, hi, id == Small::kTo ? "lv2:integer , lv2:enumeration" : "", c.group, pts);
-                csv << i << ',' << c.symbol << ",\"" << c.name << "\",0," << hi << '\n';
+                port(c.symbol, c.name, 0, 0, 1, "", c.group, {});
+                csv << i << ',' << c.symbol << ",\"" << c.name << "\",0,1\n";
             }
         }
     }
