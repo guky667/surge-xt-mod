@@ -224,7 +224,7 @@ nrpn,symbol,name,min,max
 222,a_osc1_type,"A Osc 1 Type",0,11
 223,a_osc1_octave,"A Osc 1 Octave",-3,3
 224,a_osc1_pitch,"A Osc 1 Pitch",-7,7
-225,a_osc1_param0,"A Osc 1 Param 1",0,1
+225,a_osc1_param0,"A Osc 1 Shape",0,1
 226,a_osc1_param1,"A Osc 1 Param 2",0,1
 227,a_osc1_param2,"A Osc 1 Param 3",0,1
 228,a_osc1_param3,"A Osc 1 Param 4",0,1
@@ -236,7 +236,7 @@ nrpn,symbol,name,min,max
 234,a_osc2_type,"A Osc 2 Type",0,11
 235,a_osc2_octave,"A Osc 2 Octave",-3,3
 236,a_osc2_pitch,"A Osc 2 Pitch",-7,7
-237,a_osc2_param0,"A Osc 2 Param 1",0,1
+237,a_osc2_param0,"A Osc 2 Shape",0,1
 238,a_osc2_param1,"A Osc 2 Param 2",0,1
 239,a_osc2_param2,"A Osc 2 Param 3",0,1
 240,a_osc2_param3,"A Osc 2 Param 4",0,1
@@ -248,7 +248,7 @@ nrpn,symbol,name,min,max
 246,a_osc3_type,"A Osc 3 Type",0,11
 247,a_osc3_octave,"A Osc 3 Octave",-3,3
 248,a_osc3_pitch,"A Osc 3 Pitch",-7,7
-249,a_osc3_param0,"A Osc 3 Param 1",0,1
+249,a_osc3_param0,"A Osc 3 Shape",0,1
 250,a_osc3_param1,"A Osc 3 Param 2",0,1
 251,a_osc3_param2,"A Osc 3 Param 3",0,1
 252,a_osc3_param3,"A Osc 3 Param 4",0,1
@@ -497,7 +497,7 @@ nrpn,symbol,name,min,max
 495,b_osc1_type,"B Osc 1 Type",0,11
 496,b_osc1_octave,"B Osc 1 Octave",-3,3
 497,b_osc1_pitch,"B Osc 1 Pitch",-7,7
-498,b_osc1_param0,"B Osc 1 Param 1",0,1
+498,b_osc1_param0,"B Osc 1 Shape",0,1
 499,b_osc1_param1,"B Osc 1 Param 2",0,1
 500,b_osc1_param2,"B Osc 1 Param 3",0,1
 501,b_osc1_param3,"B Osc 1 Param 4",0,1
@@ -509,7 +509,7 @@ nrpn,symbol,name,min,max
 507,b_osc2_type,"B Osc 2 Type",0,11
 508,b_osc2_octave,"B Osc 2 Octave",-3,3
 509,b_osc2_pitch,"B Osc 2 Pitch",-7,7
-510,b_osc2_param0,"B Osc 2 Param 1",0,1
+510,b_osc2_param0,"B Osc 2 Shape",0,1
 511,b_osc2_param1,"B Osc 2 Param 2",0,1
 512,b_osc2_param2,"B Osc 2 Param 3",0,1
 513,b_osc2_param3,"B Osc 2 Param 4",0,1
@@ -521,7 +521,7 @@ nrpn,symbol,name,min,max
 519,b_osc3_type,"B Osc 3 Type",0,11
 520,b_osc3_octave,"B Osc 3 Octave",-3,3
 521,b_osc3_pitch,"B Osc 3 Pitch",-7,7
-522,b_osc3_param0,"B Osc 3 Param 1",0,1
+522,b_osc3_param0,"B Osc 3 Shape",0,1
 523,b_osc3_param1,"B Osc 3 Param 2",0,1
 524,b_osc3_param2,"B Osc 3 Param 3",0,1
 525,b_osc3_param3,"B Osc 3 Param 4",0,1

@@ -1,4 +1,4 @@
-"""Writes the face into the bundle from src/face, the patch list and tools/weights.csv. Needs
+"""Writes the face into the bundle from src/face and the patch list. Needs
 Pillow. Run it again after tools/face_test.js, to make the thumbnail."""
 import json
 import re
@@ -9,12 +9,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 BUNDLE = ROOT / "surge-xt.lv2"
 
-# The most of a Dwarf's audio time that a patch needs with four notes, in %, where the dots change colour.
-# MOD's interface and the system need about 10% more, and pops start near 80% in total. The estimates can be 12% too low.
-LIMITS = (40, 55, 65)
-weights = dict(l.split(",", 2)[:0:-1] for l in (ROOT / "tools/weights.csv").read_text(encoding="utf-8").splitlines()[2:])
 everything = (BUNDLE / "patches.txt").read_text().splitlines()
-assert set(weights) == set(everything)
 
 
 def read(name):
@@ -27,7 +22,7 @@ def bank(patches):
         cat, name = path.split("/", 1)
         if not groups or groups[-1][0] != cat:
             groups.append([cat, []])
-        groups[-1][1].append(name + str(sum(float(weights[path]) >= x for x in LIMITS)))
+        groups[-1][1].append(name)
     return json.dumps([[c, "|".join(n)] for c, n in groups], ensure_ascii=False, separators=(",", ":"))
 
 

@@ -15,7 +15,7 @@ The [manual](surge-xt.lv2/modgui/manual.pdf) explains every control, the sequenc
 
 ## The face
 
-Browse or search the factory patches, step through them with the arrows, and watch the CPU meter. The coloured dots are a rough estimate of how heavy each patch is with 4 held notes, at 48 kHz on one processor core.
+Browse or search the factory patches, step through them with the arrows, and watch the CPU meter.
 
 ## Sequencers
 
@@ -36,9 +36,9 @@ Both follow the pedalboard's tempo, or a BPM of Surge's own.
 - **Cores** shares the notes of a chord between 1 to 3 of the Dwarf's processor cores, without changing the sound.
 - **Glue** lets the sequencer's notes, or whole chords, flow into each other without a new attack.
 - **Fixed Velocity** plays every note at one velocity, however hard you press. 0 follows your keys.
-- **Every parameter is a control:** 766 Surge parameters, what each of the 24 LFOs moves, the 8 macros and the patch (641 factory patches). Assign them to the Dwarf's knobs and switches, or MIDI-learn them, as with any plugin. Only the sequencer and modulation steps are left out of the settings, because you draw them on the face.
-- **NRPN:** every control also answers to an NRPN number, listed in [`parameters.csv`](surge-xt.lv2/parameters.csv). CC 99 and 98 pick the number (high and low 7 bits), then CC 6 sets the value over the full range. Add CC 38 for 14-bit steps.
-- **Oscillator and effect parameters** ("Osc 1 Param 1", "FX 1 Param 1") run from 0 to 1, because what they do depends on the oscillator or effect type.
+- **On the Dwarf's knobs and switches** go the controls you'd change while playing, about a hundred: macros, filters, envelopes, levels, the sequencer's speed and direction. The settings list only those. The rest is on the face, for preparing a sound.
+- **NRPN:** every control, on the face or in the settings, answers to an NRPN number. That's all 766 Surge parameters, what each of the 24 LFOs moves and the plugin's own. They are listed in [`parameters.csv`](surge-xt.lv2/parameters.csv). CC 99 and 98 pick the number (high and low 7 bits), then CC 6 sets the value over the full range. Add CC 38 for 14-bit steps.
+- **Oscillator and effect parameters** ("Osc 1 Shape", "FX 1 Param 1") run from 0 to 1, because what they do depends on the oscillator or effect type.
 - Changing the patch moves the controls to match. Pedalboards save the whole sound.
 
 ## Why the plugin is in the repo ready-built
@@ -57,7 +57,6 @@ Surge is C++20, and the MOD builder's compiler is older than that. So `surge-xt.
 | `patches/` | changes to Surge: a memory layout that suits the Dwarf (same sound), leaner oscillator and filter loops (same sound), notes shared between processor cores, running without oversampling, the Lighten settings, and step sequences that are up to 64 steps long and follow the note sequencer |
 | `src/face/`, `tools/face.py` | the pedal face, and the script that puts it in the bundle |
 | `src/manual/`, `tools/manual.js` | the manual, and the script that prints it to PDF |
-| `tools/weigh.py`, `tools/weights.csv` | plays a chord in every factory patch and estimates its CPU on a Dwarf, and the resulting table. GitHub runs it when the plugin changes. `--dwarf` measures on a real Dwarf |
 | `src/sequencer.h`, `src/motion.h` | the note sequencer, and the editing of a patch's own sequences |
 | `tests/host.cpp` | loads the plugin like MOD's host and checks it |
 

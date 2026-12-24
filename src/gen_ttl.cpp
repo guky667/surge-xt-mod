@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iostream>
 #include <algorithm>
+#include <regex>
 #include <sstream>
 #include <stdexcept>
 using namespace r3;
@@ -23,6 +24,18 @@ static std::string clean(std::string s)
         if (c == '"' || c == '\\') r += '\\', r += c;
         else r += c;
     return r;
+}
+
+// What someone would turn or switch while playing. MOD's settings, where controls are assigned to the Dwarf, list
+// only these. The rest is for preparing a sound, on the face, and has its NRPN.
+static bool isLive(const std::string &symbol)
+{
+    static const std::regex live(
+        "panic|patch|patch_prev|patch_next|fixed_velocity|volume|macro[1-8]|layer|effects|cores|"
+        "seq_(run|hold|glue|rate|length|swing|gate|direction|down|up)|volume_FX[12]|"
+        "[ab]_(octave|portamento|level_o[123]|mute_o[123]|level_noise|fm_depth|osc[123]_param0|filter[12]_(cutoff|resonance|envmod)|"
+        "ws_drive|feedback|env[12]_(attack|decay|sustain|release)|lfo[012]_(rate|magnitude)|volume|pan2|send_fx_[12])");
+    return std::regex_match(symbol, live);
 }
 
 // Where the settings list one of Surge's parameters
@@ -71,7 +84,7 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
     rdfs:comment "Surge XT, the open source hybrid synthesizer by the Surge Synth Team, on MOD. Every parameter is a control here and an NRPN (see parameters.csv)." ;
     lv2:minorVersion 0 ; lv2:microVersion 1 ;
     # Raise this in every build: browsers keep a plugin's face and pictures for a year, by version.
-    mod:releaseNumber 17 ;
+    mod:releaseNumber 18 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
     lv2:extensionData state:interface ;
@@ -86,11 +99,13 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
       << " ; lv2:symbol \"events\" ; lv2:name \"MIDI In\" ; atom:bufferType atom:Sequence ;"
          " atom:supports midi:MidiEvent , time:Position ; rsz:minimumSize 8192 ] ;\n";
 
-    // The settings list the controls by group, in this order, whatever the order of the ports.
-    std::vector<std::string> groups{"Play", "Lighten", "Sequencer", "Modulation",
-        "Layers", "A Oscillators", "A Filters", "A Voice + Env", "A LFOs", "B Oscillators", "B Filters", "B Voice + Env", "B LFOs", "Effects"};
+    // The settings list the controls by group, in this order, whatever the order of the ports. What they
+    // leave out has to come last: they start and end a group at its first and last port, hidden or not.
+    std::vector<std::string> groups{"Play", "Lighten", "Sequencer",
+        "A Oscillators", "A Filters", "A Voice + Env", "A LFOs", "B Oscillators", "B Filters", "B Voice + Env", "B LFOs", "Effects", "On the face"};
     auto port = [&](const std::string &sym, const std::string &name, float def, float lo, float hi,
-                    const std::string &props, const std::string &group, const std::vector<std::pair<float, std::string>> &pts) {
+                    std::string props, std::string group, const std::vector<std::pair<float, std::string>> &pts) {
+        if (!isLive(sym)) group = groups.back(), props += std::string(props.empty() ? "" : " , ") + "pprops:notOnGUI";
         const auto g = std::find(groups.begin(), groups.end(), group) - groups.begin();
         if (g == (long)groups.size()) throw std::runtime_error("no group " + group);
         o << "    lv2:port [ a lv2:InputPort , lv2:ControlPort ; lv2:index " << idx++ << " ; lv2:symbol \"" << sym
@@ -130,11 +145,7 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
         }
         if (id >= kSeqStep1 && id <= kSeqStepLast)     // every note named, 64 times over, would be half the file
             pts = {{Sequencer::kRest, "Rest"}, {Sequencer::kTie, "Tie"}};
-        // The steps are drawn on the face. As controls they would only bury the others in the settings.
-        std::string prop = props[c.kind];
-        if ((id >= kSeqStep1 && id <= kSeqStepLast) || id == kSeqAudition || (id >= kMotionStep1 && id <= kMotionStepLast))
-            prop += std::string(prop.empty() ? "" : " , ") + "pprops:notOnGUI";
-        port(c.symbol, c.name, c.def, c.lo, c.hi, prop, c.group, pts);
+        port(c.symbol, c.name, c.def, c.lo, c.hi, props[c.kind], c.group, pts);
         ownCsv << kOwnNrpn + i << ',' << c.symbol << ",\"" << c.name << "\"," << c.lo << ',' << c.hi << '\n';
     }
 
@@ -179,7 +190,7 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
             // the engine's name follows the loaded type, so number these instead
             const int n = atoi(sym.c_str() + sym.find_last_not_of("0123456789") + 1) + 1;
             name = (p->ctrlgroup == cg_OSC ? "Osc " : "FX ") + std::to_string(p->ctrlgroup_entry + 1) +
-                   " Param " + std::to_string(n);
+                   (p->ctrlgroup == cg_OSC && n == 1 ? " Shape" : " Param " + std::to_string(n));
         }
         if (p->scene > 0)
             name = (p->scene == 1 ? "A " : "B ") + name;

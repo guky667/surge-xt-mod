@@ -1,5 +1,5 @@
 function (event, funcs) {
-    /* Factory patches by category: name, then one digit for its estimated weight. */
+    /* Factory patches by category. */
     var bank = /*PATCHES*/[];
     /* The sound controls on the face: their ranges and choices, and what the engine calls
        the parameters of each oscillator and effect type. */
@@ -10,7 +10,7 @@ function (event, funcs) {
         d.names = [];
         bank.forEach(function (group) {
             group[1].split('|').forEach(function (n) {
-                d.names.push({ cat: group[0], name: n.slice(0, -1), weight: n.slice(-1) });
+                d.names.push({ cat: group[0], name: n });
             });
         });
         d.values = {};
@@ -32,7 +32,7 @@ function (event, funcs) {
             var text = (p.cat + ' ' + p.name).toLowerCase();
             if (q ? !q.every(function (w) { return text.indexOf(w) >= 0; }) : p.cat !== d.cat) return;
             d.shown.push(i);
-            var row = jQuery('<div>').attr('sx-patch', i).append(jQuery('<i>').addClass('w' + p.weight));
+            var row = jQuery('<div>').attr('sx-patch', i);
             if (q) row.append(jQuery('<span>').text(p.cat));
             box.append(row.append(document.createTextNode(p.name)));
         });
@@ -449,6 +449,12 @@ function (event, funcs) {
 
     jQuery(document).off('.sxmenu').on('mousedown.sxmenu touchstart.sxmenu', function () { jQuery('.sx-menu').removeClass('open'); });
     build(icon);
+    /* After drawing the settings, mod-ui forgets the controls that they leave out. If a pedalboard has a second
+       Surge, its face needs them, so put them back before that one starts. */
+    setTimeout(function () {
+        var effect = (icon.data('gui') || {}).effect;
+        if (effect && effect.all_control_in_ports.length > effect.ports.control.input.length) effect.ports.control.input = effect.all_control_in_ports;
+    }, 0);
     event.ports.forEach(function (p) { show(p.symbol, p.value); });
     openTab(d.tab || 'patches');
     openVoice(d.voice || 1);

@@ -60,8 +60,6 @@ if [ "${1:-all}" != host ]; then
     fi
     engine "$WORK/dwarf" -DCMAKE_TOOLCHAIN_FILE="$ROOT/tools/dwarf.cmake"
     link_plugin "$BUNDLE/surge-xt.so" "$WORK/zc++" "$WORK/dwarf" "$WORK/luajit/src/libluajit.a"
-    # The program that tools/weigh.py runs on a Dwarf
-    "$WORK/zc++" -std=c++20 -O2 -s -I"$LV2" -Isrc tools/weigh.cpp -o tools/surge-weigh -ldl
 fi
 
 if [ "${1:-all}" != dwarf ]; then

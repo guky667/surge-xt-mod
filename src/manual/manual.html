@@ -30,7 +30,7 @@ li{margin-bottom:3pt}
 <p>The audio inputs are only used by patches with "Audio In" oscillators, like the "Audio In" templates. Those pass your guitar through Surge while you hold a key, and stay silent with nothing plugged in.</p>
 
 <h2>Patches</h2>
-<p>There are 641 factory patches. Pick a category or search all of them, and use the arrows to step through the list you see. The coloured dot is an estimate of how much CPU a patch needs with a four-note chord, from light to too much. The CPU meter at the top is a real measurement: how much of the Dwarf's audio time Surge is using right now. The estimates are for 48 kHz and one processor core, so chords usually need less.</p>
+<p>There are 641 factory patches. Pick a category or search all of them, and use the arrows to step through the list you see. The CPU meter at the top is a real measurement: how much of the Dwarf's audio time Surge is using right now.</p>
 <p>Changing the patch replaces the sound, its modulation included. The sequencer, Lighten and Velocity stay as you set them. A pedalboard saves everything.</p>
 
 <h2>Always at hand</h2>
@@ -90,11 +90,11 @@ li{margin-bottom:3pt}
 <p><b>Record it.</b> Press Record and play the notes one by one, in any rhythm. The first key is the root. Press two keys together to record both voices. Rest, or the sustain pedal, leaves a step empty. Press Record again when you're done, which sets the length.</p>
 <table>
 <tr><th>Control</th><th>What it does</th></tr>
-<tr><td>Clear</td><td>Empties the voice you are drawing, 1 or 2. The other one stays. Footswitches can have Seq Clear Voice 1 and 2.</td></tr>
+<tr><td>Clear</td><td>Empties the voice you are drawing, 1 or 2. The other one stays.</td></tr>
 <tr><td>Hold</td><td>Keeps playing after you let go. The sustain pedal does the same. The next key or chord takes over.</td></tr>
 <tr><td>Glue</td><td>Every note goes on into the next one, without a new attack: neighbours on the same pitch become one long note, and others move to the new pitch. Turn up the patch's Glide knob to slide between them. A rest ends the note. Sounds that die away by themselves, such as plucks, stay silent until the next rest.</td></tr>
 <tr><td>Speed</td><td>The length of a step, from a whole note to 1/32. T is a triplet.</td></tr>
-<tr><td>BPM</td><td>"Board" follows the pedalboard's tempo. Press + or &minus; for a tempo of Surge's own, from 20 to 300, and click the number to switch between the two. Surge's modulation and synced effects follow it too. On the Dwarf it's called Seq BPM, and 0 is the pedalboard's tempo.</td></tr>
+<tr><td>BPM</td><td>"Board" follows the pedalboard's tempo. Press + or &minus; for a tempo of Surge's own, from 20 to 300, and click the number to switch between the two. Surge's modulation and synced effects follow it too.</td></tr>
 <tr><td>Length</td><td>How many steps play before it starts over. Hold + or &minus; to go faster.</td></tr>
 <tr><td>Swing</td><td>50% is even. Higher makes every first step longer and every second one shorter.</td></tr>
 <tr><td>Gate</td><td>How much of each step the note sounds. With Glue on, it only counts before a rest. Low is short and tight. 100% runs the notes together.</td></tr>
@@ -116,17 +116,28 @@ li{margin-bottom:3pt}
 <div class="note">Modulation is part of the patch, so loading another patch replaces it. Save the pedalboard to keep yours.</div>
 
 <h2>On the Dwarf</h2>
-<p>Any control can go on a knob or footswitch. This makes a good start:</p>
+<p>The face is for preparing a sound. The plugin's settings, where you put controls on knobs and footswitches, list only what you'd change while playing:</p>
+<table>
+<tr><th>Group</th><th>Controls</th></tr>
+<tr><td>Play</td><td>PANIC, the patch and its two arrows, Fixed Velocity, volume, and the eight macros.</td></tr>
+<tr><td>Lighten</td><td>Layers, Effects and Cores.</td></tr>
+<tr><td>Sequencer</td><td>Play (it's called Sequencer there), Hold, Glue, Speed, Length, Swing, Gate, Direction, and a semitone up or down.</td></tr>
+<tr><td>Oscillators</td><td>For each layer: levels, mutes, the first knob of each oscillator (Shape), noise and FM depth.</td></tr>
+<tr><td>Filters</td><td>For each layer: both cutoffs, resonances and envelope amounts, feedback and drive.</td></tr>
+<tr><td>Voice + Env</td><td>For each layer: both envelopes, octave, glide, volume and width.</td></tr>
+<tr><td>LFOs</td><td>For each layer: rate and amount of LFO 1 to 3.</td></tr>
+<tr><td>Effects</td><td>How much each layer sends to the two send effects, and how loud those come back.</td></tr>
+</table>
+<p>This makes a good start:</p>
 <table class="map">
 <tr><th>Page</th><th>Knobs</th><th>Footswitches</th></tr>
-<tr><td>1</td><td>Seq Edit Step, Seq Edit Note, Seq Speed</td><td>Sequencer, Seq Record</td></tr>
-<tr><td>2</td><td>Seq Length, Seq Swing, Seq Gate</td><td>Seq Hold, PANIC</td></tr>
-<tr><td>3</td><td>Macro 1, 2, 3</td><td>Previous Patch, Next Patch</td></tr>
+<tr><td>1</td><td>A Filter 1 Cutoff, A Filter 1 Resonance, Macro 1</td><td>Previous Patch, Next Patch</td></tr>
+<tr><td>2</td><td>Seq Speed, Seq Gate, Seq Direction</td><td>Sequencer, Seq Hold</td></tr>
+<tr><td>3</td><td>Macro 2, Macro 3, Volume</td><td>Seq Semitone Up, PANIC</td></tr>
 </table>
-<p>Page 1 writes a sequence without the browser. Edit Step picks a step and Edit Note changes it: all the way down is a rest, all the way up is a tie. Seq Edit Note 2 does the same for the second voice.</p>
 
 <h2>MIDI control</h2>
-<p>Everything in Surge is a control in the plugin's settings, 766 parameters plus what each LFO moves, and MIDI learn works on each of them. The 192 steps of the sequencer and modulation are the exception: they are drawn on the face, and the settings leave them out. The settings list the rest in groups: Play, Lighten, Sequencer, Modulation, Layers, then Oscillators, Filters, Voice + Env and LFOs for layer A and for layer B, and Effects. Every control also has a fixed NRPN number, listed in <b>parameters.csv</b> in the plugin's repository. CC 99 and 98 pick the number (high and low 7 bits) and CC 6 sets the value over the full range. Add CC 38 for finer steps. MIDI CC 120 works as PANIC.</p>
+<p>MIDI learn works on the controls in the plugin's settings. For everything else, there are NRPNs. Every control has a fixed NRPN number, also those that are only on the face, listed in <b>parameters.csv</b> in the plugin's repository. CC 99 and 98 pick the number (high and low 7 bits) and CC 6 sets the value over the full range. Add CC 38 for finer steps. MIDI CC 120 works as PANIC.</p>
 
 <h2>About</h2>
 <p>Surge XT is by the Surge Synth Team (surge-synthesizer.github.io) and free software under the GPL, version 3 or later, and so is this port. It uses Surge's own engine. It is not affiliated with the Surge Synth Team or MOD Audio. Source: github.com/guky667/surge-xt-mod</p>
