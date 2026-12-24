@@ -21,7 +21,7 @@
     rdfs:comment "The smaller Surge XT for MOD: one layer with 3 oscillators, 2 filters, 3 LFOs and 3 effects, and the same step sequencer." ;
     lv2:minorVersion 0 ; lv2:microVersion 1 ;
     # Raise this in every build: browsers keep a plugin's face and pictures for a year, by version.
-    mod:releaseNumber 12 ;
+    mod:releaseNumber 13 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
     lv2:extensionData state:interface ;

@@ -25,6 +25,7 @@
 .mod-pedal.surge-xt{{{cns}}} .sx-panic.hit{background:#7d1710}
 .mod-pedal.surge-xt{{{cns}}} .sx-tabs{position:absolute;z-index:3;left:20px;top:130px;width:1680px;height:36px;display:flex;border-bottom:2px solid #7d6bff}
 .mod-pedal.surge-xt{{{cns}}} .sx-tabs div{height:34px;line-height:34px;padding:0 24px;margin-right:5px;border-radius:6px 6px 0 0;background:#202227;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(200,206,216,.75);cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-silent{position:absolute;right:20px;top:138px;font-size:15px;color:#ffcf3f}
 .mod-pedal.surge-xt{{{cns}}} .sx-tabs div.sel{background:#7d6bff;color:#fff}
 .mod-pedal.surge-xt{{{cns}}} .sx-page{position:absolute;z-index:2;left:0;top:166px;width:1718px;height:328px;display:none;pointer-events:none}
 .mod-pedal.surge-xt{{{cns}}} .sx-page>*{pointer-events:auto}

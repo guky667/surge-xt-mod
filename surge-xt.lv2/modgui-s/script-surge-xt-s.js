@@ -103,10 +103,21 @@ function (event, funcs) {
         one('[sx-with=' + s + ']').toggleClass('none', !v);
         fit();
     };
+    /* Says so when nothing on the open layer's page can be heard. */
+    var drawSilent = function () {
+        var b = d.tab === 'layer-b', only = d.values.layer, silent = false, why = '';
+        if (d.tab === 'layer-a' || b) {
+            /* Lighten leaves a layer out in Dual only. */
+            only = d.values.scenemode === 2 && only;
+            silent = only ? only !== (b ? 2 : 1) : d.values.scenemode === 0 && d.values.scene_active !== (b ? 1 : 0);
+            why = only ? 'Lighten plays only layer ' + (b ? 'A' : 'B') : 'Layers is on Single. Choose Dual to hear both';
+        }
+        one('.sx-silent').text(silent ? 'Layer ' + (b ? 'B' : 'A') + ' is silent: ' + why : '');
+    };
     /* The face is as tall as the open tab needs. */
     var fit = function () {
         d.faces.each(function () {
-            var face = jQuery(this).find('.surge-xt').addBack('.surge-xt'), page = face.find('.sx-page.sel');
+            var page = jQuery(this).find('.sx-page.sel'), face = page.parent();
             if (!page.length) return;
             var height = 316 + (page.is('.tall') ? page[0].offsetHeight : 328);
             if (face.data('height') === height) return;
@@ -218,6 +229,7 @@ function (event, funcs) {
     var show = function (symbol, value) {
         var step = /^(seq_step|seq2_step|motion_step)(\d+)$/.exec(symbol);
         d.values[symbol] = (step && step[1] === 'motion_step') || sound.ports[symbol] ? value : Math.round(value);
+        if (/^(layer|scenemode|scene_active)$/.test(symbol)) drawSilent();
         if (sound.ports[symbol]) return drawSound(symbol);
         if (step && step[1] === 'motion_step') drawStep(step[2] - 1);
         else if (step) drawNote(step[1], step[2] - 1);
@@ -267,6 +279,7 @@ function (event, funcs) {
         one('[sx-tab]').each(function () { jQuery(this).toggleClass('sel', jQuery(this).attr('sx-tab') === name); });
         one('[sx-page]').each(function () { jQuery(this).toggleClass('sel', jQuery(this).attr('sx-page') === name); });
         mark();
+        drawSilent();
         fit();
     };
 
@@ -403,7 +416,7 @@ function (event, funcs) {
             .on('input', function () { d.search = jQuery.trim(jQuery(this).val()); drawList(); });
     };
 
-    jQuery(document).off('.sxmenu').on('mousedown.sxmenu touchstart.sxmenu', function () { jQuery('.surge-xt .sx-menu').removeClass('open'); });
+    jQuery(document).off('.sxmenu').on('mousedown.sxmenu touchstart.sxmenu', function () { jQuery('.sx-menu').removeClass('open'); });
     build(icon);
     event.ports.forEach(function (p) { show(p.symbol, p.value); });
     openTab(d.tab || 'patches');

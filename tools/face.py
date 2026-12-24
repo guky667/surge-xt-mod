@@ -101,16 +101,16 @@ def layer_page(x):
                    knob(s("pitch"), "Pitch"), knob(s("portamento"), "Glide"), knob(s("drift"), "Drift")))
     for i in (1, 2, 3):
         o = s(f"osc{i}_")
-        p.append(panel(left, i, head(f"Osc {i}", pick(o + "type"), octave(o + "octave")), corner(s(f"mute_o{i}")),
+        p.append(panel(left, i, head(f"{x.upper()} osc {i}", pick(o + "type"), octave(o + "octave")), corner(s(f"mute_o{i}")),
                        flags([(s(f"solo_o{i}"), "Solo")], [(o + "keytrack", "Keytrack"), (o + "retrigger", "Retrig")], pick(s(f"route_o{i}"))),
                        knob(o + "pitch", "Pitch"), *(knob(f"{o}param{k}", "") for k in range(7)), knob(s(f"level_o{i}"), "Level")))
     for i in (1, 2):
         f, e = s(f"filter{i}_"), s(f"env{i}_")
-        p.append(panel((990, 404), i, head(f"Filter {i}", pick(f + "type"), f'<p>Subtype</p><div sx-step="{f}subtype" sx-by="-1">&minus;</div><span sx-say="{f}subtype"></span><div sx-step="{f}subtype" sx-by="1">+</div>'),
+        p.append(panel((990, 404), i, head(f"{x.upper()} filter {i}", pick(f + "type"), f'<p>Subtype</p><div sx-step="{f}subtype" sx-by="-1">&minus;</div><span sx-say="{f}subtype"></span><div sx-step="{f}subtype" sx-by="1">+</div>'),
                        knob(f + "cutoff", "Cutoff"), knob(f + "resonance", "Reso"), knob(f + "envmod", "Env"), knob(f + "keytrack", "Keytrack")))
         p.append(panel((1404, 296), i, f'<h6 class="sx-up">{"Amp" if i == 1 else "Filter"} env</h6>',
                        *(knob(e + n, n.capitalize()) for n in ("attack", "decay", "sustain", "release"))))
-    p.append(panel(right, 3, head("Filters + shaper", pick(s("fb_config")), pick(s("ws_type"))), flags([(s("f2_cf_is_offset"), "F2 offset")], [(s("f2_link_resonance"), "Link reso")]),
+    p.append(panel(right, 3, head(f"{x.upper()} filter mix", pick(s("fb_config")), pick(s("ws_type"))), flags([(s("f2_cf_is_offset"), "F2 offset")], [(s("f2_link_resonance"), "Link reso")]),
                    knob(s("level_pfg"), "Gain in"), knob(s("f_balance"), "Balance"), knob(s("feedback"), "Feedback"), knob(s("ws_drive"), "Drive"), knob(s("lowcut"), "Low cut")))
     places = [(20, 410), (440, 330), (780, 330)]
     for place, name, title in zip(places, ("noise", "ring12", "ring23"), ("Noise", "Ring 1x2", "Ring 2x3")):
@@ -124,7 +124,7 @@ def layer_page(x):
                        "<p>Decay</p>" + pick(e + "decay_shape") + "<p>Release</p>" + pick(e + "release_shape"), wide=True), cls=" sx-curves"))
     for i in range(12):
         l = s(f"lfo{i}_")
-        title = f"LFO {i + 1}" if i < 6 else f"Scene LFO {i - 5}"
+        title = x.upper() + (f" LFO {i + 1}" if i < 6 else f" scene LFO {i - 5}")
         p.append(panel(half[i % 2], 6 + i // 2, head(title, pick(l + "shape") + pick(l + "trigmode"), "<p>Moves</p>" + pick(l + "to"), wide=True), corner(l + "unipolar", " uni"),
                        *(knob(l + n, t) for n, t in (("rate", "Rate"), ("magnitude", "Amount"), ("phase", "Phase"), ("deform", "Deform"), ("delay", "Delay"), ("attack", "Attack"),
                                                      ("hold", "Hold"), ("decay", "Decay"), ("sustain", "Sustain"), ("release", "Release"))), cls=" sx-tight"))

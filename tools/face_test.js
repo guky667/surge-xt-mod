@@ -10,8 +10,8 @@ const ui = uri(process.argv[2]) + '/html';
 const makePage = (file, gui) => {
     const ports = [...read(`${bundle}/${file}.ttl`).matchAll(/lv2:symbol "([^"]+)" ;.*?lv2:default ([-0-9.]+) ; lv2:minimum ([-0-9.]+) ; lv2:maximum ([-0-9.]+)/g)]
         .map(m => ({ symbol: m[1], value: +m[2], min: +m[3], max: +m[4] }));
-    const html = read(gui + '/icon-' + file + '.html').replace(/\{\{#.*?\}\}.*?\{\{\/.*?\}\}/gs, '').replace('{{{cns}}}', '');
-    const css = read(gui + '/stylesheet-' + file + '.css').replaceAll('{{{cns}}}', '').replaceAll('{{{ns}}}', '').replaceAll('/resources/', uri(gui) + '/');
+    const html = read(gui + '/icon-' + file + '.html').replace(/\{\{#.*?\}\}.*?\{\{\/.*?\}\}/gs, '').replace('{{{cns}}}', '_test');   // MOD renames the face like this
+    const css = read(gui + '/stylesheet-' + file + '.css').replaceAll('{{{cns}}}', '_test').replaceAll('{{{ns}}}', '').replaceAll('/resources/', uri(gui) + '/');
     const page = `<meta charset=utf-8><link rel=stylesheet href="${ui}/fonts/cooper/stylesheet.css">
 <style>* {font-family:'cooper hewitt',sans-serif!important} body{margin:20px;background:transparent} ${css}</style>${html}
 <script src="${ui}/js/lib/jquery-1.9.1.min.js"></script><script>
@@ -147,7 +147,7 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1)), 'nothing spills out ' + await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].map(e => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight])));
     check(!errors.length, 'no script errors ' + errors);
     // The sound pages, which make the face taller
-    const tall = () => p.evaluate(() => document.querySelector('.surge-xt').offsetHeight);
+    const tall = () => p.evaluate(() => document.querySelector('.mod-pedal').offsetHeight);
     const inside = () => p.evaluate(() => [...document.querySelectorAll('.sx-page.sel .sx-panel, .sx-page.sel .sx-cell:not(.none), .sx-page.sel .sx-cell:not(.none) span, .sx-page.sel .sx-panel .sx-row>*, .sx-page.sel .sx-panel h6')]
         .filter(e => { const r = e.getBoundingClientRect(), q = e.closest('.sx-panel').getBoundingClientRect(), t = document.createRange(); if (!r.width) return false; t.selectNodeContents(e); const w = t.getBoundingClientRect(); return r.right > q.right + 1 || r.bottom > q.bottom + 1 || (!e.matches('.sx-pick, .sx-panel, .sx-head2') && w.width > r.width + 5); }).map(e => (e.className || e.tagName) + ':' + e.innerText));
     const before = await tall();
@@ -155,6 +155,13 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
         await p.click(`[sx-tab=layer-${x}]`);
         const other = x === 'a' ? 'b' : 'a';
         check(await tall() > 1500 && !await count(`.sx-page.sel [mod-port-symbol^=${other}_], .sx-page.sel [sx-pick^=${other}_]`), `layer ${x} opens on a taller face`);
+        await change([['scenemode', 0], ['scene_active', 0], ['layer', 0]]);
+        check(await text('.sx-silent') === (x === 'a' ? '' : 'Layer B is silent: Layers is on Single. Choose Dual to hear both'), `layer ${x} says when it's silent`);
+        await change([['scenemode', 2]]);
+        check(await text('.sx-silent') === '', 'and not in Dual');
+        await change([['layer', x === 'a' ? 2 : 1]]);
+        check(/Lighten plays only/.test(await text('.sx-silent')), 'nor when Lighten leaves it out');
+        await change([['layer', 0], ['scenemode', 0]]);
         const over = await inside(); check(!over.length, 'nothing spills out ' + over);
     }
     await p.click('[sx-pick=b_lfo9_to]'); await p.click(".sx-page.sel .sx-menu div:text-is('Pan')");
