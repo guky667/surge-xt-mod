@@ -39,5 +39,6 @@ jobs:
           git add tools/weights.csv
           git diff --cached --quiet && exit 0
           git commit -m "Weigh the patches"
-          git pull --rebase origin main
+          # An earlier run may have saved its own table meanwhile: this one is newer, so it wins
+          git pull --rebase -X theirs origin main
           git push
