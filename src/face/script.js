@@ -48,10 +48,11 @@ function (event, funcs) {
         });
     };
     var rates = ['1/1', '1/2', '1/4', '1/8', '1/8T', '1/16', '1/16T', '1/32'], REST = -25, TIE = 25;
-    var limits = { max_notes: [0, 16], max_unison: [0, 16], seq_rate: [0, 7], seq_bpm: [20, 300], seq_length: [1, 64], seq_swing: [50, 75], seq_gate: [5, 100], seq_direction: [0, 3], motion_rate: [0, 8], motion_length: [0, 64] };
+    var limits = { fixed_velocity: [0, 127], max_notes: [0, 16], max_unison: [0, 16], seq_rate: [0, 7], seq_bpm: [20, 300], seq_length: [1, 64], seq_swing: [50, 75], seq_gate: [5, 100], seq_direction: [0, 3], motion_rate: [0, 8], motion_length: [0, 64] };
     var labels = {
         max_notes: function (v) { return v || 'Patch'; },
         max_unison: function (v) { return v || 'Patch'; },
+        fixed_velocity: function (v) { return v === 127 ? 'MAX' : v || 'Dynamic'; },
         seq_rate: function (v) { return rates[v]; },
         seq_length: String,
         seq_swing: function (v) { return v + '%'; },
@@ -113,6 +114,12 @@ function (event, funcs) {
             why = only ? 'Lighten plays only layer ' + (b ? 'A' : 'B') : 'Layers is on Single. Choose Dual to hear both';
         }
         one('.sx-silent').text(silent ? 'Layer ' + (b ? 'B' : 'A') + ' is silent: ' + why : '');
+    };
+    /* Offers to move the patch's own notes to the sequencer, if it has any, or to take its steps away. */
+    var drawOwn = function () {
+        var has = d.values.patch_has || 0, box = one('.sx-own').toggleClass('on', d.tab === 'seq' && has > 0);
+        box.children('span').text(has % 2 ? 'This patch plays its own notes:' : 'This patch has modulation steps:');
+        box.children('[sx-fire=seq_from_patch]').toggleClass('none', !(has % 2));
     };
     /* The face is as tall as the open tab needs. */
     var fit = function () {
@@ -242,6 +249,8 @@ function (event, funcs) {
             var off = Math.floor(d.values.fx_disable / Math.pow(2, jQuery(this).attr('sx-bit'))) % 2;
             jQuery(this).toggleClass('on', !!off).toggleClass('off', !off);
         });
+        if (symbol === 'patch_has') drawOwn();
+        if (symbol === 'fixed_velocity') one('[sx-slide] i').css('width', d.values[symbol] / 1.27 + '%');
         if (symbol === 'seq_length') drawSteps();
         if (symbol === 'seq_record') one('[sx-bars=seq_step]').toggleClass('rec', value > 0);
         if (symbol === 'seq_position') follow(d.values.seq_position);
@@ -280,6 +289,7 @@ function (event, funcs) {
         one('[sx-page]').each(function () { jQuery(this).toggleClass('sel', jQuery(this).attr('sx-page') === name); });
         mark();
         drawSilent();
+        drawOwn();
         fit();
     };
 
@@ -363,6 +373,14 @@ function (event, funcs) {
             el.addClass('hit');
             setTimeout(function () { funcs.set_port_value(s, 0); el.removeClass('hit'); }, 150);
             for (var i = 1; i <= 64; i++) show(voice() + i, REST);
+        });
+        press('[sx-slide]', function (box) {
+            var s = box.attr('sx-slide');
+            drag(function (e) {
+                var o = e.originalEvent, p = o.touches && o.touches[0] || o, r = box[0].getBoundingClientRect();
+                var v = Math.round(Math.max(0, Math.min(1, (p.clientX - r.left) / r.width)) * limits[s][1]);
+                if (v !== d.values[s]) set(s, v);
+            });
         });
         press('[sx-voice]', function (el) { openVoice(+el.attr('sx-voice')); });
         /* Which step of a box the pointer is on, from 0, and how high, from -1 to 1. */

@@ -165,6 +165,9 @@ class Motion
         drop(patch().modulation_global, true);
     }
 
+    // Surge's LFO speed is log2 of steps per second, at 120 BPM.
+    static float speed(size_t rate) { return log2f(2 / kRates[rate].beats); }
+
   private:
     int seqRate = 5, seqLength = 16;
 
@@ -187,8 +190,5 @@ class Motion
         rate.val.f = speed(i);
         patch().valuesChanged();
     }
-
-    // Surge's LFO speed is log2 of steps per second, at 120 BPM.
-    static float speed(size_t rate) { return log2f(2 / kRates[rate].beats); }
 };
 }

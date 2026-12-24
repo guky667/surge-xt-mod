@@ -256,7 +256,7 @@ def write(uri, file, folder, title, patches, fill):
         modgui:documentation <{folder}/manual.pdf> ;
         modgui:brand "guky667" ;
         modgui:label "Surge {title}" ;
-        modgui:monitoredOutputs [ lv2:symbol "load" ] , [ lv2:symbol "seq_position" ] , [ lv2:symbol "motion_found" ] , [ lv2:symbol "motion_moves" ] , [ lv2:symbol "tempo" ] ;
+        modgui:monitoredOutputs [ lv2:symbol "load" ] , [ lv2:symbol "seq_position" ] , [ lv2:symbol "motion_found" ] , [ lv2:symbol "motion_moves" ] , [ lv2:symbol "tempo" ] , [ lv2:symbol "patch_has" ] ;
         modgui:port
 {ports} ;
     ] .

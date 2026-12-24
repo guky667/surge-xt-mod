@@ -30,6 +30,8 @@ Browse or search the factory patches, step through them with the arrows, and wat
 
 **Modulation** moves the filter, pitch or volume step by step along with the notes. It edits the step sequences inside a patch, which most of the "Sequences" patches have, and adds new ones. It belongs to the patch: loading another patch replaces it, and the pedalboard saves it.
 
+Patches that play their own notes, like the Acid ones, can hand them to the sequencer for editing, or have them stripped to leave the bare sound.
+
 Both follow the pedalboard's tempo, or a BPM of Surge's own.
 
 ## Controls
@@ -37,7 +39,7 @@ Both follow the pedalboard's tempo, or a BPM of Surge's own.
 - **Previous Patch** and **Next Patch** step through the patches from a footswitch.
 - **PANIC** is the first control. Put it on a footswitch: one press silences every stuck note.
 - **Lighten** makes a heavy patch playable without changing how Surge sounds: play only layer A or B of a two-layer patch, limit the notes or the unison voices, or turn the effects off. These settings stay when you change the patch.
-- **Max Velocity** plays every note at full velocity, however softly you press.
+- **Fixed Velocity** plays every note at one velocity, however hard you press. 0 follows your keys.
 - **Every parameter is a control:** 766 Surge parameters, what each of the 24 LFOs moves, the 8 macros and the patch (641 factory patches). Assign them to the Dwarf's knobs and switches, or MIDI-learn them, as with any plugin. Only the sequencer and modulation steps are left out of the settings, because you draw them on the face.
 - **NRPN:** every control also answers to an NRPN number, listed in [`parameters.csv`](surge-xt.lv2/parameters.csv). CC 99 and 98 pick the number (high and low 7 bits), then CC 6 sets the value over the full range. Add CC 38 for 14-bit steps.
 - **Oscillator and effect parameters** ("Osc 1 Param 1", "FX 1 Param 1") run from 0 to 1, because what they do depends on the oscillator or effect type.
@@ -53,6 +55,7 @@ Surge is C++20, and the MOD builder's compiler is older than that. So `surge-xt.
 | --- | --- |
 | `surge-xt.lv2/` | the bundle that gets installed, with Surge's factory patches and wavetables |
 | `src/plugin.cpp` | the LV2 plugin around the engine |
+| `src/patchnotes.h` | finds the notes a patch plays by itself, and moves or strips them |
 | `src/targets.h` | the choice of what each LFO moves |
 | `src/small.h` | the controls of Surge XT-S, and how its LFOs and effects find the ones a patch uses |
 | `src/gen_ttl.cpp` | writes the TTL and NRPN list of both versions from the engine, and picks the patches that fit the S |

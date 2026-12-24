@@ -3,7 +3,7 @@
   <div class="sx-title">Surge <b>@@TITLE@@</b></div>
   <div class="sx-brand">guky667</div>
   <div class="sx-load" title="How much of the Dwarf's audio time Surge is using"><span>CPU</span><div class="sx-bar"><i></i></div><em>--</em></div>
-  <div class="sx-vel" mod-role="input-control-port" mod-widget="switch" mod-port-symbol="max_velocity" title="Play every note at full velocity, however softly you press">Max velocity</div>
+  <div class="sx-vel" title="How hard every note plays. All the way down follows your keys."><span>Velocity</span><div class="sx-slide" sx-slide="fixed_velocity"><i></i></div><em sx-show="fixed_velocity"></em></div>
   <div class="sx-on" mod-role="bypass" title="On / off"></div>
 
   <div class="sx-screen">
@@ -14,6 +14,7 @@
   <div class="sx-panic" sx-fire="panic" title="Silence every note">PANIC</div>
   <div class="sx-tabs"><div sx-tab="patches">Patches</div>@@TABS@@<div sx-tab="seq">Sequencer</div><div sx-tab="motion">Modulation</div></div>
   <div class="sx-silent"></div>
+  <div class="sx-own"><span></span><div sx-fire="seq_from_patch" title="Moves the patch's own notes into the sequencer, in place of what's there">Edit them here</div><div sx-fire="patch_strip" title="Takes away every step sequence of this patch and keeps the sound. Loading the patch again brings them back.">Strip</div></div>
   <div class="sx-page" sx-page="patches">
     <div class="sx-cats"></div>
     <input class="sx-search" type="text" placeholder="Search all patches" autocomplete="off" spellcheck="false">

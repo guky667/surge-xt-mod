@@ -13,7 +13,12 @@
 .mod-pedal.surge-xt{{{cns}}} .sx-load.warm i{background:#ffb020}
 .mod-pedal.surge-xt{{{cns}}} .sx-load.hot i{background:#ff4b3e}
 .mod-pedal.surge-xt{{{cns}}} .sx-load em{width:48px;text-align:right;font-style:normal;font-size:15px;letter-spacing:0;color:#fff}
-.mod-pedal.surge-xt{{{cns}}} .sx-vel{position:absolute;z-index:3;left:1440px;top:17px;width:150px;height:28px;line-height:26px;text-align:center;border-radius:14px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border:1px solid rgba(160,170,184,.4);color:rgba(200,206,216,.75);cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-vel{position:absolute;z-index:3;left:1010px;top:17px;width:580px;height:30px;display:flex;align-items:center;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.mod-pedal.surge-xt{{{cns}}} .sx-slide{flex:1;height:30px;margin:0 14px;position:relative;cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-slide:before{content:"";position:absolute;left:0;right:0;top:10px;height:10px;border-radius:5px;background:#0b0c0f;border:1px solid rgba(125,107,255,.45)}
+.mod-pedal.surge-xt{{{cns}}} .sx-slide i{position:absolute;left:0;top:10px;height:10px;border-radius:5px;background:#7d6bff}
+.mod-pedal.surge-xt{{{cns}}} .sx-slide i:after{content:"";position:absolute;right:-8px;top:-4px;width:18px;height:18px;border-radius:9px;background:#97ff38;box-shadow:0 0 6px rgba(151,255,56,.5)}
+.mod-pedal.surge-xt{{{cns}}} .sx-vel em{width:74px;font-size:15px;font-style:normal;letter-spacing:0;color:#fff;text-transform:none}
 .mod-pedal.surge-xt{{{cns}}} .sx-brand{position:absolute;right:22px;top:24px;font-size:12px;line-height:14px;letter-spacing:1.4px;color:rgba(200,206,216,.75);text-transform:uppercase}
 .mod-pedal.surge-xt{{{cns}}} .sx-screen{position:absolute;z-index:3;left:20px;top:58px;width:1400px;height:62px;display:flex;align-items:center;border-radius:6px;background:#0b0c0f;border:1px solid rgba(125,107,255,.45)}
 .mod-pedal.surge-xt{{{cns}}} .sx-arrow{width:60px;height:60px;line-height:60px;text-align:center;font-size:23px;color:#7d6bff;cursor:pointer}
@@ -26,6 +31,11 @@
 .mod-pedal.surge-xt{{{cns}}} .sx-tabs{position:absolute;z-index:3;left:20px;top:130px;width:1680px;height:36px;display:flex;border-bottom:2px solid #7d6bff}
 .mod-pedal.surge-xt{{{cns}}} .sx-tabs div{height:34px;line-height:34px;padding:0 24px;margin-right:5px;border-radius:6px 6px 0 0;background:#202227;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(200,206,216,.75);cursor:pointer}
 .mod-pedal.surge-xt{{{cns}}} .sx-silent{position:absolute;right:20px;top:138px;font-size:15px;color:#ffcf3f}
+.mod-pedal.surge-xt{{{cns}}} .sx-own{position:absolute;z-index:4;right:20px;top:131px;height:30px;display:none;align-items:center;font-size:15px;color:#ffcf3f}
+.mod-pedal.surge-xt{{{cns}}} .sx-own.on{display:flex}
+.mod-pedal.surge-xt{{{cns}}} .sx-own div{height:28px;line-height:26px;margin-left:10px;padding:0 16px;border-radius:4px;background:#2a2c33;border:1px solid #7d6bff;color:#fff;cursor:pointer}
+.mod-pedal.surge-xt{{{cns}}} .sx-own div:active{background:#4a3fa0}
+.mod-pedal.surge-xt{{{cns}}} .sx-own .none{display:none}
 .mod-pedal.surge-xt{{{cns}}} .sx-tabs div.sel{background:#7d6bff;color:#fff}
 .mod-pedal.surge-xt{{{cns}}} .sx-page{position:absolute;z-index:2;left:0;top:166px;width:1718px;height:328px;display:none;pointer-events:none}
 .mod-pedal.surge-xt{{{cns}}} .sx-page>*{pointer-events:auto}
@@ -52,7 +62,7 @@
 .mod-pedal.surge-xt{{{cns}}} .sx-row>div:last-child{margin-right:0}
 .mod-pedal.surge-xt{{{cns}}} .sx-row>div:active{background:#4a3fa0}
 .mod-pedal.surge-xt{{{cns}}} .sx-row>div.sel{background:#7d6bff;color:#fff}
-.mod-pedal.surge-xt{{{cns}}} .sx-vel.on,.mod-pedal.surge-xt{{{cns}}} .sx-osc>div.off,.mod-pedal.surge-xt{{{cns}}} .sx-fx>div.on,.mod-pedal.surge-xt{{{cns}}} .sx-row>div[sx-toggle].sel{background:rgba(151,255,56,.12);border-color:#97ff38;color:#97ff38;text-shadow:0 0 6px rgba(151,255,56,.5);box-shadow:0 0 6px rgba(151,255,56,.25)}
+.mod-pedal.surge-xt{{{cns}}} .sx-osc>div.off,.mod-pedal.surge-xt{{{cns}}} .sx-fx>div.on,.mod-pedal.surge-xt{{{cns}}} .sx-row>div[sx-toggle].sel{background:rgba(151,255,56,.12);border-color:#97ff38;color:#97ff38;text-shadow:0 0 6px rgba(151,255,56,.5);box-shadow:0 0 6px rgba(151,255,56,.25)}
 .mod-pedal.surge-xt{{{cns}}} .sx-row>div.sx-rec.sel{background:#ee3a2c;border-color:#ff8a80;color:#fff;text-shadow:none;box-shadow:0 0 8px rgba(238,58,44,.6)}
 .mod-pedal.surge-xt{{{cns}}} .sx-fx>div.on:after{content:"On"}
 .mod-pedal.surge-xt{{{cns}}} .sx-fx>div.off:after{content:"Off"}

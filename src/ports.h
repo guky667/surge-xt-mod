@@ -9,10 +9,11 @@ namespace r3 {
 enum {
     kInL, kInR, kOutL, kOutR, kEvents,
     kPanic, kPatch, kPatchPrev, kPatchNext,
-    kLayer, kMaxNotes, kMaxUnison, kEffects, kMaxVelocity,
+    kLayer, kMaxNotes, kMaxUnison, kEffects, kVelocity,
     kSeqRun, kSeqHold, kSeqRecord, kSeqRest, kSeqClear, kSeqClear2, kSeqEditStep, kSeqEditNote, kSeqEditNote2, kSeqRate, kSeqBpm, kSeqLength, kSeqSwing, kSeqGate,
     kSeqDirection, kSeqStep1, kSeqStepLast = kSeqStep1 + Sequencer::kVoices * Sequencer::kSteps - 1,
     kMotion, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kMotionRate, kMotionLength, kMotionStep1, kMotionStepLast = kMotionStep1 + n_stepseqsteps - 1,
+    kPatchNotes, kPatchStrip,
     kFirstParam
 };
 static_assert(n_stepseqsteps == Sequencer::kSteps);
@@ -47,7 +48,7 @@ inline std::vector<OwnControl> ownControls(int patches)
         {O::kInteger, "max_notes", "Max Notes (0 = patch)", 0, 0, 16, "Lighten"},
         {O::kInteger, "max_unison", "Max Unison (0 = patch)", 0, 0, 16, "Lighten"},
         {O::kToggle, "effects", "Effects", 1, 0, 1, "Lighten"},
-        {O::kToggle, "max_velocity", "Max Velocity", 0, 0, 1, "Playing"},
+        {O::kInteger, "fixed_velocity", "Fixed Velocity (0 = dynamic)", 0, 0, 127, "Playing"},
         // The note sequencer
         {O::kToggle, "seq_run", "Sequencer", 0, 0, 1, "Sequencer"},
         {O::kToggle, "seq_hold", "Seq Hold", 0, 0, 1, "Sequencer"},
@@ -79,6 +80,9 @@ inline std::vector<OwnControl> ownControls(int patches)
     r.push_back({O::kInteger, "motion_length", "Mod Length (0 = Seq)", 0, 0, n_stepseqsteps, "Modulation"});
     for (int i = 0; i < n_stepseqsteps; ++i)
         r.push_back({O::kNumber, "motion_step" + std::to_string(i + 1), "Mod Step " + std::to_string(i + 1), 0, -1, 1, "Modulation"});
+    // The notes that a patch brings along: move them to the sequencer, or take away all its steps.
+    r.push_back({O::kTrigger, "seq_from_patch", "Seq From Patch", 0, 0, 1, "Sequencer"});
+    r.push_back({O::kTrigger, "patch_strip", "Strip Patch Sequences", 0, 0, 1, "Sequencer"});
     return r;
 }
 
@@ -88,8 +92,8 @@ static constexpr int kTargets = n_scenes * n_lfos;
 static constexpr int kControls = kFirstTarget + kTargets;
 static constexpr int kFxMask = (1 << n_fx_slots) - 1;
 static constexpr int kLoad = kFirstParam + kControls;
-static constexpr int kSeqPosition = kLoad + 1, kMotionFound = kLoad + 2, kMotionMoves = kLoad + 3, kTempo = kLoad + 4;
-static constexpr int kPortCount = kLoad + 5;
+static constexpr int kSeqPosition = kLoad + 1, kMotionFound = kLoad + 2, kMotionMoves = kLoad + 3, kTempo = kLoad + 4, kPatchHas = kLoad + 5;
+static constexpr int kPortCount = kLoad + 6;
 
 // Oscillator and effect parameters change meaning, type and range with the
 // oscillator or effect type, so their ports are fixed at 0..1. The rest use

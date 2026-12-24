@@ -90,10 +90,10 @@ int main(int, char **v)
     }
     {
         auto level = [&](float on, int velocity) {
-            Inst p(d, bundle); p["a_vca_velsense"] = -30; p["max_velocity"] = on; p.run(10); p.midi(0x90, 48, velocity); return p.run(200); };
-        const double soft = level(0, 20), hard = level(0, 127), forced = level(1, 20);
-        printf("     velocity 20: %.4f, 127: %.4f, 20 with Max Velocity: %.4f\n", soft, hard, forced);
-        check(soft < hard * .7 && fabs(forced / hard - 1) < .1, "Max Velocity plays soft notes at full level");
+            Inst p(d, bundle); p["a_vca_velsense"] = -30; p["fixed_velocity"] = on; p.run(10); p.midi(0x90, 48, velocity); return p.run(200); };
+        const double soft = level(0, 20), hard = level(0, 127), forced = level(127, 20), fixed = level(20, 127);
+        printf("     velocity 20: %.4f, 127: %.4f, 20 fixed at 127: %.4f, 127 fixed at 20: %.4f\n", soft, hard, forced, fixed);
+        check(soft < hard * .7 && fabs(forced / hard - 1) < .1 && fabs(fixed / soft - 1) < .1, "a fixed velocity replaces the played one");
     }
     // The sequencer in the plugin
     {
@@ -238,6 +238,44 @@ int main(int, char **v)
             }
         printf("     motion found in %d of %d Sequences patches\n", some, all);
         check(some > all / 2, "factory sequences show up");
+    }
+    // A patch's own notes, moved to the sequencer or taken away: Acid Seq 1
+    {
+        auto press = [](Inst &p, const char *s) { p[s] = 1; p.run(2); p[s] = 0; p.run(200, true); };
+        // How much the level and the pitch, as zero crossings, change between steps
+        auto moves = [](Inst &p) {
+            std::vector<int> crossings;
+            for (int i = 0; i < 16; ++i)
+            {
+                int n = 0;
+                for (int b = 0; b < 47; ++b) { p.run(1); for (int k = 1; k < Inst::N; ++k) n += (p.out[0][k] > 0) != (p.out[0][k - 1] > 0); }
+                crossings.push_back(n);
+            }
+            const auto [low, high] = std::minmax_element(crossings.begin(), crossings.end());
+            return *high / std::max(1., (double)*low); };
+        Inst p(d, bundle); p["seq2_step3"] = 5; p.run(20);
+        check(p.meter("patch_has") == 0, "Init Saw has no notes of its own");
+        p["patch"] = 551; p.run(500, true);
+        check(p.meter("patch_has") == 3, "Acid Seq 1 has");
+        press(p, "seq_from_patch");
+        const int notes[] = {11, 0, 25, 9, 3, 0, 25, 6};
+        bool same = p["seq_length"] == 8 && p["seq_rate"] == 5 && p["seq_run"] == 1 && p["seq_gate"] == 100 && p["seq2_step3"] == -25;
+        for (int i = 0; i < 8; ++i) same &= p[("seq_step" + std::to_string(i + 1)).c_str()] == notes[i];
+        check(same && p.meter("patch_has") == 2, "they move into the sequencer");
+        p.midi(0x90, 36, 100); p.run(20);
+        const double playing = moves(p);
+        p.midi(0x80, 36, 0); p.run(1500);
+        Store store; save(p, store);
+        Inst r(d, bundle); load(r, store); for (size_t i = 5; i < p.ctl.size(); ++i) r.ctl[i] = p.ctl[i];
+        r.run(300, true);
+        check(r.meter("patch_has") == 2 && r["seq_step1"] == 11, "and a pedalboard keeps that");
+        p["seq_run"] = 0; press(p, "patch_strip");
+        p.midi(0x90, 36, 100); p.run(1500);         // until the envelopes rest
+        const double free = moves(p);
+        printf("     crossings change by %.2f with the notes, %.2f without\n", playing, free);
+        check(p.meter("patch_has") == 0 && playing > 2.5 && free < 1.5 && p.run(20) > 1e-3, "Strip leaves the bare sound");
+        p["patch"] = 60; p.run(400, true); p["patch"] = 551; p.run(500, true);
+        check(p.meter("patch_has") == 3, "and loading the patch again brings everything back");
     }
     // What each LFO moves, also in layer B, and through a pedalboard
     {

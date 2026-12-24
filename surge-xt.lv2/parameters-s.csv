@@ -127,7 +127,7 @@ nrpn,symbol,name,min,max
 1005,max_notes,"Max Notes (0 = patch)",0,16
 1006,max_unison,"Max Unison (0 = patch)",0,16
 1007,effects,"Effects",0,1
-1008,max_velocity,"Max Velocity",0,1
+1008,fixed_velocity,"Fixed Velocity (0 = dynamic)",0,127
 1009,seq_run,"Sequencer",0,1
 1010,seq_hold,"Seq Hold",0,1
 1011,seq_record,"Seq Record",0,1
@@ -342,3 +342,5 @@ nrpn,symbol,name,min,max
 1220,motion_step62,"Mod Step 62",-1,1
 1221,motion_step63,"Mod Step 63",-1,1
 1222,motion_step64,"Mod Step 64",-1,1
+1223,seq_from_patch,"Seq From Patch",0,1
+1224,patch_strip,"Strip Patch Sequences",0,1

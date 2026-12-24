@@ -5,6 +5,7 @@
 // Dwarf's controls or MIDI-learned. The same parameters answer to NRPN: the
 // NRPN number is the parameter number, the 14-bit value covers its range.
 #include "small.h"
+#include "patchnotes.h"
 #include "filesystem/import.h"
 
 #include <lv2/core/lv2.h>
@@ -61,6 +62,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
     bool pedal = false;                         // the sustain pedal, while it holds the sequence
     std::unique_ptr<Motion> motion;
     std::unique_ptr<LfoTargets> targets;
+    std::unique_ptr<PatchNotes> patchNotes;
     int lane = 0;                               // the motion sequence being edited, or 0
     bool motionStale = true;
     struct { uint8_t lsb = 127, msb = 127, coarse = 0; bool active = false; } nrpn[16];
@@ -219,6 +221,11 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
             if (lane && !engineBusy())
                 motion->remove(lane), motionStale = true;
             break;
+        case kPatchNotes: takeNotes(); break;
+        case kPatchStrip:
+            if (!engineBusy())
+                patchNotes->strip([this](int id, float v) { setNormalised(id, v); }), motionStale = true;
+            break;
         }
     }
 
@@ -315,6 +322,30 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         record(fromRoot(key));
     }
 
+    // Moves the notes that the patch plays by itself into the sequencer.
+    void takeNotes()
+    {
+        if (engineBusy())
+            return;
+        const auto line = patchNotes->find();
+        if (!line.lane)
+            return;
+        for (int i = 0; i < Sequencer::kSteps; ++i)
+        {
+            setStep(0, i, i < line.length ? line.step[i] : Sequencer::kRest);
+            setStep(1, i, Sequencer::kRest);
+        }
+        if (const Parameter *mode = patchNotes->release(line))
+            setNormalised(mode->id, Parameter::intScaledToFloat(pm_mono_st, mode->val_max.i, mode->val_min.i));
+        for (auto [port, v] : {std::pair{kSeqRate, line.rate}, {kSeqLength, line.length}, {kSeqSwing, 50}, {kSeqGate, 100}, {kSeqDirection, 0}, {kSeqRun, 1}})
+        {
+            ask(port, v);
+            if (port != kSeqRun && port != kSeqRate) ownChanged(port, v);
+        }
+        motion->followSequencer(line.rate, line.length);
+        motionStale = true;
+    }
+
     void addMotion(Motion::Moves what)
     {
         if (engineBusy())
@@ -353,6 +384,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         }
         *meters[kMotionFound - kLoad] = found;
         *meters[kMotionMoves - kLoad] = motion->moves(lane);
+        *meters[kPatchHas - kLoad] = (patchNotes->find().lane ? 1 : 0) + (patchNotes->steps() ? 2 : 0);
     }
 
     void syncOwn()
@@ -374,7 +406,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
 
     void syncPorts()
     {
-        for (int t : {kPanic, kPatchPrev, kPatchNext, kSeqRest, kSeqClear, kSeqClear2, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove})
+        for (int t : {kPanic, kPatchPrev, kPatchNext, kSeqRest, kSeqClear, kSeqClear2, kMotionFilter, kMotionPitch, kMotionVolume, kMotionRemove, kPatchNotes, kPatchStrip})
         {
             // The host resets these after one block, so look at them every time.
             const bool down = get(t) > .5f, was = lastOwn[t - kPanic] > .5f;
@@ -479,7 +511,7 @@ struct Plugin final : SurgeSynthesizer::PluginLayer
         case 0x90:
             if (b)
             {
-                const int velocity = get(kMaxVelocity) > .5f ? 127 : b;
+                const int fixed = (int)lrintf(get(kVelocity)), velocity = fixed > 0 ? fixed : b;
                 if (recorded >= 0)
                     recordNote(a);
                 else if (get(kSeqRun) > .5f)
@@ -718,6 +750,7 @@ LV2_Handle instantiate(const LV2_Descriptor *descriptor, double rate, const char
             p->synth->loadPatchByPath(p->patches[0].c_str(), -1, "Init");
         p->controls = ownControls(p->patches.size());
         p->motion = std::make_unique<Motion>(p->synth.get());
+        p->patchNotes = std::make_unique<PatchNotes>(p->synth.get(), p->motion.get());
         p->targets = std::make_unique<LfoTargets>(p->synth.get(), p->motion.get());
         p->fxDisable = p->synth->storage.getPatch().fx_disable.id;
         for (int i = 0; i < n_total_params; ++i)

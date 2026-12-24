@@ -34,13 +34,13 @@ li{margin-bottom:3pt}
 
 <h2>Patches</h2>
 <!--full--><p>There are 641 factory patches.<!--/full--><!--small--><p>These are the 560 factory patches, out of 641, that need no more than this version has. They sound as they do on the full one.<!--/small--> Pick a category or search all of them, and use the arrows to step through the list you see. The coloured dot is an estimate of how much CPU a patch needs with a four-note chord, from light to too much. The CPU meter at the top is a real measurement: how much of the Dwarf's audio time Surge is using right now.</p>
-<p>Changing the patch replaces the sound, its modulation included. The sequencer, Lighten and Max Velocity stay as you set them. A pedalboard saves everything.</p>
+<p>Changing the patch replaces the sound, its modulation included. The sequencer, Lighten and Velocity stay as you set them. A pedalboard saves everything.</p>
 
 <h2>Always at hand</h2>
 <table>
 <tr><th>Control</th><th>What it does</th></tr>
 <tr><td>PANIC</td><td>Silences every note at once and stops the sequence. It's a good first footswitch.</td></tr>
-<tr><td>Max Velocity</td><td>Plays every note at full velocity (127), however softly you press.</td></tr>
+<tr><td>Velocity</td><td>All the way down is Dynamic: notes follow how hard you press. Anywhere else, every note plays at that one velocity. MAX is 127. On the Dwarf it is called Fixed Velocity.</td></tr>
 <tr><td>Macros 1 to 8</td><td>Each patch decides what these move, so turn them and listen. Some patches leave a few unused.</td></tr>
 <tr><td>Volume</td><td>Surge's output level.</td></tr>
 </table>
@@ -106,6 +106,12 @@ li{margin-bottom:3pt}
 <p>With <b>Play</b> on, the keys you hold run through up to 64 steps. Each step is a number of semitones above or below the key, so another key plays the same riff somewhere else. A chord moves as a chord.</p>
 <p><b>Draw it.</b> Drag in the big window to set the notes, across several steps if you like. Click a number under the window to turn that step into a tie (the note before goes on), a rest (a dot) or a note again. Drag along the numbers to do the same to several steps. Steps past the length are dimmed.</p>
 <p><b>Add harmonies.</b> There are two voices, violet and green, and each has its own notes, ties and rests. Click 1 or 2 to choose which one the window draws. Voice 2 starts empty. Click one of its dots and it adds a note a fifth above voice 1, which you can then drag anywhere.</p>
+<p><b>Take it from the patch.</b> Some patches play notes by themselves, such as the Acid ones under Sequences. A line above the window then offers two buttons:</p>
+<ul>
+<li><b>Edit them here</b> moves the patch's notes into voice 1, in place of what was there, and sets the speed and length. Change them, or press Clear and write your own. The patch's other steps, for the filter for example, keep playing in time and can be edited under Modulation.</li>
+<li><b>Strip</b> takes away all the steps in the patch, so that you can play it freely. What they moved stays at its average.</li>
+</ul>
+<p>Loading the patch again brings its own sequence back. Sequences made with Surge's formulas, like the Init Arpeggiator template, can't be moved or stripped.</p>
 <p><b>Record it.</b> Press Record and play the notes one by one, in any rhythm. The first key is the root. Press two keys together to record both voices. Rest, or the sustain pedal, leaves a step empty. Press Record again when you're done, which sets the length.</p>
 <table>
 <tr><th>Control</th><th>What it does</th></tr>

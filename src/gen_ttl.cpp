@@ -55,7 +55,7 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
                                  : "Surge XT, the open source hybrid synthesizer by the Surge Synth Team, on MOD. Every parameter is a control here and an NRPN (see parameters.csv).") << R"(" ;
     lv2:minorVersion 0 ; lv2:microVersion 1 ;
     # Raise this in every build: browsers keep a plugin's face and pictures for a year, by version.
-    mod:releaseNumber 13 ;
+    mod:releaseNumber 14 ;
     lv2:requiredFeature urid:map ;
     lv2:optionalFeature <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
     lv2:extensionData state:interface ;
@@ -216,7 +216,8 @@ static int write(SurgeSynthesizer *s, const std::string &dir, const std::vector<
     }
     csv << ownCsv.str();
     const std::tuple<const char *, const char *, int> outs[] = {{"load", "CPU Load", 200}, {"seq_position", "Seq Position", Sequencer::kSteps + 1},
-        {"motion_found", "Motion Sequences Found", (1 << 2 * n_lfos) - 1}, {"motion_moves", "Motion Moves", 3}, {"tempo", "Tempo", 300}};
+        {"motion_found", "Motion Sequences Found", (1 << 2 * n_lfos) - 1}, {"motion_moves", "Motion Moves", 3}, {"tempo", "Tempo", 300},
+        {"patch_has", "Patch Has (1 = notes, 2 = steps)", 3}};
     for (auto &[sym, name, hi] : outs)
         o << "    lv2:port [ a lv2:OutputPort , lv2:ControlPort ; lv2:index " << idx++ << " ; lv2:symbol \"" << sym
           << "\" ; lv2:name \"" << name << "\" ; lv2:default 0.0 ; lv2:minimum 0.0 ; lv2:maximum " << hi << ".0 ] ;\n";

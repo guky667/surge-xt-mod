@@ -146,6 +146,24 @@ const check = (ok, what) => { fails += !ok; console.log(ok ? 'ok   ' : 'FAIL ', 
     check(await p.evaluate(() => { const l = document.querySelector('.sx-list'), s = l.querySelector('.sel'); return s.offsetTop >= l.scrollTop && s.offsetTop + 28 <= l.scrollTop + l.clientHeight; }), 'scrolls to the loaded patch');
     check(await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1)), 'nothing spills out ' + await p.evaluate(() => [...document.querySelectorAll('.mod-pedal, .sx-side')].map(e => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight])));
     check(!errors.length, 'no script errors ' + errors);
+    // The velocity slider, and what the patch plays by itself
+    await p.evaluate('log.splice(0)');
+    const slide = await p.locator('[sx-slide]').boundingBox();
+    await p.mouse.move(slide.x + slide.width / 2, slide.y + 15); await p.mouse.down(); await p.mouse.move(slide.x + slide.width + 50, slide.y + 15); await p.mouse.up();
+    check(/^fixed_velocity=6[34],.*fixed_velocity=127$/.test((await p.evaluate('log.splice(0).join()')).replace(/^((?!fixed).)*?,(?=fixed)/, '')) && await text('.sx-vel em') === 'MAX', 'the velocity slider goes up to MAX');
+    await p.mouse.move(slide.x + 40, slide.y + 15); await p.mouse.down(); await p.mouse.move(slide.x - 9, slide.y + 15); await p.mouse.up();
+    check(/fixed_velocity=0$/.test(await p.evaluate('log.splice(0).join()')) && await text('.sx-vel em') === 'Dynamic', 'and down to Dynamic');
+    const offer = () => p.evaluate(() => [...document.querySelectorAll('.sx-own, .sx-own *')].filter(e => e.offsetWidth).map(e => e.children.length ? 'box' : e.innerText).join('|'));
+    await p.click('[sx-tab=seq]'); await change([['patch_has', 0]]);
+    check(await offer() === '', 'no offer without notes in the patch');
+    await change([['patch_has', 3]]);
+    check(/plays its own notes.*Edit them here.*Strip/.test(await offer()), 'a patch with notes offers them');
+    await p.click('[sx-fire=seq_from_patch]'); await p.waitForTimeout(250); await p.click('[sx-fire=patch_strip]'); await p.waitForTimeout(250);
+    check(await sent(['seq_from_patch=1', 'seq_from_patch=0', 'patch_strip=1', 'patch_strip=0']), 'and both buttons work');
+    await p.mouse.move(0, 0); await p.locator('.mod-pedal').screenshot({ path: root + '/work/face-own.png' });
+    await change([['patch_has', 2]]);
+    check(/modulation steps/.test(await offer()) && !/Edit/.test(await offer()), 'steps without notes can only go');
+    await change([['patch_has', 0]]); await p.click('[sx-tab=patches]');
     // The sound pages, which make the face taller
     const tall = () => p.evaluate(() => document.querySelector('.mod-pedal').offsetHeight);
     const inside = () => p.evaluate(() => [...document.querySelectorAll('.sx-page.sel .sx-panel, .sx-page.sel .sx-cell:not(.none), .sx-page.sel .sx-cell:not(.none) span, .sx-page.sel .sx-panel .sx-row>*, .sx-page.sel .sx-panel h6')]
